@@ -8,6 +8,8 @@
     <!-- Nút "vị trí của tôi" trên bản đồ (xin quyền lúc bấm) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Thông báo đẩy (Android 13+ phải xin quyền lúc chạy) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -209,6 +211,25 @@
             android:name=".ui.report.DaGuiBaoCaoActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Thông báo đẩy Firebase (người A) -->
+        <service
+            android:name=".data.accounts.RoomieMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="roomie_default" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_bell" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/color_primary" />
 
     </application>
 
