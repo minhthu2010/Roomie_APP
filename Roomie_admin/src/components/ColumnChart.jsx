@@ -13,7 +13,7 @@ function niceStep(max) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
 }
 
-export default function ColumnChart({ values, labels, tooltipLabels, unitLabel, color = 'var(--chart-1)' }) {
+export default function ColumnChart({ values, labels, tooltipLabels, unitLabel, color = 'var(--chart-1)', allLabels = false }) {
   const wrap = useRef(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState(null);
@@ -37,8 +37,8 @@ export default function ColumnChart({ values, labels, tooltipLabels, unitLabel, 
   const barW = Math.max(2, Math.min(24, band - 2, band * 0.7));
   const y = (v) => PAD.top + plotH - (v / top) * plotH;
 
-  // Nhãn trục ngang thưa: đầu, giữa, cuối
-  const labelIdx = new Set([0, Math.floor((values.length - 1) / 2), values.length - 1]);
+  // Nhãn trục ngang thưa: đầu, giữa, cuối (hoặc mọi cột khi ít cột, như biểu đồ khoảng giá)
+  const labelIdx = new Set(allLabels ? values.keys() : [0, Math.floor((values.length - 1) / 2), values.length - 1]);
 
   function columnPath(i, v) {
     const x = PAD.left + i * band + (band - barW) / 2;
@@ -64,8 +64,8 @@ export default function ColumnChart({ values, labels, tooltipLabels, unitLabel, 
               {v > 0 && <path d={columnPath(i, v)} fill={color} opacity={hover === null || hover === i ? 1 : 0.55} />}
               {labelIdx.has(i) && (
                 <text x={PAD.left + i * band + band / 2} y={HEIGHT - 8} className="chart-tick"
-                  textAnchor={i === 0 ? 'start' : i === values.length - 1 ? 'end' : 'middle'}
-                  dx={i === 0 ? -(band / 2 - barW / 2) : i === values.length - 1 ? band / 2 - barW / 2 : 0}>
+                  textAnchor={allLabels ? 'middle' : i === 0 ? 'start' : i === values.length - 1 ? 'end' : 'middle'}
+                  dx={allLabels ? 0 : i === 0 ? -(band / 2 - barW / 2) : i === values.length - 1 ? band / 2 - barW / 2 : 0}>
                   {labels[i]}
                 </text>
               )}
