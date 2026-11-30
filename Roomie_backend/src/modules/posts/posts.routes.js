@@ -1,0 +1,86 @@
+const router = require('express').Router();
+const { z } = require('zod');
+const validate = require('../../common/validate');
+const { ok, getPaging, paged } = require('../../common/response');
+const { requireAuth } = require('../../middleware/auth');
+const posts = require('./posts.service');
+
+// Chữ: cắt khoảng trắng, chuỗi rỗng => null (app gửi "" để xóa nội dung ô)
+const text = (max, label) => z.string().trim()
+  .max(max, `${label} tối đa ${max} ký tự`)
+  .transform((v) => (v === '' ? null : v)).nullable().optional();
+// Tiền VND: số nguyên, app tự đổi "3.800.000 đ" thành 3800000 trước khi gửi.
+// Không dùng z.coerce.number() cho body: coerce biến null thành 0 ("cọc 0 đồng").
+const money = (label) => z.number({ error: `${label} phải là số` }).int(`${label} phải là số nguyên`)
+  .min(0, `${label} không được âm`).max(1_000_000_000, `${label} quá lớn`);
+
+const postIdParams = z.object({ postId: z.guid('Mã bài đăng không hợp lệ') });
+
+// Các trường bước 1-3. Trường nào không gửi thì giữ nguyên giá trị cũ.
+const updatePostBody = z.object({
+  // bước 1: thông tin cơ bản
+  title: text(80, 'Tiêu đề'),
+  description: text(3000, 'Mô tả'),
+  roomType: z.enum(['shared_room', 'private_room', 'apartment', 'whole_house', 'studio'],
+    { error: 'Loại phòng không hợp lệ' }).optional(),
+  seekingRoommates: z.number().int().min(1, 'Cần tìm ít nhất 1 người').max(10, 'Tối đa 10 người').optional(),
+  availableFrom: z.iso.date('Ngày chuyển vào phải có dạng YYYY-MM-DD').nullable().optional(),
+  // bước 2: giá & tiện ích
+  monthlyRent: money('Giá thuê').optional(),
+  depositAmount: money('Tiền cọc').nullable().optional(),
+  areaM2: z.number().positive('Diện tích phải lớn hơn 0').max(1000, 'Diện tích quá lớn').nullable().optional(),
+  utilityCostNote: text(500, 'Ghi chú chi phí'),
+  currentOccupants: z.number().int().min(0).max(20).nullable().optional(),
+  amenityCodes: z.array(z.string().min(1).max(50)).max(30).optional(),
+  // bước 3: bạn cùng phòng & liên hệ
+  preferredGender: z.enum(['any', 'female', 'male']).optional(),
+  preferredOccupation: z.enum(['any', 'student', 'worker']).optional(),
+  smokingAllowed: z.boolean().nullable().optional(),   // chip "Không hút thuốc" => false
+  petsAllowed: z.boolean().nullable().optional(),
+  roommateExpectations: text(1000, 'Mong muốn về bạn cùng phòng'),
+  contactPhone: z.string().trim().transform((v) => v.replace(/[\s.-]/g, ''))
+    .pipe(z.union([z.literal(''), z.string().regex(/^\+?[0-9]{9,15}$/, 'Số điện thoại không hợp lệ')]))
+    .transform((v) => (v === '' ? null : v)).nullable().optional(),
+  allowZalo: z.boolean().optional(),
+  allowCall: z.boolean().optional(),
+  // bước đang làm, để "Tiếp tục chỉnh sửa" mở đúng chỗ
+  draftStep: z.number().int().min(1).max(6).optional(),
+}).refine((b) => !(b.allowZalo === false && b.allowCall === false),
+  { message: 'Cần bật ít nhất một cách liên hệ (Zalo hoặc gọi điện)', path: ['allowCall'] });
+
+const listQuery = z.object({
+  moderationStatus: z.enum(['draft', 'pending', 'approved', 'rejected']).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+});
+
+// Tạo bản nháp mới (bấm "Đăng bài" / "Tạo bài mới")
+router.post('/me/room-posts', requireAuth, async (req, res) => {
+  ok(res, await posts.createDraft(req.user.userId), 201);
+});
+
+// Danh sách bài của tôi; ?moderationStatus=draft cho màn Bản nháp
+router.get('/me/room-posts', requireAuth, validate({ query: listQuery }), async (req, res) => {
+  const paging = getPaging(req.valid.query);
+  const { items, total } = await posts.listMyPosts(req.user.userId, req.valid.query, paging);
+  paged(res, items, paging, total);
+});
+
+router.get('/me/room-posts/:postId', requireAuth, validate({ params: postIdParams }), async (req, res) => {
+  ok(res, await posts.getMyPost(req.valid.params.postId, req.user.userId));
+});
+
+// Lưu từng bước (bấm "Tiếp tục" / tự lưu)
+router.patch('/me/room-posts/:postId', requireAuth,
+  validate({ params: postIdParams, body: updatePostBody }),
+  async (req, res) => {
+    ok(res, await posts.updateMyPost(req.valid.params.postId, req.user.userId, req.valid.body));
+  });
+
+// "Bỏ bản nháp"
+router.delete('/me/room-posts/:postId', requireAuth, validate({ params: postIdParams }), async (req, res) => {
+  await posts.discardDraft(req.valid.params.postId, req.user.userId);
+  res.status(204).end();
+});
+
+module.exports = router;
