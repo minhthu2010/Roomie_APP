@@ -28,6 +28,14 @@ const POST_FIELDS = {
   allowCall: 'allow_call',
 };
 
+// Trường bắt buộc khi bài không còn là nháp (khớp CHECK trong DB) -> tên hiển thị.
+// Bước 4 thêm provinceCode, streetAddress vào đây.
+const REQUIRED_WHEN_SUBMITTED = {
+  title: 'Tiêu đề',
+  description: 'Mô tả',
+  contactPhone: 'Số điện thoại liên hệ',
+};
+
 // Lấy bài của chính mình (chưa xóa). Không phải chủ thì báo 404, không lộ bài người khác.
 // forUpdate = true: khóa dòng trong transaction để hai request lưu cùng lúc không đè nhau.
 async function getOwnPostRow(postId, userId, client = db, forUpdate = false) {
@@ -140,6 +148,17 @@ async function updateMyPost(postId, userId, input) {
     const allowCall = input.allowCall ?? post.allow_call;
     if (!allowZalo && !allowCall) {
       throw AppError.validation([{ field: 'allowCall', message: 'Cần bật ít nhất một cách liên hệ (Zalo hoặc gọi điện)' }]);
+    }
+
+    // Bài đã gửi duyệt/đã duyệt phải đủ thông tin (CHECK chk_room_posts_complete_when_submitted):
+    // chặn trước việc xóa trống các trường bắt buộc để trả thông báo dễ hiểu thay vì lỗi CHECK của DB
+    if (post.moderation_status !== 'draft') {
+      const cleared = Object.keys(REQUIRED_WHEN_SUBMITTED).filter((key) => input[key] === null);
+      if (cleared.length) {
+        throw AppError.validation(cleared.map((key) => ({
+          field: key, message: `${REQUIRED_WHEN_SUBMITTED[key]} không được để trống với bài đã gửi duyệt`,
+        })));
+      }
     }
 
     const sets = [];
