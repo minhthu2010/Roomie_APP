@@ -78,8 +78,6 @@ export default function Dashboard() {
               sub={s.oldestPendingAt ? `Bài cũ nhất gửi ${formatDate(s.oldestPendingAt)}` : 'Không có bài nào đang chờ'} />
             <StatTile label="Báo cáo chưa xử lý" value={s.openReports} attention={s.openReports > 0}
               sub="Đã gửi hoặc đang xem xét" />
-            <StatTile label="Góp ý mới" value={s.newFeedback} attention={s.newFeedback > 0}
-              sub="Chưa ai phản hồi" />
             <StatTile label={`Người dùng mới (${days} ngày)`} value={s.newUsers}
               sub={`Tổng ${s.totalUsers.toLocaleString('vi-VN')} người dùng`} />
             <StatTile label="Phòng đang hiển thị" value={s.livePosts}
