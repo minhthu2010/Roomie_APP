@@ -45,6 +45,7 @@ Không cần máy chủ riêng. Mỗi lần sửa web admin thì build lại.
 
 | Trang | API |
 |---|---|
+| Tổng quan | `/admin/dashboard?days=7\|30\|90` |
 | Bộ câu hỏi lối sống | `/admin/questionnaire/...` |
 | Trường học & địa điểm | `/admin/landmarks` |
 | Tiện ích phòng | `/admin/amenities` |
