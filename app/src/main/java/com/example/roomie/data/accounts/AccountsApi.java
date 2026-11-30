@@ -76,6 +76,10 @@ public interface AccountsApi {
     @DELETE("notifications/{id}")
     Call<ApiResponse<Object>> deleteNotification(@Path("id") String notificationId);
 
+    /** Đăng ký máy này nhận thông báo đẩy (FCM) cho tài khoản đang đăng nhập */
+    @PUT("me/device-tokens")
+    Call<ApiResponse<Object>> registerDeviceToken(@Body AccountModels.DeviceTokenRequest body);
+
     // ---------- Hồ sơ ----------
 
     @GET("me/profile")

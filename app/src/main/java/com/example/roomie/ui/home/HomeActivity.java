@@ -26,6 +26,7 @@ import com.example.roomie.data.remote.ApiClient;
 import com.example.roomie.data.remote.SessionManager;
 import com.example.roomie.data.accounts.AccountModels;
 import com.example.roomie.data.accounts.AccountsApi;
+import com.example.roomie.data.accounts.PushManager;
 import com.example.roomie.ui.profile.ProfileSubscreenActivity;
 import com.example.roomie.ui.filter.BoLocActivity;
 import com.example.roomie.ui.search.ProvinceStore;
@@ -383,6 +384,7 @@ public class HomeActivity extends AppCompatActivity {
         View badge = findViewById(R.id.view_notif_badge);
         if (bell == null) return;
         bell.setOnClickListener(v -> ProfileSubscreenActivity.open(this, R.layout.layout_notifications));
+        PushManager.askPermissionIfNeeded(this);   // Android 13+: xin quyền hiện thông báo đẩy
         ApiClient.create(this, AccountsApi.class).getUnreadCount()
                 .enqueue(new ApiCallback<AccountModels.UnreadCount>(this) {
                     @Override
