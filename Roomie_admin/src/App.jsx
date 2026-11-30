@@ -6,7 +6,6 @@ import Dashboard from './pages/Dashboard';
 import QuestionnaireList from './pages/QuestionnaireList';
 import QuestionnaireDetail from './pages/QuestionnaireDetail';
 import Amenities from './pages/Amenities';
-import Faqs from './pages/Faqs';
 import Users from './pages/Users';
 import ComingSoon from './pages/ComingSoon';
 
@@ -22,7 +21,6 @@ export default function App() {
         <Route path="questionnaire" element={<QuestionnaireList />} />
         <Route path="questionnaire/:versionId" element={<QuestionnaireDetail />} />
         <Route path="amenities" element={<Amenities />} />
-        <Route path="faqs" element={<Faqs />} />
         <Route path="users" element={<Users />} />
         <Route path="posts" element={<ComingSoon title="Duyệt bài đăng" />} />
         <Route path="reports" element={<ComingSoon title="Báo cáo vi phạm" />} />

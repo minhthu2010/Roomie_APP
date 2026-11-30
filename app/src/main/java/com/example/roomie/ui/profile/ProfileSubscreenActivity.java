@@ -1,9 +1,7 @@
 package com.example.roomie.ui.profile;
 
 import android.app.DatePickerDialog;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
@@ -140,7 +138,6 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
         if (layout == R.layout.layout_edit_profile) return R.string.title_edit_profile;
         if (layout == R.layout.layout_notifications) return R.string.title_notifications;
         if (layout == R.layout.layout_settings) return R.string.title_settings;
-        if (layout == R.layout.layout_help_support) return R.string.title_help_header;
         if (layout == R.layout.layout_change_password) return R.string.menu_change_password;
         return R.string.title_my_profile;
     }
@@ -148,8 +145,7 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
     private void hideLegacyBottomBar(View screen) {
         int[] legacyBars = {
                 R.id.bottom_nav_bar_notif,
-                R.id.bottom_nav_bar_settings,
-                R.id.bottom_nav_bar_help
+                R.id.bottom_nav_bar_settings
         };
         for (int id : legacyBars) {
             View legacyBar = screen.findViewById(id);
@@ -159,7 +155,6 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
 
     private void bindScreenActions(View screen) {
         bind(screen, R.id.menu_change_password_item, R.layout.layout_change_password);
-        bind(screen, R.id.menu_help_item, R.layout.layout_help_support);
 
         bindBack(screen, R.id.btn_cancel_edit_profile);
         bindBack(screen, R.id.btn_cancel_change_pass);
@@ -170,7 +165,6 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
                 startActivity(new Intent(this, ForgotPasswordActivity.class)));
 
         bindReceiveNotifications(screen);
-        bindHelp(screen);
         NotificationsScreen.bind(this, screen);
     }
 
@@ -219,43 +213,6 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
                 toggle.setOnCheckedChangeListener((button, checked) -> saveNotificationsEnabled(button, checked));
                 toggle.setEnabled(true);
                 AppNotificationHelper.showError(ProfileSubscreenActivity.this, message);
-            }
-        });
-    }
-
-    // ---------- Trợ giúp: chạm câu hỏi để mở/đóng câu trả lời; Liên hệ hỗ trợ qua email ----------
-
-    private void bindHelp(View root) {
-        int[][] faqs = {
-                {R.id.faq_item_1, R.id.tv_faq_answer_1, R.id.iv_faq_chevron_1},
-                {R.id.faq_item_2, R.id.tv_faq_answer_2, R.id.iv_faq_chevron_2},
-                {R.id.faq_item_3, R.id.tv_faq_answer_3, R.id.iv_faq_chevron_3},
-        };
-        for (int[] ids : faqs) {
-            View item = root.findViewById(ids[0]);
-            View answer = root.findViewById(ids[1]);
-            View chevron = root.findViewById(ids[2]);
-            if (item == null) continue;
-            item.setOnClickListener(ignored -> {
-                boolean open = answer.getVisibility() != View.VISIBLE;
-                answer.setVisibility(open ? View.VISIBLE : View.GONE);
-                chevron.setRotation(open ? 90 : 0);
-            });
-        }
-
-        View contact = root.findViewById(R.id.btn_contact_support);
-        if (contact != null) contact.setOnClickListener(ignored -> {
-            String email = getString(R.string.support_email);
-            if (email.isEmpty()) {
-                AppNotificationHelper.showInfo(this, getString(R.string.support_email_missing));
-                return;
-            }
-            Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + email));
-            intent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.support_email_subject));
-            try {
-                startActivity(intent);
-            } catch (ActivityNotFoundException e) {
-                AppNotificationHelper.showInfo(this, email);
             }
         });
     }

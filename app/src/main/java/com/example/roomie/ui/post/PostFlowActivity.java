@@ -69,7 +69,6 @@ public class PostFlowActivity extends AppCompatActivity {
     private RelativeLayout menuChangePasswordItem;
     private RelativeLayout menuNotifSettingsItem;
     private RelativeLayout menuPrivacyAccountItem;
-    private RelativeLayout menuHelpItem;
     private RelativeLayout menuFeedbackItem;
     private RelativeLayout btnLogoutSettings;
 
@@ -77,7 +76,6 @@ public class PostFlowActivity extends AppCompatActivity {
     private AppCompatButton btnSavePassword;
 
     private RelativeLayout btnDeviceNotifSettings;
-    private AppCompatButton btnContactSupport;
     private TextView btnLinkSendFeedback;
 
     private AppCompatButton btnCancelFeedback;
@@ -150,7 +148,6 @@ public class PostFlowActivity extends AppCompatActivity {
 
 
         menuChangePasswordItem = findViewById(R.id.menu_change_password_item);
-        menuHelpItem = findViewById(R.id.menu_help_item);
 
         btnCancelChangePass = findViewById(R.id.btn_cancel_change_pass);
         btnSavePassword = findViewById(R.id.btn_save_password);
@@ -165,8 +162,7 @@ public class PostFlowActivity extends AppCompatActivity {
             R.id.nav_item_profile_2,
             R.id.nav_item_profile_4,
             R.id.nav_item_profile_5,
-            R.id.nav_item_profile_7,
-            R.id.nav_item_profile_9
+            R.id.nav_item_profile_7
         };
         for (int id : profileNavIds) {
             View navProfile = findViewById(id);
@@ -183,8 +179,7 @@ public class PostFlowActivity extends AppCompatActivity {
             R.id.nav_item_posts_2,
             R.id.nav_item_posts_4,
             R.id.nav_item_posts_5,
-            R.id.nav_item_posts_7,
-            R.id.nav_item_posts_9
+            R.id.nav_item_posts_7
         };
         for (int id : postsNavIds) {
             View navPosts = findViewById(id);
@@ -384,13 +379,6 @@ public class PostFlowActivity extends AppCompatActivity {
             });
         }
 
-        if (menuHelpItem != null) {
-            menuHelpItem.setOnClickListener(v -> {
-                currentStep = 20;
-                updateStepUI();
-            });
-        }
-
         if (menuFeedbackItem != null) {
             menuFeedbackItem.setOnClickListener(v -> {
                 currentStep = 21;
@@ -416,12 +404,6 @@ public class PostFlowActivity extends AppCompatActivity {
         if (btnDeviceNotifSettings != null) {
             btnDeviceNotifSettings.setOnClickListener(v ->
                 Toast.makeText(this, "Mở cài đặt thông báo của thiết bị!", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        if (btnContactSupport != null) {
-            btnContactSupport.setOnClickListener(v ->
-                Toast.makeText(this, "Mở kênh Liên hệ hỗ trợ!", Toast.LENGTH_SHORT).show()
             );
         }
 
@@ -477,8 +459,6 @@ public class PostFlowActivity extends AppCompatActivity {
             } else if (currentStep == 14 || currentStep == 15 || currentStep == 16 || currentStep == 17) {
                 currentStep = 13;
             } else if (currentStep == 18 || currentStep == 19 || currentStep == 21 || currentStep == 22) {
-                currentStep = 17;
-            } else if (currentStep == 20) {
                 currentStep = 17;
             } else {
                 currentStep--;
@@ -682,13 +662,6 @@ public class PostFlowActivity extends AppCompatActivity {
             progressSection.setVisibility(View.GONE);
             bottomBar.setVisibility(View.GONE);
             viewFlipper.setDisplayedChild(18);
-        } else if (currentStep == 20) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_help_header);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(19);
         } else if (currentStep == 21) {
             tvHeaderCaption.setVisibility(View.GONE);
             tvHeaderTitle.setText(R.string.title_send_feedback_header);

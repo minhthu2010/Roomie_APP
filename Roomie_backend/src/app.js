@@ -21,7 +21,7 @@ app.use('/api/v1', require('./modules/discovery'));  // C
 app.use('/api/v1', require('./modules/admin'));      // C: API cho web admin
 
 // Web admin (Roomie_admin, build bằng `npm run build` trong thư mục đó) ở /admin.
-// Đường dẫn con (/admin/faqs...) trả về index.html để React tự điều hướng.
+// Đường dẫn con (/admin/amenities...) trả về index.html để React tự điều hướng.
 const adminDist = path.join(__dirname, '..', '..', 'Roomie_admin', 'dist');
 if (fs.existsSync(path.join(adminDist, 'index.html'))) {
   app.use('/admin', express.static(adminDist), (req, res, next) => {
