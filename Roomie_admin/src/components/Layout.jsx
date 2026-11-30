@@ -17,7 +17,7 @@ const MENU = [
   { group: 'Kiểm duyệt', items: [
     { to: '/posts', label: 'Duyệt bài đăng', soon: true },
     { to: '/reports', label: 'Báo cáo vi phạm', soon: true },
-    { to: '/users', label: 'Người dùng', soon: true },
+    { to: '/users', label: 'Người dùng' },
   ] },
 ];
 
