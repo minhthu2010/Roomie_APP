@@ -17,6 +17,7 @@ router.get('/admin/me', async (req, res) => {
   ok(res, { userId: u.user_id, email: u.email, displayName: u.display_name, roles: req.user.roles });
 });
 
+router.use(require('./dashboard.routes'));
 router.use(require('./questionnaire.routes'));
 router.use(require('./catalog.routes'));
 module.exports = router;

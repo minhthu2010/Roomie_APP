@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import Layout from './components/Layout';
 import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
 import QuestionnaireList from './pages/QuestionnaireList';
 import QuestionnaireDetail from './pages/QuestionnaireDetail';
 import Landmarks from './pages/Landmarks';
@@ -17,7 +18,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Navigate to="/questionnaire" replace />} />
+        <Route index element={<Dashboard />} />
         <Route path="questionnaire" element={<QuestionnaireList />} />
         <Route path="questionnaire/:versionId" element={<QuestionnaireDetail />} />
         <Route path="landmarks" element={<Landmarks />} />
@@ -26,7 +27,7 @@ export default function App() {
         <Route path="users" element={<ComingSoon title="Người dùng" />} />
         <Route path="posts" element={<ComingSoon title="Duyệt bài đăng" />} />
         <Route path="reports" element={<ComingSoon title="Báo cáo vi phạm" />} />
-        <Route path="*" element={<Navigate to="/questionnaire" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );

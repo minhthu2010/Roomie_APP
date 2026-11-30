@@ -218,6 +218,37 @@ textarea { resize: vertical; }
 .faq-answer { margin: 8px 0 12px 40px; white-space: pre-line; color: #3d3538; }
 .faq-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-left: 40px; }
 
+/* ---------- Tổng quan ---------- */
+:root {
+  --chart-1: #a63a5c;        /* màu cột: hồng đậm cùng tông màu chính, đã kiểm tra độ tương phản */
+  --chart-grid: #ece8ea;
+  --chart-axis: #cfc6ca;
+}
+.segmented { display: inline-flex; background: #ece8ea; border-radius: 10px; padding: 3px; gap: 2px; }
+.segmented button { border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.segmented button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.segmented button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); display: grid; gap: 4px; align-content: start; }
+.tile-label { font-size: 13px; font-weight: 600; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tile-value { font-size: 32px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 16px 8px; box-shadow: var(--shadow); position: relative; min-width: 0; }
+.chart-head { margin-bottom: 8px; }
+.chart-head h3 { font-size: 14px; color: var(--muted); font-weight: 600; }
+.chart-total { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; overflow: visible; }
+.chart-grid { stroke: var(--chart-grid); stroke-width: 1; }
+.chart-baseline { stroke: var(--chart-axis); stroke-width: 1; }
+.chart-tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart-tip { position: absolute; transform: translate(-50%, -100%); background: var(--text); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 13px; pointer-events: none; white-space: nowrap; box-shadow: var(--shadow); z-index: 2; }
+.chart-tip-label { opacity: 0.75; font-size: 12px; }
+.chart-tip-value { display: flex; align-items: center; gap: 6px; }
+.chart-tip-swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.chart-empty { position: absolute; left: 50px; right: 16px; bottom: 90px; text-align: center; }
+
 /* ---------- Đăng nhập ---------- */
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: linear-gradient(160deg, var(--primary-soft), var(--bg) 60%); }
 .login-card { width: min(400px, 100%); background: var(--surface); border-radius: 18px; padding: 32px; box-shadow: 0 10px 40px rgba(80, 21, 43, 0.12); display: grid; gap: 14px; }

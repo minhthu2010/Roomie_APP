@@ -5,6 +5,9 @@ import { UiProvider } from './ui';
 
 // Menu bên trái. Mục chưa làm hiện "Sắp có" để nhóm thêm sau.
 const MENU = [
+  { group: 'Chung', items: [
+    { to: '/', label: 'Tổng quan', end: true },
+  ] },
   { group: 'Nội dung app', items: [
     { to: '/questionnaire', label: 'Bộ câu hỏi lối sống' },
     { to: '/landmarks', label: 'Trường học & địa điểm' },
@@ -41,7 +44,7 @@ export default function Layout() {
               <div key={g.group} className="nav-group">
                 <div className="nav-group-title">{g.group}</div>
                 {g.items.map((it) => (
-                  <NavLink key={it.to} to={it.to} className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+                  <NavLink key={it.to} to={it.to} end={it.end} className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
                     <span>{it.label}</span>
                     {it.soon && <span className="nav-soon">Sắp có</span>}
                   </NavLink>
