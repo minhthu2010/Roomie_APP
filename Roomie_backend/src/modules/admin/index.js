@@ -3,7 +3,7 @@ const { ok } = require('../../common/response');
 const db = require('../../db');
 const { requireAuth, requireAdmin } = require('../../middleware/auth');
 
-// C: API cho web admin (bộ câu hỏi, trường học / địa điểm, tiện ích, FAQ)
+// C: API cho web admin (tổng quan, bộ câu hỏi, tiện ích, FAQ)
 router.use(require('./public.routes'));   // FAQ đã đăng cho app, không cần đăng nhập
 
 router.use('/admin', requireAuth, requireAdmin);
