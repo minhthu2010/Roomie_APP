@@ -5,7 +5,6 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import QuestionnaireList from './pages/QuestionnaireList';
 import QuestionnaireDetail from './pages/QuestionnaireDetail';
-import Landmarks from './pages/Landmarks';
 import Amenities from './pages/Amenities';
 import Faqs from './pages/Faqs';
 import Users from './pages/Users';
@@ -22,7 +21,6 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="questionnaire" element={<QuestionnaireList />} />
         <Route path="questionnaire/:versionId" element={<QuestionnaireDetail />} />
-        <Route path="landmarks" element={<Landmarks />} />
         <Route path="amenities" element={<Amenities />} />
         <Route path="faqs" element={<Faqs />} />
         <Route path="users" element={<Users />} />

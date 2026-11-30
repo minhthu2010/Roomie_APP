@@ -10,7 +10,6 @@ const MENU = [
   ] },
   { group: 'Nội dung app', items: [
     { to: '/questionnaire', label: 'Bộ câu hỏi lối sống' },
-    { to: '/landmarks', label: 'Trường học & địa điểm' },
     { to: '/amenities', label: 'Tiện ích phòng' },
     { to: '/faqs', label: 'Câu hỏi thường gặp' },
   ] },
