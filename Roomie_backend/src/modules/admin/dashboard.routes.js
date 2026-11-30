@@ -28,8 +28,7 @@ router.get('/admin/dashboard',
          (SELECT MIN(submitted_at) FROM room_posts WHERE deleted_at IS NULL AND moderation_status = 'pending') AS oldest_pending_at,
          (SELECT COUNT(*) FROM room_posts WHERE deleted_at IS NULL AND moderation_status = 'approved'
              AND listing_status = 'searching' AND (expires_at IS NULL OR expires_at > NOW())) AS live_posts,
-         (SELECT COUNT(*) FROM reports WHERE status IN ('submitted', 'under_review')) AS open_reports,
-         (SELECT COUNT(*) FROM feedback_tickets WHERE status = 'received') AS new_feedback`,
+         (SELECT COUNT(*) FROM reports WHERE status IN ('submitted', 'under_review')) AS open_reports`,
       [TZ, range.start_day]);
 
     // Mỗi bảng: đếm theo ngày / tuần, rồi ghép vào dãy mốc thời gian đầy đủ (mốc không có dữ liệu = 0)
@@ -69,7 +68,6 @@ router.get('/admin/dashboard',
         oldestPendingAt: k.oldest_pending_at,
         livePosts: Number(k.live_posts),
         openReports: Number(k.open_reports),
-        newFeedback: Number(k.new_feedback),
       },
       series: {
         buckets: buckets.map((b) => key(b.bucket)),
