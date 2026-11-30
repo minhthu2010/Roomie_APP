@@ -44,7 +44,7 @@ async function getRoomDetail(viewerId, postId) {
     db.query(
       `SELECT a.amenity_code, a.amenity_name, a.icon_key FROM room_post_amenities ra
          JOIN amenities a ON a.amenity_id = ra.amenity_id
-        WHERE ra.post_id = $1 ORDER BY a.display_order`, [postId]),
+        WHERE ra.post_id = $1 AND a.is_active ORDER BY a.display_order`, [postId]),
     db.query(
       `SELECT COUNT(*) AS saved_count,
               BOOL_OR(user_id = $2) AS is_saved
