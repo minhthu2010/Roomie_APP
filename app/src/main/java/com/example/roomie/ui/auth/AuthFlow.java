@@ -5,6 +5,7 @@ import android.content.Intent;
 
 import com.example.roomie.data.accounts.AccountModels;
 import com.example.roomie.data.accounts.AccountsApi;
+import com.example.roomie.data.accounts.PushManager;
 import com.example.roomie.data.remote.ApiCallback;
 import com.example.roomie.data.remote.ApiClient;
 import com.example.roomie.data.remote.SessionManager;
@@ -24,6 +25,8 @@ public final class AuthFlow {
 
     public static void openApp(Activity activity, AccountModels.User user) {
         if (user != null) new SessionManager(activity).saveDisplayName(user.displayName);
+        // Gắn máy này với tài khoản để nhận thông báo đẩy (mỗi lần vào app, phòng khi token đổi)
+        PushManager.registerCurrentToken(activity);
         Intent intent;
         if (user != null && !user.profileCompleted) {
             intent = new Intent(activity, ProfileSetupActivity.class);
@@ -52,6 +55,7 @@ public final class AuthFlow {
                         public void onError(String message) {}
                     });
         }
+        PushManager.clearToken();
         session.clear();
         Intent intent = new Intent(activity, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

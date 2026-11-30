@@ -2,6 +2,8 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    // A: Firebase Cloud Messaging (thông báo đẩy), đọc app/google-services.json
+    alias(libs.plugins.google.services)
 }
 
 // Địa chỉ API: mặc định cho máy ảo (10.0.2.2 = localhost của máy tính).
@@ -111,6 +113,8 @@ dependencies {
     implementation(libs.credentials.play.services)
     implementation(libs.googleid)
     implementation(libs.splashscreen)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

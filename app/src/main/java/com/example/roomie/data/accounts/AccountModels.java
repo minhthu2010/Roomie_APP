@@ -203,4 +203,14 @@ public final class AccountModels {
     public static class UnreadCount {
         public int unreadCount;
     }
+
+    /** PUT /me/device-tokens: FCM token của máy này, để server gửi thông báo đẩy */
+    public static class DeviceTokenRequest {
+        public final String fcmToken;
+        public final String platform = "android";
+
+        public DeviceTokenRequest(String fcmToken) {
+            this.fcmToken = fcmToken;
+        }
+    }
 }
