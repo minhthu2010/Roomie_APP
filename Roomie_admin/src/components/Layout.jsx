@@ -11,7 +11,6 @@ const MENU = [
   { group: 'Nội dung app', items: [
     { to: '/questionnaire', label: 'Bộ câu hỏi lối sống' },
     { to: '/amenities', label: 'Tiện ích phòng' },
-    { to: '/faqs', label: 'Câu hỏi thường gặp' },
   ] },
   { group: 'Kiểm duyệt', items: [
     { to: '/posts', label: 'Duyệt bài đăng', soon: true },

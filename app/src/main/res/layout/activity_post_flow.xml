@@ -258,9 +258,11 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <include
+        <!-- Màn đã bỏ (layout_help_support): giữ chỗ để không lệch số thứ tự của ViewFlipper -->
+        <View
             android:id="@+id/layout_help_screen"
-            layout="@layout/layout_help_support" />
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
 
         <!-- Màn đã bỏ (layout_send_feedback): giữ chỗ để không lệch số thứ tự của ViewFlipper -->
         <View

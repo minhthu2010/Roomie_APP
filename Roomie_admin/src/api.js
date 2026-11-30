@@ -58,7 +58,7 @@ function refreshTokens() {
   return refreshing;
 }
 
-/** api('/admin/faqs'), api('/admin/faqs', { method: 'POST', body }), api(path, { query: { q, page } }) -> { data, meta } */
+/** api('/admin/amenities'), api('/admin/amenities', { method: 'POST', body }), api(path, { query: { q, page } }) -> { data, meta } */
 export async function api(path, { method = 'GET', body, query } = {}, canRetry = true) {
   let url = BASE + path;
   if (query) {
