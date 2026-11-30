@@ -1,0 +1,240 @@
+const db = require('../../db');
+const AppError = require('../../common/AppError');
+const { removeUploadedFiles } = require('../../common/upload');
+
+const MAX_DRAFTS = 10;
+
+// Tên trường JSON (camelCase) -> cột room_posts (snake_case). Chỉ các trường bước 1-3.
+// Bước 4 (vị trí) sẽ thêm province/ward/street... vào đây.
+// Tên cột chỉ lấy từ object này (không lấy từ input) nên ghép vào câu UPDATE vẫn an toàn.
+const POST_FIELDS = {
+  title: 'title',
+  description: 'description',
+  roomType: 'room_type',
+  monthlyRent: 'monthly_rent',
+  depositAmount: 'deposit_amount',
+  areaM2: 'area_m2',
+  utilityCostNote: 'utility_cost_note',
+  availableFrom: 'available_from',
+  currentOccupants: 'current_occupants',
+  seekingRoommates: 'seeking_roommates',
+  preferredGender: 'preferred_gender',
+  preferredOccupation: 'preferred_occupation',
+  smokingAllowed: 'smoking_allowed',
+  petsAllowed: 'pets_allowed',
+  roommateExpectations: 'roommate_expectations',
+  contactPhone: 'contact_phone',
+  allowZalo: 'allow_zalo',
+  allowCall: 'allow_call',
+};
+
+// Lấy bài của chính mình (chưa xóa). Không phải chủ thì báo 404, không lộ bài người khác.
+// forUpdate = true: khóa dòng trong transaction để hai request lưu cùng lúc không đè nhau.
+async function getOwnPostRow(postId, userId, client = db, forUpdate = false) {
+  const { rows } = await client.query(
+    `SELECT post_id, moderation_status, allow_zalo, allow_call FROM room_posts
+      WHERE post_id = $1 AND owner_id = $2 AND deleted_at IS NULL
+      ${forUpdate ? 'FOR UPDATE' : ''}`, [postId, userId]);
+  if (!rows[0]) throw AppError.notFound('Không tìm thấy bài đăng');
+  return rows[0];
+}
+
+// POST /me/room-posts: tạo bản nháp rỗng, điền sẵn SĐT liên hệ từ hồ sơ
+async function createDraft(userId) {
+  return db.withTransaction(async (c) => {
+    // Khóa theo user để hai request tạo nháp cùng lúc không vượt giới hạn
+    await c.query('SELECT 1 FROM users WHERE user_id = $1 FOR UPDATE', [userId]);
+    const { rows: [{ count }] } = await c.query(
+      `SELECT COUNT(*)::int AS count FROM room_posts
+        WHERE owner_id = $1 AND moderation_status = 'draft' AND deleted_at IS NULL`, [userId]);
+    if (count >= MAX_DRAFTS) {
+      throw new AppError(409, 'TOO_MANY_DRAFTS',
+        `Bạn đang có ${count} bản nháp. Hãy hoàn thành hoặc bỏ bớt trước khi tạo bài mới.`);
+    }
+    const { rows } = await c.query(
+      `INSERT INTO room_posts (owner_id, contact_phone)
+       SELECT user_id, phone_number FROM users WHERE user_id = $1
+       RETURNING post_id`, [userId]);
+    return getMyPost(rows[0].post_id, userId, c);
+  });
+}
+
+// GET /me/room-posts/:postId: đủ dữ liệu để mở lại form, màn xem trước, màn sửa bài
+async function getMyPost(postId, userId, client = db) {
+  const { rows } = await client.query(
+    `SELECT rp.*, p.province_name, w.ward_name,
+            -- DATE đổi thành chuỗi ngay trong SQL; để pg tự đổi sang Date của JS sẽ lệch múi giờ
+            to_char(rp.available_from, 'YYYY-MM-DD') AS available_from_text
+       FROM room_posts rp
+       LEFT JOIN provinces p ON p.province_code = rp.province_code
+       LEFT JOIN wards w ON w.ward_code = rp.ward_code
+      WHERE rp.post_id = $1 AND rp.owner_id = $2 AND rp.deleted_at IS NULL`, [postId, userId]);
+  const r = rows[0];
+  if (!r) throw AppError.notFound('Không tìm thấy bài đăng');
+
+  // Chạy lần lượt, không dùng Promise.all: client có thể là client của transaction,
+  // và pg không cho chạy song song nhiều câu trên cùng một client.
+  const amenities = await client.query(
+    `SELECT a.amenity_code FROM room_post_amenities rpa
+       JOIN amenities a ON a.amenity_id = rpa.amenity_id
+      WHERE rpa.post_id = $1 ORDER BY a.display_order, a.amenity_id`, [postId]);
+  const images = await client.query(
+    `SELECT image_id, image_url, display_order, is_cover, caption FROM post_images
+      WHERE post_id = $1 ORDER BY display_order`, [postId]);
+
+  return {
+    postId: r.post_id,
+    // bước 1
+    title: r.title,
+    description: r.description,
+    roomType: r.room_type,
+    seekingRoommates: r.seeking_roommates,
+    availableFrom: r.available_from_text, // "2026-12-15"
+    // bước 2
+    monthlyRent: r.monthly_rent,
+    depositAmount: r.deposit_amount,
+    areaM2: r.area_m2,
+    utilityCostNote: r.utility_cost_note,
+    currentOccupants: r.current_occupants,
+    amenityCodes: amenities.rows.map((a) => a.amenity_code),
+    // bước 3
+    preferredGender: r.preferred_gender,
+    preferredOccupation: r.preferred_occupation,
+    smokingAllowed: r.smoking_allowed,
+    petsAllowed: r.pets_allowed,
+    roommateExpectations: r.roommate_expectations,
+    contactPhone: r.contact_phone,
+    allowZalo: r.allow_zalo,
+    allowCall: r.allow_call,
+    // bước 4 (làm ở bước 4)
+    provinceCode: r.province_code,
+    provinceName: r.province_name,
+    wardCode: r.ward_code,
+    wardName: r.ward_name,
+    streetAddress: r.street_address,
+    addressText: r.address_text,
+    latitude: r.latitude,
+    longitude: r.longitude,
+    // bước 5
+    images: images.rows.map((i) => ({
+      imageId: i.image_id, imageUrl: i.image_url, displayOrder: i.display_order,
+      isCover: i.is_cover, caption: i.caption,
+    })),
+    // trạng thái
+    draftStep: r.draft_step,
+    moderationStatus: r.moderation_status,
+    listingStatus: r.listing_status,
+    rejectionReason: r.rejection_reason,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+// PATCH /me/room-posts/:postId: lưu các trường của một bước (chỉ trường nào gửi lên mới đổi)
+async function updateMyPost(postId, userId, input) {
+  return db.withTransaction(async (c) => {
+    const post = await getOwnPostRow(postId, userId, c, true);
+
+    // Ghép giá trị mới với giá trị đang lưu: không cho tắt cả Zalo lẫn gọi điện
+    const allowZalo = input.allowZalo ?? post.allow_zalo;
+    const allowCall = input.allowCall ?? post.allow_call;
+    if (!allowZalo && !allowCall) {
+      throw AppError.validation([{ field: 'allowCall', message: 'Cần bật ít nhất một cách liên hệ (Zalo hoặc gọi điện)' }]);
+    }
+
+    const sets = [];
+    const values = [postId];
+    for (const [key, column] of Object.entries(POST_FIELDS)) {
+      if (input[key] === undefined) continue;
+      values.push(input[key]);
+      sets.push(`${column} = $${values.length}`);
+    }
+    // draft_step chỉ có nghĩa khi còn là bản nháp
+    if (input.draftStep !== undefined && post.moderation_status === 'draft') {
+      values.push(input.draftStep);
+      sets.push(`draft_step = $${values.length}`);
+    }
+    if (sets.length) {
+      await c.query(`UPDATE room_posts SET ${sets.join(', ')} WHERE post_id = $1`, values);
+    }
+
+    if (input.amenityCodes !== undefined) {
+      await replaceAmenities(postId, input.amenityCodes, c);
+      // Chỉ đổi tiện ích thì room_posts không bị UPDATE, trigger không chạy: tự cập nhật updated_at
+      if (!sets.length) await c.query('UPDATE room_posts SET updated_at = NOW() WHERE post_id = $1', [postId]);
+    }
+    return getMyPost(postId, userId, c);
+  });
+}
+
+// Thay toàn bộ tiện ích của bài bằng danh sách mới (gửi [] để bỏ hết)
+async function replaceAmenities(postId, codes, c) {
+  const unique = [...new Set(codes)];
+  const { rows } = await c.query(
+    'SELECT amenity_id, amenity_code FROM amenities WHERE amenity_code = ANY($1) AND is_active', [unique]);
+  if (rows.length !== unique.length) {
+    const known = new Set(rows.map((r) => r.amenity_code));
+    throw AppError.validation(unique.filter((code) => !known.has(code))
+      .map((code) => ({ field: 'amenityCodes', message: `Tiện ích không tồn tại: ${code}` })));
+  }
+  await c.query('DELETE FROM room_post_amenities WHERE post_id = $1', [postId]);
+  if (rows.length) {
+    await c.query(
+      `INSERT INTO room_post_amenities (post_id, amenity_id)
+       SELECT $1, UNNEST($2::smallint[])`, [postId, rows.map((r) => r.amenity_id)]);
+  }
+}
+
+// GET /me/room-posts?moderationStatus=draft: danh sách (màn Bản nháp; bước 9 dùng lại cho Bài của tôi)
+async function listMyPosts(userId, { moderationStatus }, { limit, offset }) {
+  const params = [userId];
+  let filter = '';
+  if (moderationStatus) {
+    params.push(moderationStatus);
+    filter = `AND rp.moderation_status = $${params.length}`;
+  }
+  const where = `WHERE rp.owner_id = $1 AND rp.deleted_at IS NULL ${filter}`;
+
+  const [{ rows }, { rows: [{ total }] }] = await Promise.all([
+    db.query(
+      `SELECT rp.post_id, rp.title, rp.monthly_rent, rp.address_text, rp.draft_step,
+              rp.moderation_status, rp.listing_status, rp.updated_at,
+              (SELECT image_url FROM post_images pi WHERE pi.post_id = rp.post_id
+                ORDER BY is_cover DESC, display_order LIMIT 1) AS cover_image_url
+         FROM room_posts rp ${where}
+        ORDER BY rp.updated_at DESC, rp.post_id
+        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, [...params, limit, offset]),
+    db.query(`SELECT COUNT(*)::int AS total FROM room_posts rp ${where}`, params),
+  ]);
+
+  const items = rows.map((r) => ({
+    postId: r.post_id,
+    title: r.title,              // null -> app hiện "Bài đăng chưa đặt tiêu đề"
+    monthlyRent: r.monthly_rent,
+    addressText: r.address_text, // null -> app hiện "Chưa chọn khu vực"
+    coverImageUrl: r.cover_image_url,
+    draftStep: r.draft_step,     // "BƯỚC 2/5", nút "Tiếp tục chỉnh sửa" mở đúng bước này
+    moderationStatus: r.moderation_status,
+    listingStatus: r.listing_status,
+    updatedAt: r.updated_at,     // "Vừa lưu", "Hôm qua"
+  }));
+  return { items, total };
+}
+
+// DELETE /me/room-posts/:postId với bản nháp ("Bỏ bản nháp"): xóa hẳn vì nháp chưa từng hiển thị.
+// Bước 9 mở rộng: bài đã gửi duyệt/đã đăng thì xóa mềm (deleted_at).
+async function discardDraft(postId, userId) {
+  const imageUrls = await db.withTransaction(async (c) => {
+    const post = await getOwnPostRow(postId, userId, c, true);
+    if (post.moderation_status !== 'draft') {
+      throw new AppError(409, 'NOT_A_DRAFT', 'Chỉ bỏ được bài còn là bản nháp');
+    }
+    const { rows } = await c.query('SELECT image_url FROM post_images WHERE post_id = $1', [postId]);
+    // post_images, room_post_amenities, post_lifestyle_answers tự xóa theo (ON DELETE CASCADE)
+    await c.query('DELETE FROM room_posts WHERE post_id = $1', [postId]);
+    return rows.map((r) => r.image_url);
+  });
+  await removeUploadedFiles(imageUrls); // xóa file sau khi DB đã xóa xong
+}
+
+module.exports = { createDraft, getMyPost, updateMyPost, listMyPosts, discardDraft, getOwnPostRow };
