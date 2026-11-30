@@ -9,10 +9,12 @@ let warned = false;
 
 function getMessaging() {
   if (messaging || !env.firebaseServiceAccount) return messaging;
-  const admin = require('firebase-admin');
+  // firebase-admin v14 chỉ còn API dạng module (firebase-admin/app, firebase-admin/messaging)
+  const { initializeApp, getApps, cert } = require('firebase-admin/app');
+  const { getMessaging: getFcm } = require('firebase-admin/messaging');
   const credentials = JSON.parse(fs.readFileSync(env.firebaseServiceAccount, 'utf8'));
-  if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(credentials) });
-  messaging = admin.messaging();
+  const app = getApps()[0] || initializeApp({ credential: cert(credentials) });
+  messaging = getFcm(app);
   return messaging;
 }
 
