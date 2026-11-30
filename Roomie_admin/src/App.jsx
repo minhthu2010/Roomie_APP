@@ -8,6 +8,7 @@ import QuestionnaireDetail from './pages/QuestionnaireDetail';
 import Landmarks from './pages/Landmarks';
 import Amenities from './pages/Amenities';
 import Faqs from './pages/Faqs';
+import Users from './pages/Users';
 import ComingSoon from './pages/ComingSoon';
 
 export default function App() {
@@ -24,7 +25,7 @@ export default function App() {
         <Route path="landmarks" element={<Landmarks />} />
         <Route path="amenities" element={<Amenities />} />
         <Route path="faqs" element={<Faqs />} />
-        <Route path="users" element={<ComingSoon title="Người dùng" />} />
+        <Route path="users" element={<Users />} />
         <Route path="posts" element={<ComingSoon title="Duyệt bài đăng" />} />
         <Route path="reports" element={<ComingSoon title="Báo cáo vi phạm" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
