@@ -25,8 +25,8 @@ const METRICS = {
  * Số liệu trang Tổng quan. days = 7 | 30 | 90.
  * Ngày tính theo giờ Việt Nam; trả về dạng chuỗi YYYY-MM-DD (pg đổi kiểu date sang Date theo múi giờ máy sẽ lệch 1 ngày).
  * - kpis: chỉ số trong kỳ, so với kỳ liền trước cùng độ dài, kèm dãy theo ngày / tuần
- * - funnel, roomTypes, rent, topAreas, postStatus: toàn bộ dữ liệu hiện có (không theo kỳ)
- * - channels, heatmap: trong kỳ
+ * - roomTypes, rent, topAreas, postStatus: toàn bộ dữ liệu hiện có (không theo kỳ)
+ * - channels: trong kỳ
  */
 router.get('/admin/dashboard',
   validate({ query: z.object({ days: z.coerce.number().int().refine((d) => [7, 30, 90].includes(d)).default(30) }) }),
@@ -63,7 +63,7 @@ router.get('/admin/dashboard',
       };
     };
 
-    const [kpiList, todo, funnel, roomTypes, rent, topAreas, postStatus, channels, heatmap] = await Promise.all([
+    const [kpiList, todo, roomTypes, rent, topAreas, postStatus, channels] = await Promise.all([
       Promise.all(Object.entries(METRICS).map(async ([k, m]) => [k, await metric(m)])),
 
       db.query(
@@ -73,28 +73,6 @@ router.get('/admin/dashboard',
            (SELECT COUNT(*) FROM reports WHERE status IN ('submitted', 'under_review')) AS open_reports,
            (SELECT COUNT(*) FROM room_posts WHERE deleted_at IS NULL AND moderation_status = 'approved'
                AND listing_status = 'searching' AND (expires_at IS NULL OR expires_at > NOW())) AS live_posts`),
-
-      // Phễu: người dùng (không tính admin) đã làm xong bước này VÀ mọi bước trước (đếm dồn nên luôn giảm dần)
-      db.query(
-        `WITH u AS (
-           SELECT u.user_id,
-                  EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id = u.user_id AND p.profile_completed_at IS NOT NULL) AS profile,
-                  EXISTS (SELECT 1 FROM user_lifestyle_test_progress t
-                            JOIN questionnaire_versions v ON v.questionnaire_version_id = t.questionnaire_version_id
-                                                         AND v.status = 'published'
-                           WHERE t.user_id = u.user_id AND t.is_completed) AS quiz,
-                  EXISTS (SELECT 1 FROM saved_posts s WHERE s.user_id = u.user_id) AS saved,
-                  EXISTS (SELECT 1 FROM post_contact_clicks c WHERE c.user_id = u.user_id) AS contacted
-             FROM users u
-            WHERE u.deleted_at IS NULL AND NOT EXISTS (
-              SELECT 1 FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id
-               WHERE ur.user_id = u.user_id AND r.role_code = 'admin'))
-         SELECT COUNT(*) AS registered,
-                COUNT(*) FILTER (WHERE profile) AS profile,
-                COUNT(*) FILTER (WHERE profile AND quiz) AS quiz,
-                COUNT(*) FILTER (WHERE profile AND quiz AND saved) AS saved,
-                COUNT(*) FILTER (WHERE profile AND quiz AND saved AND contacted) AS contacted
-           FROM u`),
 
       db.query(
         `SELECT room_type, COUNT(*)::int AS n, MIN(monthly_rent)::bigint AS min,
@@ -129,24 +107,10 @@ router.get('/admin/dashboard',
       db.query(
         `SELECT channel, COUNT(*)::int AS n FROM post_contact_clicks
           WHERE (clicked_at AT TIME ZONE $1)::date >= $2 GROUP BY channel`, [TZ, range.start_day]),
-
-      // Thời điểm hoạt động: thứ trong tuần (1 = thứ Hai) × khung 2 giờ, gộp đăng ký, đăng bài, lưu, liên hệ
-      db.query(
-        `WITH e AS (
-           SELECT created_at AS t FROM users WHERE deleted_at IS NULL
-           UNION ALL SELECT submitted_at FROM room_posts WHERE deleted_at IS NULL AND submitted_at IS NOT NULL
-           UNION ALL SELECT saved_at FROM saved_posts
-           UNION ALL SELECT clicked_at FROM post_contact_clicks)
-         SELECT EXTRACT(ISODOW FROM t AT TIME ZONE $1)::int AS dow,
-                (EXTRACT(HOUR FROM t AT TIME ZONE $1)::int / 2) AS slot, COUNT(*)::int AS n
-           FROM e WHERE (t AT TIME ZONE $1)::date >= $2 GROUP BY 1, 2`, [TZ, range.start_day]),
     ]);
 
     const t = todo.rows[0];
-    const f = funnel.rows[0];
     const rents = rent.rows.map((r) => Number(r.monthly_rent));
-    const grid = Array.from({ length: 7 }, () => Array(12).fill(0));
-    heatmap.rows.forEach((r) => { grid[r.dow - 1][r.slot] = r.n; });
 
     ok(res, {
       days,
@@ -161,13 +125,6 @@ router.get('/admin/dashboard',
         openReports: Number(t.open_reports),
         livePosts: Number(t.live_posts),
       },
-      funnel: [
-        { key: 'registered', count: Number(f.registered) },
-        { key: 'profile', count: Number(f.profile) },
-        { key: 'quiz', count: Number(f.quiz) },
-        { key: 'saved', count: Number(f.saved) },
-        { key: 'contacted', count: Number(f.contacted) },
-      ],
       roomTypes: roomTypes.rows.map((r) => ({
         roomType: r.room_type, count: r.n, min: Number(r.min), median: Number(r.median), max: Number(r.max),
       })),
@@ -183,7 +140,6 @@ router.get('/admin/dashboard',
       })),
       postStatus: postStatus.rows.map((r) => ({ status: r.status, count: r.n })),
       channels: channels.rows.map((r) => ({ channel: r.channel, count: r.n })),
-      heatmap: grid,
     });
   });
 

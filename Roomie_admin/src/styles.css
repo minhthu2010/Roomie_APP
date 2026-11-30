@@ -271,6 +271,7 @@ textarea { resize: vertical; }
 .todo-label { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .dash-grid .chart-card { padding-bottom: 16px; }
+.dash-stack { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .dash-grid .chart-card.wide { grid-column: 1 / -1; }
 .dash-grid .chart-head h3 { color: var(--text); font-size: 15px; }
 .dash-grid .table-wrap { box-shadow: none; }
@@ -309,16 +310,6 @@ textarea { resize: vertical; }
 .segbar-part:last-child { border-radius: 0 4px 4px 0; }
 .segbar-part:only-child { border-radius: 4px; }
 .legend-item.muted .legend-swatch { opacity: 0.4; }
-.heat { overflow-x: auto; }
-.heat-grid { display: grid; grid-template-columns: 32px repeat(12, minmax(26px, 1fr)); gap: 3px; min-width: 380px; }
-.heat-rowwrap { display: contents; }
-.heat-col { font-size: 11px; color: var(--muted); }
-.heat-day { font-size: 12px; color: var(--muted); align-self: center; }
-.heat-cell { position: relative; height: 26px; border-radius: 4px; }
-.heat-cell:hover { outline: 2px solid var(--text); outline-offset: -1px; }
-.heat-cell .chart-tip { left: 50%; top: -6px; }
-.heat-scale { display: flex; align-items: center; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
-.heat-swatch { width: 18px; height: 10px; border-radius: 2px; }
 @media (max-width: 900px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-grid { grid-template-columns: minmax(0, 1fr); }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, errorText } from '../api';
 import ColumnChart from '../components/ColumnChart';
 import {
-  DAY_NAMES, Heatmap, HBars, Legend, LineChart, money, num, pct, RangePlot, SegmentedBar, Sparkline,
+  HBars, Legend, LineChart, money, num, pct, RangePlot, SegmentedBar, Sparkline,
 } from '../components/Charts';
 import { Badge, Empty, formatDate, Notice, PageHeader } from '../components/ui';
 
@@ -26,14 +26,6 @@ const ACTIVITY = [
   { key: 'contacts', label: 'Lượt liên hệ', short: 'Liên hệ', color: 'var(--chart-2)' },
   { key: 'saves', label: 'Lượt lưu phòng', short: 'Lưu phòng', color: 'var(--chart-3)' },
 ];
-
-const FUNNEL = {
-  registered: 'Đăng ký tài khoản',
-  profile: 'Hoàn thành hồ sơ',
-  quiz: 'Làm trắc nghiệm',
-  saved: 'Lưu phòng',
-  contacted: 'Liên hệ chủ phòng',
-};
 
 const ROOM_TYPES = {
   shared_room: 'Phòng ở ghép', private_room: 'Phòng riêng', studio: 'Studio',
@@ -125,11 +117,9 @@ function Body({ data, days, weekly, asTable }) {
   const { todo } = data;
   const series = ACTIVITY.map((a) => ({ ...a, values: data.kpis[a.key].series }));
   const activityTotal = series.reduce((sum, s) => sum + s.values.reduce((a, b) => a + b, 0), 0);
-  const funnelTop = data.funnel[0]?.count || 0;
   const statusParts = STATUSES.map((s) => ({ ...s, value: data.postStatus.find((x) => x.status === s.key)?.count || 0 }));
   const channelParts = CHANNELS.map((c) => ({ ...c, value: data.channels.find((x) => x.channel === c.key)?.count || 0 }));
   const channelTotal = channelParts.reduce((a, b) => a + b.value, 0);
-  const heatTotal = data.heatmap.flat().reduce((a, b) => a + b, 0);
   const periodText = `${days} ngày qua`;
 
   return (
@@ -154,19 +144,6 @@ function Body({ data, days, weekly, asTable }) {
           )}>
           <Legend items={series.map((s) => ({ key: s.key, label: s.label, color: s.color, value: num(s.values.reduce((a, b) => a + b, 0)) }))} />
           <LineChart series={series} labels={labels} tooltipLabels={tooltipLabels} />
-        </Card>
-
-        <Card title="Hành trình người dùng" note="Số người đã làm tới bước này (và mọi bước trước) · toàn bộ thời gian"
-          empty={funnelTop === 0 && 'Chưa có người dùng nào'}
-          asTable={asTable} table={(
-            <Table head={['Bước', 'Số người', 'So với bước đầu', 'So với bước trước']}
-              rows={data.funnel.map((f, i) => [FUNNEL[f.key], num(f.count), pct(f.count, funnelTop), i ? pct(f.count, data.funnel[i - 1].count) : '—'])} />
-          )}>
-          <HBars max={funnelTop || 1} rows={data.funnel.map((f, i) => ({
-            key: f.key, label: FUNNEL[f.key], value: f.count,
-            note: i ? `${pct(f.count, data.funnel[i - 1].count)} bước trước` : '100%',
-            tip: `${pct(f.count, funnelTop)} so với số người đăng ký`,
-          }))} />
         </Card>
 
         <Card title="Phân bố giá thuê" note={`${num(data.rent.count)} phòng đã duyệt · trung vị ${money(data.rent.median)} / tháng · trục ngang: triệu đồng`}
@@ -198,6 +175,7 @@ function Body({ data, days, weekly, asTable }) {
           }))} />
         </Card>
 
+        <div className="dash-stack">
         <Card title="Trạng thái bài đăng" note="Toàn bộ bài đã gửi (không tính bài nháp, bài đã xóa)"
           empty={statusParts.every((p) => p.value === 0) && 'Chưa có bài đăng nào'}
           asTable={asTable} table={(
@@ -214,15 +192,7 @@ function Body({ data, days, weekly, asTable }) {
           )}>
           <SegmentedBar parts={channelParts} unit="lượt" />
         </Card>
-
-        <Card wide title="Giờ cao điểm" note={`Đăng ký, đăng bài, lưu phòng và liên hệ gộp lại · theo giờ Việt Nam · ${periodText}`}
-          empty={heatTotal === 0 && `Chưa có hoạt động nào trong ${periodText}`}
-          asTable={asTable} table={(
-            <Table head={['Thứ', ...Array.from({ length: 12 }, (_, s) => `${s * 2}–${s * 2 + 2}h`)]}
-              rows={data.heatmap.map((row, d) => [DAY_NAMES[d], ...row.map(num)])} />
-          )}>
-          <Heatmap grid={data.heatmap} />
-        </Card>
+        </div>
       </div>
     </>
   );
