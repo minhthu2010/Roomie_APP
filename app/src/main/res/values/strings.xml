@@ -986,4 +986,20 @@
     <string name="post_photo_failed_pending">Còn ảnh chưa tải lên được: bấm vào ảnh để thử lại hoặc bỏ ảnh</string>
     <string name="post_photo_exit_title">Ảnh đang tải lên có thể chưa được lưu. Vẫn thoát?</string>
     <string name="post_photo_exit_confirm">Vẫn thoát</string>
+    <!-- Bước 6: bài test của phòng -->
+    <string name="post_room_test_heading">Nếp sinh hoạt của phòng</string>
+    <string name="post_room_test_intro">Trả lời vài câu hỏi về giờ giấc, sự yên tĩnh, dọn dẹp... của phòng. Roomie dùng câu trả lời này để tính mức độ phù hợp với người đang tìm phòng.</string>
+    <string name="post_room_test_card_title">Bài test của phòng</string>
+    <string name="post_room_test_note">Mỗi câu được lưu ngay khi trả lời, thoát giữa chừng vẫn làm tiếp được.</string>
+    <string name="post_room_test_loading">Đang kiểm tra bài test…</string>
+    <string name="post_room_test_not_started">Chưa làm</string>
+    <string name="post_room_test_progress">Đã trả lời %1$d/%2$d câu</string>
+    <string name="post_room_test_done">Đã hoàn thành · %1$d/%2$d câu</string>
+    <string name="post_room_test_check_failed">Chưa kiểm tra được bài test · Thử lại</string>
+    <string name="post_room_test_start">Bắt đầu</string>
+    <string name="post_room_test_continue">Làm tiếp</string>
+    <string name="post_room_test_redo">Làm lại</string>
+    <string name="post_room_test_open">Mở bài test</string>
+    <string name="post_room_test_required">Hãy làm xong bài test của phòng trước</string>
+    <string name="post_room_test_checking">Đang kiểm tra bài test, vui lòng chờ</string>
 </resources>
