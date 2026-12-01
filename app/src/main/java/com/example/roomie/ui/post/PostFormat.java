@@ -69,4 +69,30 @@ final class PostFormat {
         if (rounded == Math.rint(rounded)) return String.valueOf((long) rounded);
         return String.format(Locale.US, "%.1f", rounded).replace('.', ',');
     }
+
+    // ---------- Vị trí ----------
+
+    /** Ghim cách tâm phường xa hơn mức này thì hỏi lại người dùng (server không có ranh giới phường). */
+    static final double FAR_FROM_WARD_KM = 20;
+
+    /** Làm tròn tọa độ 6 chữ số (~10 cm), để kéo bản đồ một chút không tạo PATCH thừa. */
+    static double roundCoordinate(double value) {
+        return Math.round(value * 1e6) / 1e6;
+    }
+
+    /** Khoảng cách đường chim bay (km) giữa hai tọa độ, công thức haversine. */
+    static double distanceKm(double lat1, double lng1, double lat2, double lng2) {
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 6371.0 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    /** 23.46 => "23"; 2.35 => "2,4". */
+    static String formatKm(double km) {
+        if (km >= 10) return String.valueOf(Math.round(km));
+        return String.format(Locale.US, "%.1f", km).replace('.', ',');
+    }
 }

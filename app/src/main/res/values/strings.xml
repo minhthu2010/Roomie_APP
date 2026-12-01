@@ -939,4 +939,28 @@
     <string name="post_label_pref_gender">Giới tính</string>
     <string name="post_label_pref_occupation">Đối tượng</string>
     <string name="post_label_pref_habits">Thói quen</string>
+    <!-- Bước 4: ghim vị trí -->
+    <string name="post_location_province_hint">Tỉnh/thành</string>
+    <string name="post_location_ward_hint">Phường/xã</string>
+    <string name="post_location_street_hint">Số nhà, tên đường (VD: 268 Lý Thường Kiệt)</string>
+    <string name="post_location_province_title">Phòng ở tỉnh/thành nào?</string>
+    <string name="post_location_ward_title">Chọn phường/xã ở %1$s</string>
+    <string name="post_location_drag_hint">Kéo bản đồ để ghim đúng vị trí phòng</string>
+    <string name="post_location_my_location">Dùng vị trí hiện tại</string>
+    <string name="post_location_no_address">Chưa chọn địa chỉ</string>
+    <string name="post_location_no_address_sub">Chọn tỉnh/thành, phường/xã và nhập số nhà</string>
+    <string name="post_location_no_ward_result">Không có phường/xã phù hợp</string>
+    <string name="post_location_error_province">Vui lòng chọn tỉnh/thành</string>
+    <string name="post_location_error_ward">Vui lòng chọn phường/xã</string>
+    <string name="post_location_error_ward_needs_province">Vui lòng chọn tỉnh/thành trước</string>
+    <string name="post_location_error_street">Vui lòng nhập số nhà, tên đường</string>
+    <string name="post_location_error_pin">Chưa chọn vị trí: kéo bản đồ hoặc chọn một gợi ý địa chỉ</string>
+    <string name="post_location_far_title">Vị trí ghim cách xa phường đã chọn, bạn chắc chứ?</string>
+    <string name="post_location_far_message">Ghim đang cách tâm %1$s khoảng %2$s km.</string>
+    <string name="post_location_far_fix">Sửa lại</string>
+    <string name="post_location_far_keep">Vẫn lưu</string>
+    <string name="post_location_permission_denied">Bạn chưa cho phép Roomie truy cập vị trí. Hãy chọn địa chỉ hoặc kéo bản đồ.</string>
+    <string name="post_location_disabled">Định vị đang tắt. Hãy bật vị trí (GPS) rồi thử lại.</string>
+    <string name="post_location_failed">Không lấy được vị trí</string>
+    <string name="post_location_outside_vn">Vị trí ghim phải nằm trong lãnh thổ Việt Nam</string>
 </resources>

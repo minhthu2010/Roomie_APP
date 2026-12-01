@@ -4,8 +4,8 @@ const { removeUploadedFiles } = require('../../common/upload');
 
 const MAX_DRAFTS = 10;
 
-// Tên trường JSON (camelCase) -> cột room_posts (snake_case). Chỉ các trường bước 1-3.
-// Bước 4 (vị trí) sẽ thêm province/ward/street... vào đây.
+// Tên trường JSON (camelCase) -> cột room_posts (snake_case). Các trường bước 1-4.
+// provinceCode/wardCode/addressText do resolveLocation xử lý riêng (phải kiểm tra cùng nhau).
 // Tên cột chỉ lấy từ object này (không lấy từ input) nên ghép vào câu UPDATE vẫn an toàn.
 const POST_FIELDS = {
   title: 'title',
@@ -26,21 +26,26 @@ const POST_FIELDS = {
   contactPhone: 'contact_phone',
   allowZalo: 'allow_zalo',
   allowCall: 'allow_call',
+  streetAddress: 'street_address',
+  latitude: 'latitude',
+  longitude: 'longitude',
 };
 
 // Trường bắt buộc khi bài không còn là nháp (khớp CHECK trong DB) -> tên hiển thị.
-// Bước 4 thêm provinceCode, streetAddress vào đây.
 const REQUIRED_WHEN_SUBMITTED = {
   title: 'Tiêu đề',
   description: 'Mô tả',
   contactPhone: 'Số điện thoại liên hệ',
+  provinceCode: 'Tỉnh/thành',
+  streetAddress: 'Số nhà, tên đường',
 };
 
 // Lấy bài của chính mình (chưa xóa). Không phải chủ thì báo 404, không lộ bài người khác.
 // forUpdate = true: khóa dòng trong transaction để hai request lưu cùng lúc không đè nhau.
 async function getOwnPostRow(postId, userId, client = db, forUpdate = false) {
   const { rows } = await client.query(
-    `SELECT post_id, moderation_status, allow_zalo, allow_call FROM room_posts
+    `SELECT post_id, moderation_status, allow_zalo, allow_call,
+            province_code, ward_code, street_address FROM room_posts
       WHERE post_id = $1 AND owner_id = $2 AND deleted_at IS NULL
       ${forUpdate ? 'FOR UPDATE' : ''}`, [postId, userId]);
   if (!rows[0]) throw AppError.notFound('Không tìm thấy bài đăng');
@@ -114,7 +119,7 @@ async function getMyPost(postId, userId, client = db) {
     contactPhone: r.contact_phone,
     allowZalo: r.allow_zalo,
     allowCall: r.allow_call,
-    // bước 4 (làm ở bước 4)
+    // bước 4
     provinceCode: r.province_code,
     provinceName: r.province_name,
     wardCode: r.ward_code,
@@ -123,6 +128,7 @@ async function getMyPost(postId, userId, client = db) {
     addressText: r.address_text,
     latitude: r.latitude,
     longitude: r.longitude,
+    landmarkId: r.landmark_id, // chỉ đọc, app không gửi
     // bước 5
     images: images.rows.map((i) => ({
       imageId: i.image_id, imageUrl: i.image_url, displayOrder: i.display_order,
@@ -163,10 +169,18 @@ async function updateMyPost(postId, userId, input) {
 
     const sets = [];
     const values = [postId];
-    for (const [key, column] of Object.entries(POST_FIELDS)) {
-      if (input[key] === undefined) continue;
-      values.push(input[key]);
+    const setColumn = (column, value) => {
+      values.push(value);
       sets.push(`${column} = $${values.length}`);
+    };
+    for (const [key, column] of Object.entries(POST_FIELDS)) {
+      if (input[key] !== undefined) setColumn(column, input[key]);
+    }
+    const location = await resolveLocation(post, input, c);
+    if (location) {
+      setColumn('province_code', location.provinceCode);
+      setColumn('ward_code', location.wardCode);
+      setColumn('address_text', location.addressText);
     }
     // draft_step chỉ có nghĩa khi còn là bản nháp
     if (input.draftStep !== undefined && post.moderation_status === 'draft') {
@@ -184,6 +198,52 @@ async function updateMyPost(postId, userId, input) {
     }
     return getMyPost(postId, userId, c);
   });
+}
+
+/**
+ * Bước 4: kiểm tra tỉnh/phường trước khi UPDATE và ghép lại address_text.
+ * Trả null nếu input không đụng tới tỉnh, phường, đường (không cần đổi gì).
+ * Khóa ngoại (province_code, ward_code) bỏ qua kiểm tra khi một cột NULL, nên các luật dưới
+ * phải tự giữ: không có tỉnh thì không có phường, phường luôn thuộc tỉnh đang lưu.
+ */
+async function resolveLocation(post, input, c) {
+  const { provinceCode: inProvince, wardCode: inWard, streetAddress: inStreet } = input;
+  if (inProvince === undefined && inWard === undefined && inStreet === undefined) return null;
+
+  const provinceCode = inProvince !== undefined ? inProvince : post.province_code;
+  let wardCode;
+  if (provinceCode === null) {
+    wardCode = null;                                   // bỏ tỉnh thì bỏ luôn phường
+  } else if (inWard !== undefined) {
+    wardCode = inWard;
+  } else {
+    // Đổi sang tỉnh khác mà không gửi phường: phường cũ không còn đúng
+    wardCode = provinceCode === post.province_code ? post.ward_code : null;
+  }
+  const street = inStreet !== undefined ? inStreet : post.street_address;
+
+  let provinceName = null;
+  if (provinceCode !== null) {
+    const { rows } = await c.query('SELECT province_name FROM provinces WHERE province_code = $1', [provinceCode]);
+    if (!rows[0]) throw AppError.validation([{ field: 'provinceCode', message: 'Tỉnh/thành không hợp lệ' }]);
+    provinceName = rows[0].province_name;
+  } else if (inWard) {
+    throw AppError.validation([{ field: 'wardCode', message: 'Vui lòng chọn tỉnh/thành trước' }]);
+  }
+
+  let wardName = null;
+  if (wardCode !== null) {
+    const { rows } = await c.query(
+      'SELECT ward_name, province_code FROM wards WHERE ward_code = $1', [wardCode]);
+    if (!rows[0]) throw AppError.validation([{ field: 'wardCode', message: 'Phường/xã không hợp lệ' }]);
+    if (rows[0].province_code !== provinceCode) {
+      throw AppError.validation([{ field: 'wardCode', message: 'Phường/xã không thuộc tỉnh đã chọn' }]);
+    }
+    wardName = rows[0].ward_name;
+  }
+
+  const addressText = [street, wardName, provinceName].filter(Boolean).join(', ') || null;
+  return { provinceCode, wardCode, addressText };
 }
 
 // Thay toàn bộ tiện ích của bài bằng danh sách mới (gửi [] để bỏ hết)

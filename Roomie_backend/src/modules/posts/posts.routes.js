@@ -14,9 +14,17 @@ const text = (max, label) => z.string().trim()
 const money = (label) => z.number({ error: `${label} phải là số` }).int(`${label} phải là số nguyên`)
   .min(0, `${label} không được âm`).max(1_000_000_000, `${label} quá lớn`);
 
+// Mã tỉnh/phường: chuỗi rỗng => null (bỏ chọn)
+const areaCode = (label) => z.string({ error: `${label} không hợp lệ` }).trim().max(10, `${label} không hợp lệ`)
+  .transform((v) => (v === '' ? null : v)).nullable().optional();
+// Tọa độ trong lãnh thổ Việt Nam (gồm cả các đảo). null = xóa tọa độ.
+const coordinate = (label, min, max) => z.number({ error: `${label} phải là số` })
+  .min(min, `${label} phải nằm trong lãnh thổ Việt Nam`).max(max, `${label} phải nằm trong lãnh thổ Việt Nam`)
+  .nullable().optional();
+
 const postIdParams = z.object({ postId: z.guid('Mã bài đăng không hợp lệ') });
 
-// Các trường bước 1-3. Trường nào không gửi thì giữ nguyên giá trị cũ.
+// Các trường bước 1-4. Trường nào không gửi thì giữ nguyên giá trị cũ.
 const updatePostBody = z.object({
   // bước 1: thông tin cơ bản
   title: text(80, 'Tiêu đề'),
@@ -43,10 +51,20 @@ const updatePostBody = z.object({
     .transform((v) => (v === '' ? null : v)).nullable().optional(),
   allowZalo: z.boolean().optional(),
   allowCall: z.boolean().optional(),
+  // bước 4: vị trí (backend tự ghép addressText)
+  provinceCode: areaCode('Tỉnh/thành'),
+  wardCode: areaCode('Phường/xã'),
+  streetAddress: text(200, 'Số nhà, tên đường'),
+  latitude: coordinate('Vĩ độ', 7, 24),
+  longitude: coordinate('Kinh độ', 102, 118),
   // bước đang làm, để "Tiếp tục chỉnh sửa" mở đúng chỗ
   draftStep: z.number().int().min(1).max(6).optional(),
 }).refine((b) => !(b.allowZalo === false && b.allowCall === false),
-  { message: 'Cần bật ít nhất một cách liên hệ (Zalo hoặc gọi điện)', path: ['allowCall'] });
+  { message: 'Cần bật ít nhất một cách liên hệ (Zalo hoặc gọi điện)', path: ['allowCall'] })
+  // Vĩ độ và kinh độ phải cùng gửi (cùng có giá trị hoặc cùng null)
+  .refine((b) => (b.latitude === undefined) === (b.longitude === undefined)
+      && (b.latitude === null) === (b.longitude === null),
+  { message: 'Cần gửi cả vĩ độ và kinh độ', path: ['latitude'] });
 
 const listQuery = z.object({
   moderationStatus: z.enum(['draft', 'pending', 'approved', 'rejected']).optional(),
