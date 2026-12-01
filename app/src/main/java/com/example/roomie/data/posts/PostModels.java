@@ -78,6 +78,23 @@ public final class PostModels {
         public String updatedAt;
     }
 
+    /** Kết quả các API ảnh: danh sách ảnh mới nhất + trạng thái duyệt (thêm/xóa ảnh bài đã duyệt => pending) */
+    public static class ImagesResult {
+        public List<PostImage> images;
+        public String moderationStatus;
+    }
+
+    /** PUT /me/room-posts/:postId/images/order */
+    public static class ReorderImagesRequest {
+        public List<String> imageIds;
+        public String coverImageId;
+
+        public ReorderImagesRequest(List<String> imageIds, String coverImageId) {
+            this.imageIds = imageIds;
+            this.coverImageId = coverImageId;
+        }
+    }
+
     /** Một dòng của GET /me/room-posts */
     public static class MyPostItem {
         public String postId;

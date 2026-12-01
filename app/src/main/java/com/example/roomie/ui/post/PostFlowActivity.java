@@ -56,6 +56,7 @@ public class PostFlowActivity extends AppCompatActivity {
     private PostsApi postsApi;
     private PostForm form;
     private LocationStep locationStep;
+    private PhotoStep photoStep;
     private String postId;
     private int savedDraftStep;     // draftStep đang lưu trên server (0 = chưa có nháp)
     private boolean saving;
@@ -149,6 +150,7 @@ public class PostFlowActivity extends AppCompatActivity {
         postsApi = ApiClient.create(this, PostsApi.class);
         initViews();
         locationStep = new LocationStep(this);
+        photoStep = new PhotoStep(this, postsApi, () -> postId);
         form = new PostForm(this, locationStep);
         rememberSavedState(); // bài mới: form trống là mốc, chưa gõ gì thì không tạo nháp
         setupListeners();
@@ -179,6 +181,7 @@ public class PostFlowActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         locationStep.onDestroy();
+        photoStep.onDestroy();
         super.onDestroy();
     }
 
@@ -216,6 +219,7 @@ public class PostFlowActivity extends AppCompatActivity {
                 if (data == null) return;
                 savedDraftStep = data.draftStep == null ? 1 : data.draftStep;
                 form.fill(data);
+                photoStep.fill(data.images);
                 rememberSavedState();
                 String at = formatSavedAt(data.updatedAt);
                 if (at != null) {
@@ -445,8 +449,23 @@ public class PostFlowActivity extends AppCompatActivity {
         });
     }
 
-    /** ✕ (và back ở bước 1): lưu rồi về màn đã mở luồng này (Bài của tôi hoặc Bản nháp). */
+    /**
+     * ✕ (và back ở bước 1): lưu rồi về màn đã mở luồng này (Bài của tôi hoặc Bản nháp).
+     * Còn ảnh đang tải / tải lỗi thì hỏi trước; mở lại bản nháp sẽ hiện đúng ảnh server đang có.
+     */
     private void exitFlow() {
+        if (photoStep.hasUnsaved()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.post_photo_exit_title)
+                    .setNegativeButton(R.string.post_exit_stay, null)
+                    .setPositiveButton(R.string.post_photo_exit_confirm, (d, w) -> saveAndExit())
+                    .show();
+            return;
+        }
+        saveAndExit();
+    }
+
+    private void saveAndExit() {
         save(0, new SaveListener() {
             @Override
             public void onSaved() {
@@ -646,8 +665,11 @@ public class PostFlowActivity extends AppCompatActivity {
                 goToNextStep();
             } else if (currentStep == 4) {
                 goToNextFromLocation();
+            } else if (currentStep == 5) {
+                // Ảnh đã lưu ngay khi thêm/xóa/đổi thứ tự; ở đây chỉ kiểm tra rồi PATCH draftStep = 6
+                if (photoStep.validateForNext()) goToNextStep();
             } else if (currentStep < 8) {
-                // TODO(bước 5–7): nối API ảnh, bài test, gửi duyệt
+                // TODO(bước 6–7): nối bài test, gửi duyệt
                 currentStep++;
                 updateStepUI();
             } else if (currentStep == 10) {
