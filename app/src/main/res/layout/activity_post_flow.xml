@@ -24,8 +24,8 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@drawable/bg_circle_button"
-            android:contentDescription="@string/btn_back"
-            android:src="@drawable/ic_arrow_back" />
+            android:contentDescription="@string/cd_exit_post_flow"
+            android:src="@drawable/ic_close" />
 
         <LinearLayout
             android:layout_width="0dp"

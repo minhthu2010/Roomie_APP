@@ -35,20 +35,30 @@
             android:textSize="15sp"
             android:textStyle="bold" />
 
+        <!-- Giới tính: chọn 1 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
+            android:layout_marginBottom="6dp"
+            android:text="@string/post_label_pref_gender"
+            android:textColor="@color/roomie_text_secondary"
+            android:textSize="12sp" />
         <com.google.android.material.chip.ChipGroup
-            android:id="@+id/chip_group_priority"
+            android:id="@+id/chip_group_gender"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
+            android:layout_marginBottom="4dp"
             app:chipSpacingHorizontal="8dp"
-            app:chipSpacingVertical="8dp">
+            app:chipSpacingVertical="8dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_female"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:checked="true"
                 android:text="@string/chip_female"
                 android:textColor="@color/chip_text_selector"
                 app:checkedIconVisible="false"
@@ -56,13 +66,11 @@
                 app:chipCornerRadius="20dp"
                 app:chipStrokeColor="@color/chip_stroke_selector"
                 app:chipStrokeWidth="1dp" />
-
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_male"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:checked="false"
                 android:text="@string/chip_male"
                 android:textColor="@color/chip_text_selector"
                 app:checkedIconVisible="false"
@@ -70,13 +78,11 @@
                 app:chipCornerRadius="20dp"
                 app:chipStrokeColor="@color/chip_stroke_selector"
                 app:chipStrokeWidth="1dp" />
-
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_no_pref"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:checked="false"
                 android:text="@string/chip_no_pref"
                 android:textColor="@color/chip_text_selector"
                 app:checkedIconVisible="false"
@@ -84,13 +90,32 @@
                 app:chipCornerRadius="20dp"
                 app:chipStrokeColor="@color/chip_stroke_selector"
                 app:chipStrokeWidth="1dp" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <!-- Đối tượng: chọn 1, "Không quan trọng" = any -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="6dp"
+            android:text="@string/post_label_pref_occupation"
+            android:textColor="@color/roomie_text_secondary"
+            android:textSize="12sp" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_occupation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            app:chipSpacingHorizontal="8dp"
+            app:chipSpacingVertical="8dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_student"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:checked="true"
                 android:text="@string/chip_student"
                 android:textColor="@color/chip_text_selector"
                 app:checkedIconVisible="false"
@@ -98,13 +123,11 @@
                 app:chipCornerRadius="20dp"
                 app:chipStrokeColor="@color/chip_stroke_selector"
                 app:chipStrokeWidth="1dp" />
-
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_worker"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:checked="true"
                 android:text="@string/chip_worker"
                 android:textColor="@color/chip_text_selector"
                 app:checkedIconVisible="false"
@@ -112,13 +135,42 @@
                 app:chipCornerRadius="20dp"
                 app:chipStrokeColor="@color/chip_stroke_selector"
                 app:chipStrokeWidth="1dp" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_occupation_any"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/chip_no_pref"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <!-- Thói quen -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="6dp"
+            android:text="@string/post_label_pref_habits"
+            android:textColor="@color/roomie_text_secondary"
+            android:textSize="12sp" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_habits"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            app:chipSpacingHorizontal="8dp"
+            app:chipSpacingVertical="8dp">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_no_smoking"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:checked="true"
                 android:text="@string/chip_no_smoking"
                 android:textColor="@color/chip_text_selector"
                 app:checkedIconVisible="false"
@@ -146,13 +198,13 @@
             android:autofillHints="none"
             android:background="@drawable/bg_edit_text"
             android:gravity="top|start"
-            android:hint="@string/section_expectations"
+            android:hint="@string/hint_expectations"
             android:importantForAutofill="no"
-            android:inputType="textMultiLine"
+            android:inputType="text|textMultiLine|textCapSentences"
             android:lineSpacingExtra="3dp"
             android:minLines="3"
+            android:maxLength="1000"
             android:padding="16dp"
-            android:text="@string/hint_expectations"
             android:textColor="@color/roomie_text_primary"
             android:textSize="14sp" />
 
@@ -196,7 +248,7 @@
                 android:background="@null"
                 android:hint="@string/section_phone"
                 android:inputType="phone"
-                android:text="@string/sample_phone"
+                android:maxLength="20"
                 android:textColor="@color/roomie_text_primary"
                 android:textSize="15sp" />
         </RelativeLayout>

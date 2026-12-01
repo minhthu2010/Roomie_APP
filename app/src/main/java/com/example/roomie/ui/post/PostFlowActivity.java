@@ -11,6 +11,9 @@ import android.widget.Toast;
 import android.widget.ViewFlipper;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.core.graphics.Insets;
@@ -18,12 +21,50 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.roomie.R;
+import com.example.roomie.common.AppNotificationHelper;
+import com.example.roomie.data.posts.PostModels;
+import com.example.roomie.data.posts.PostsApi;
+import com.example.roomie.data.remote.ApiCallback;
+import com.example.roomie.data.remote.ApiClient;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TimeZone;
 
 public class PostFlowActivity extends AppCompatActivity {
 
     public static final String EXTRA_STEP = "EXTRA_STEP";
+    /** Mở lại bản nháp / bài đã có. Không truyền = tạo bài mới (nháp được tạo khi bấm "Tiếp tục" lần đầu). */
+    public static final String EXTRA_POST_ID = "EXTRA_POST_ID";
+
+    private static final int TOTAL_STEPS = 6;
+    /** Bước cao nhất mở lại được. TODO(bước 6–7): bỏ giới hạn khi bước 6 có màn riêng (currentStep 6 đang là xem trước). */
+    private static final int MAX_RESUME_STEP = 5;
 
     private int currentStep = 3;
+
+    private PostsApi postsApi;
+    private PostForm form;
+    private String postId;
+    private int savedDraftStep;     // draftStep đang lưu trên server (0 = chưa có nháp)
+    private boolean saving;
+    private boolean loading;        // đang tải bài lần đầu
+
+    /** JSON từng bước (1–3) ở lần lưu thành công gần nhất; chỉ PATCH khi form khác bản này. */
+    private final Map<Integer, JsonObject> savedState = new HashMap<>();
+
+    private enum SaveStatus { NONE, SAVING, SAVED, FAILED }
+    private SaveStatus saveStatus = SaveStatus.NONE;
+    private String savedAtText;
 
     private ViewFlipper viewFlipper;
     private TextView tvHeaderCaption;
@@ -50,9 +91,6 @@ public class PostFlowActivity extends AppCompatActivity {
 
     private AppCompatButton btnCancelDelete;
     private AppCompatButton btnConfirmDelete;
-
-    private AppCompatButton btnContinueDraft1;
-    private AppCompatButton btnContinueDraft2;
 
     private RelativeLayout cardUserProfile;
     private RelativeLayout menuVerificationSafety;
@@ -97,16 +135,385 @@ public class PostFlowActivity extends AppCompatActivity {
             return insets;
         });
 
-        if (getIntent() != null && getIntent().hasExtra(EXTRA_STEP)) {
+        postId = getIntent().getStringExtra(EXTRA_POST_ID);
+        if (getIntent().hasExtra(EXTRA_STEP)) {
             currentStep = getIntent().getIntExtra(EXTRA_STEP, 1);
         } else {
             currentStep = 1;
         }
+        if (postId != null) currentStep = Math.max(1, Math.min(currentStep, MAX_RESUME_STEP));
 
+        postsApi = ApiClient.create(this, PostsApi.class);
         initViews();
+        form = new PostForm(this);
+        rememberSavedState(); // bài mới: form trống là mốc, chưa gõ gì thì không tạo nháp
         setupListeners();
         setupBottomNavListeners();
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                onSystemBack();
+            }
+        });
         updateStepUI();
+        loadAmenities();
+        if (postId != null) loadPost();
+    }
+
+    // ---------- Nối API bước 1–3 ----------
+
+    private void loadAmenities() {
+        postsApi.getAmenities().enqueue(new ApiCallback<List<PostModels.Amenity>>(this) {
+            @Override
+            public void onSuccess(List<PostModels.Amenity> data) {
+                if (data == null) return;
+                form.showAmenities(data);
+                // Chip vừa dựng xong: tiện ích đang chọn chính là tiện ích đã lưu, không tính là thay đổi
+                JsonObject base = savedState.get(2);
+                JsonObject now = form.snapshot(2);
+                if (base != null && now != null && now.has("amenityCodes")) {
+                    base.add("amenityCodes", now.get("amenityCodes"));
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // Không tải được thì bước 2 chỉ thiếu chip tiện ích; không chặn người dùng
+            }
+        });
+    }
+
+    private void loadPost() {
+        loading = true;
+        setSaving(true);
+        postsApi.getMyPost(postId).enqueue(new ApiCallback<PostModels.MyPost>(this) {
+            @Override
+            public void onSuccess(PostModels.MyPost data) {
+                loading = false;
+                setSaving(false);
+                if (data == null) return;
+                savedDraftStep = data.draftStep == null ? 1 : data.draftStep;
+                form.fill(data);
+                rememberSavedState();
+                String at = formatSavedAt(data.updatedAt);
+                if (at != null) {
+                    savedAtText = at;
+                    saveStatus = SaveStatus.SAVED;
+                }
+                // Mở không kèm bước: vào đúng bước đang soạn
+                if (!getIntent().hasExtra(EXTRA_STEP)) {
+                    currentStep = Math.max(1, Math.min(savedDraftStep, MAX_RESUME_STEP));
+                }
+                updateStepUI();
+            }
+
+            @Override
+            public void onError(String message) {
+                loading = false;
+                setSaving(false);
+                AppNotificationHelper.showError(PostFlowActivity.this, message);
+                finish();
+            }
+        });
+    }
+
+    // ---------- Lưu nháp: "Tiếp tục", "Quay lại", ✕, back hệ thống ----------
+
+    private interface SaveListener {
+        /** Đã lưu xong, hoặc không có gì cần lưu. */
+        void onSaved();
+
+        /** message = null: form đang sai, lỗi đã hiện tại ô. */
+        void onFailed(@Nullable String message);
+    }
+
+    /** Kết quả so form với lần lưu trước. */
+    private static final class Changes {
+        final JsonObject diff = new JsonObject();             // chỉ các trường đã đổi
+        final Map<Integer, JsonObject> snapshots = new HashMap<>();
+        boolean step2or3Dirty;
+    }
+
+    /** Ghi nhớ form hiện tại là "đã lưu" (sau khi đổ dữ liệu từ server hoặc PATCH thành công). */
+    private void rememberSavedState() {
+        for (int step = PostForm.FIRST_FORM_STEP; step <= PostForm.LAST_FORM_STEP; step++) {
+            JsonObject snap = form.snapshot(step);
+            if (snap != null) savedState.put(step, snap);
+            else savedState.remove(step);
+        }
+    }
+
+    /**
+     * So form bước 1–3 với lần lưu trước. Bước đang mở được kiểm tra có báo lỗi;
+     * form đang sai thì trả null. Bước khác đang sai thì bỏ qua (sẽ báo khi rời bước đó).
+     */
+    @Nullable
+    private Changes collectChanges() {
+        Changes changes = new Changes();
+        for (int step = PostForm.FIRST_FORM_STEP; step <= PostForm.LAST_FORM_STEP; step++) {
+            JsonObject now;
+            if (step == currentStep) {
+                PostModels.UpdatePostRequest req = form.buildStep(step);
+                if (req == null) return null;
+                now = req.toJson();
+            } else {
+                now = form.snapshot(step);
+                if (now == null) continue;
+            }
+            changes.snapshots.put(step, now);
+            JsonObject base = savedState.get(step);
+            for (Map.Entry<String, JsonElement> field : now.entrySet()) {
+                if (base == null || !Objects.equals(base.get(field.getKey()), field.getValue())) {
+                    changes.diff.add(field.getKey(), field.getValue());
+                    if (step != 1) changes.step2or3Dirty = true;
+                }
+            }
+        }
+        return changes;
+    }
+
+    /**
+     * Lưu mọi thay đổi của bước 1–3 trong một PATCH. draftStep chỉ gửi khi {@code targetDraftStep}
+     * lớn hơn giá trị đang lưu (truyền 0 để không đổi tiến độ). Không có gì đổi thì không gọi API.
+     */
+    private void save(int targetDraftStep, SaveListener listener) {
+        if (saving) return;
+        Changes changes = collectChanges();
+        if (changes == null) {
+            listener.onFailed(null);
+            return;
+        }
+        boolean advance = targetDraftStep > savedDraftStep;
+        if (changes.diff.size() == 0 && !advance) {
+            listener.onSaved();
+            return;
+        }
+        setSaving(true);
+        showSaveStatus(SaveStatus.SAVING);
+        if (postId == null) {
+            createDraftThenSave(changes, advance ? targetDraftStep : 0, listener);
+        } else {
+            patch(changes, advance ? targetDraftStep : 0, listener);
+        }
+    }
+
+    private void createDraftThenSave(Changes changes, int draftStep, SaveListener listener) {
+        postsApi.createDraft().enqueue(new ApiCallback<PostModels.MyPost>(this) {
+            @Override
+            public void onSuccess(PostModels.MyPost data) {
+                if (data == null) {
+                    saveFailed(getString(R.string.post_status_failed), listener);
+                    return;
+                }
+                // Giữ postId ngay: PATCH lỗi thì lưu lại không tạo thêm nháp
+                postId = data.postId;
+                savedDraftStep = data.draftStep == null ? 1 : data.draftStep;
+                if (!changes.step2or3Dirty) {
+                    // Bước 2–3 nhận giá trị mặc định của server (SĐT trong hồ sơ, Zalo/gọi điện)
+                    form.fillStep2(data);
+                    form.fillStep3(data);
+                    for (int step = 2; step <= 3; step++) {
+                        JsonObject snap = form.snapshot(step);
+                        if (snap != null) savedState.put(step, snap);
+                    }
+                }
+                if (changes.diff.size() == 0 && draftStep <= savedDraftStep) {
+                    saveSucceeded(changes, null, listener);
+                } else {
+                    patch(changes, draftStep, listener);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                saveFailed(message, listener);
+            }
+        });
+    }
+
+    private void patch(Changes changes, int draftStep, SaveListener listener) {
+        JsonObject body = changes.diff.deepCopy();
+        if (draftStep > savedDraftStep) body.addProperty("draftStep", draftStep);
+        postsApi.updatePost(postId, PostModels.UpdatePostRequest.bodyOf(body))
+                .enqueue(new ApiCallback<PostModels.MyPost>(this) {
+                    @Override
+                    public void onSuccess(PostModels.MyPost data) {
+                        saveSucceeded(changes, data, listener);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        saveFailed(message, listener);
+                    }
+                });
+    }
+
+    private void saveSucceeded(Changes changes, @Nullable PostModels.MyPost data, SaveListener listener) {
+        if (data != null && data.draftStep != null) savedDraftStep = data.draftStep;
+        savedState.putAll(changes.snapshots);
+        savedAtText = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+        setSaving(false);
+        showSaveStatus(SaveStatus.SAVED);
+        listener.onSaved();
+    }
+
+    private void saveFailed(String message, SaveListener listener) {
+        setSaving(false);
+        showSaveStatus(SaveStatus.FAILED);
+        listener.onFailed(message);
+    }
+
+    /** Lỗi khi đang ở lại màn này: báo bằng snackbar (dòng trạng thái đã hiện "Thử lại"). */
+    private void showSaveError(@Nullable String message) {
+        if (message != null) AppNotificationHelper.showError(this, message);
+    }
+
+    /** "Tiếp tục" ở bước 1–3: lưu (kèm draftStep = bước kế tiếp) rồi sang bước sau. */
+    private void goToNextStep() {
+        final int step = currentStep;
+        save(step + 1, new SaveListener() {
+            @Override
+            public void onSaved() {
+                if (currentStep == step) currentStep = step + 1;
+                updateStepUI();
+            }
+
+            @Override
+            public void onFailed(@Nullable String message) {
+                showSaveError(message);
+            }
+        });
+    }
+
+    /** "Quay lại" (bước 2–5): lưu bước hiện tại, không đổi draftStep, rồi về bước trước. */
+    private void goToPreviousStep() {
+        final int step = currentStep;
+        save(0, new SaveListener() {
+            @Override
+            public void onSaved() {
+                if (currentStep == step && step > 1) currentStep = step - 1;
+                updateStepUI();
+            }
+
+            @Override
+            public void onFailed(@Nullable String message) {
+                showSaveError(message);
+            }
+        });
+    }
+
+    /** ✕ (và back ở bước 1): lưu rồi về màn đã mở luồng này (Bài của tôi hoặc Bản nháp). */
+    private void exitFlow() {
+        save(0, new SaveListener() {
+            @Override
+            public void onSaved() {
+                // Bài mới chưa nhập gì thì không có nháp nào để báo
+                if (postId != null) {
+                    Toast.makeText(PostFlowActivity.this, R.string.post_exit_saved, Toast.LENGTH_SHORT).show();
+                }
+                finish();
+            }
+
+            @Override
+            public void onFailed(@Nullable String message) {
+                AlertDialog.Builder dialog = new AlertDialog.Builder(PostFlowActivity.this)
+                        .setTitle(R.string.post_exit_failed_title)
+                        .setNegativeButton(R.string.post_exit_stay, null)
+                        .setPositiveButton(R.string.post_exit_discard, (d, w) -> finish());
+                if (message != null) dialog.setMessage(message);
+                dialog.show();
+            }
+        });
+    }
+
+    /** "Chưa lưu được · Thử lại": lưu lại, ở nguyên bước hiện tại. */
+    private void retrySave() {
+        save(0, new SaveListener() {
+            @Override
+            public void onSaved() {
+                if (saveStatus == SaveStatus.FAILED) showSaveStatus(SaveStatus.SAVED);
+            }
+
+            @Override
+            public void onFailed(@Nullable String message) {
+                showSaveError(message);
+            }
+        });
+    }
+
+    private void onSystemBack() {
+        if (loading) {
+            finish();
+            return;
+        }
+        if (saving) return;
+        if (currentStep == 1) exitFlow();
+        else if (isFormFlowStep()) goToPreviousStep();
+        else handleBackNavigation();
+    }
+
+    private boolean isFormFlowStep() {
+        return currentStep >= 1 && currentStep <= 5;
+    }
+
+    /** Dòng phụ dưới tiêu đề: trạng thái lưu thật của bản nháp. */
+    private void showSaveStatus(SaveStatus status) {
+        saveStatus = status;
+        if (!isFormFlowStep()) return;
+        tvHeaderSubtitle.setVisibility(View.VISIBLE);
+        tvHeaderSubtitle.setOnClickListener(null);
+        tvHeaderSubtitle.setClickable(false);
+        switch (status) {
+            case SAVING:
+                tvHeaderSubtitle.setText(R.string.post_saving);
+                break;
+            case SAVED:
+                if (savedAtText == null) tvHeaderSubtitle.setText(R.string.auto_save_draft);
+                else tvHeaderSubtitle.setText(getString(R.string.post_status_saved_at, savedAtText));
+                break;
+            case FAILED:
+                tvHeaderSubtitle.setText(R.string.post_status_failed);
+                tvHeaderSubtitle.setOnClickListener(v -> retrySave());
+                break;
+            default:
+                tvHeaderSubtitle.setText(R.string.auto_save_draft);
+        }
+    }
+
+    /** updatedAt (ISO UTC) => "HH:mm" nếu là hôm nay, ngược lại "dd/MM HH:mm". */
+    @Nullable
+    private static String formatSavedAt(@Nullable String iso) {
+        if (iso == null) return null;
+        for (String pattern : new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'"}) {
+            SimpleDateFormat f = new SimpleDateFormat(pattern, Locale.US);
+            f.setTimeZone(TimeZone.getTimeZone("UTC"));
+            try {
+                Date date = f.parse(iso);
+                if (date == null) return null;
+                boolean today = android.text.format.DateUtils.isToday(date.getTime());
+                return new SimpleDateFormat(today ? "HH:mm" : "dd/MM HH:mm", Locale.getDefault()).format(date);
+            } catch (ParseException ignored) {
+                // thử mẫu tiếp theo
+            }
+        }
+        return null;
+    }
+
+    /** Khóa các nút điều hướng khi đang gọi API để tránh bấm hai lần */
+    private void setSaving(boolean value) {
+        saving = value;
+        btnNext.setEnabled(!value);
+        btnNext.setAlpha(value ? 0.6f : 1f);
+        btnBack.setEnabled(!value);
+        btnBackIcon.setEnabled(!value);
+    }
+
+    /** Thanh tiến độ "BƯỚC x/6" */
+    private void showProgress(int step) {
+        int percent = Math.round(step * 100f / TOTAL_STEPS);
+        tvStepTitle.setText(getString(R.string.post_step_progress, step, TOTAL_STEPS));
+        tvStepPercent.setText(getString(R.string.post_step_percent, percent));
+        progressBar.setProgress(percent);
     }
 
     private void initViews() {
@@ -135,9 +542,6 @@ public class PostFlowActivity extends AppCompatActivity {
 
         btnCancelDelete = findViewById(R.id.btn_cancel_delete);
         btnConfirmDelete = findViewById(R.id.btn_confirm_delete);
-
-        btnContinueDraft1 = findViewById(R.id.btn_continue_draft1);
-        btnContinueDraft2 = findViewById(R.id.btn_continue_draft2);
 
         cardUserProfile = findViewById(R.id.card_user_profile);
         menuSettings = findViewById(R.id.menu_settings);
@@ -194,7 +598,10 @@ public class PostFlowActivity extends AppCompatActivity {
 
     private void setupListeners() {
         btnNext.setOnClickListener(v -> {
-            if (currentStep < 8) {
+            if (currentStep >= 1 && currentStep <= 3) {
+                goToNextStep();
+            } else if (currentStep < 8) {
+                // TODO(bước 4–7): nối API vị trí, ảnh, bài test, gửi duyệt
                 currentStep++;
                 updateStepUI();
             } else if (currentStep == 10) {
@@ -204,8 +611,17 @@ public class PostFlowActivity extends AppCompatActivity {
             }
         });
 
-        btnBack.setOnClickListener(v -> handleBackNavigation());
-        btnBackIcon.setOnClickListener(v -> handleBackNavigation());
+        // Bước 1–5: "Quay lại" lưu rồi về bước trước; ✕ lưu rồi thoát. Các màn cũ (6+) giữ điều hướng cũ.
+        btnBack.setOnClickListener(v -> {
+            if (saving) return;
+            if (isFormFlowStep()) goToPreviousStep();
+            else handleBackNavigation();
+        });
+        btnBackIcon.setOnClickListener(v -> {
+            if (saving) return;
+            if (isFormFlowStep()) exitFlow();
+            else handleBackNavigation();
+        });
 
         if (btnManageStatus != null) {
             btnManageStatus.setOnClickListener(v -> {
@@ -268,20 +684,6 @@ public class PostFlowActivity extends AppCompatActivity {
                 currentStep = 12;
                 updateStepUI();
                 Toast.makeText(this, "Đã xóa bài đăng thành công!", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (btnContinueDraft1 != null) {
-            btnContinueDraft1.setOnClickListener(v -> {
-                currentStep = 9;
-                updateStepUI();
-            });
-        }
-
-        if (btnContinueDraft2 != null) {
-            btnContinueDraft2.setOnClickListener(v -> {
-                currentStep = 9;
-                updateStepUI();
             });
         }
 
@@ -450,7 +852,9 @@ public class PostFlowActivity extends AppCompatActivity {
         }
     }
 
+    /** Điều hướng cũ của các màn 6+ (xem trước, quản lý, hồ sơ...). Bước 1–5 dùng goToPreviousStep/exitFlow. */
     private void handleBackNavigation() {
+        if (saving) return;
         if (currentStep > 1) {
             if (currentStep == 9 || currentStep == 10 || currentStep == 12 || currentStep == 13) {
                 currentStep = 8;
@@ -465,12 +869,20 @@ public class PostFlowActivity extends AppCompatActivity {
             }
             updateStepUI();
         } else {
-            getOnBackPressedDispatcher().onBackPressed();
+            finish();
         }
     }
 
+    // TODO(hỏi A): currentStep 13–22 là các màn hồ sơ/cài đặt thừa (đã có trong ProfileSubscreenActivity). Chưa xóa ở bước này.
     private void updateStepUI() {
         btnReadAll.setVisibility(View.GONE);
+        // Bước 1–5: ✕ "Thoát" + dòng trạng thái lưu; các màn cũ giữ mũi tên quay lại
+        boolean formFlow = isFormFlowStep();
+        btnBackIcon.setImageResource(formFlow ? R.drawable.ic_close : R.drawable.ic_arrow_back);
+        btnBackIcon.setContentDescription(getString(formFlow ? R.string.cd_exit_post_flow : R.string.btn_back));
+        tvHeaderSubtitle.setOnClickListener(null);
+        tvHeaderSubtitle.setClickable(false);
+        if (formFlow) showSaveStatus(saveStatus);
         View bottomNavEdit = findViewById(R.id.bottom_nav_bar_edit);
         if (bottomNavEdit != null) {
             bottomNavEdit.setVisibility(View.GONE);
@@ -479,27 +891,19 @@ public class PostFlowActivity extends AppCompatActivity {
         if (currentStep == 1) {
             tvHeaderCaption.setVisibility(View.GONE);
             tvHeaderTitle.setText(R.string.title_create_post);
-            tvHeaderSubtitle.setText(R.string.auto_save_draft);
-            tvHeaderSubtitle.setVisibility(View.VISIBLE);
             progressSection.setVisibility(View.VISIBLE);
             bottomBar.setVisibility(View.VISIBLE);
-            tvStepTitle.setText(R.string.step1_progress_text);
-            tvStepPercent.setText(R.string.step1_progress_percent);
-            progressBar.setProgress(20);
-            btnBack.setVisibility(View.VISIBLE);
+            showProgress(1);
+            btnBack.setVisibility(View.GONE);
             btnBack.setText(R.string.btn_back);
             btnNext.setText(R.string.btn_next);
             viewFlipper.setDisplayedChild(0);
         } else if (currentStep == 2) {
             tvHeaderCaption.setVisibility(View.GONE);
             tvHeaderTitle.setText(R.string.title_create_post);
-            tvHeaderSubtitle.setText(R.string.auto_save_draft);
-            tvHeaderSubtitle.setVisibility(View.VISIBLE);
             progressSection.setVisibility(View.VISIBLE);
             bottomBar.setVisibility(View.VISIBLE);
-            tvStepTitle.setText(R.string.step2_progress_text);
-            tvStepPercent.setText(R.string.step2_progress_percent);
-            progressBar.setProgress(40);
+            showProgress(2);
             btnBack.setVisibility(View.VISIBLE);
             btnBack.setText(R.string.btn_back);
             btnNext.setText(R.string.btn_next);
@@ -507,13 +911,9 @@ public class PostFlowActivity extends AppCompatActivity {
         } else if (currentStep == 3) {
             tvHeaderCaption.setVisibility(View.GONE);
             tvHeaderTitle.setText(R.string.title_create_post);
-            tvHeaderSubtitle.setText(R.string.auto_save_draft);
-            tvHeaderSubtitle.setVisibility(View.VISIBLE);
             progressSection.setVisibility(View.VISIBLE);
             bottomBar.setVisibility(View.VISIBLE);
-            tvStepTitle.setText(R.string.step_progress_text);
-            tvStepPercent.setText(R.string.step_progress_percent);
-            progressBar.setProgress(60);
+            showProgress(3);
             btnBack.setVisibility(View.VISIBLE);
             btnBack.setText(R.string.btn_back);
             btnNext.setText(R.string.btn_next);
@@ -521,13 +921,9 @@ public class PostFlowActivity extends AppCompatActivity {
         } else if (currentStep == 4) {
             tvHeaderCaption.setVisibility(View.GONE);
             tvHeaderTitle.setText(R.string.title_create_post);
-            tvHeaderSubtitle.setText(R.string.auto_save_draft);
-            tvHeaderSubtitle.setVisibility(View.VISIBLE);
             progressSection.setVisibility(View.VISIBLE);
             bottomBar.setVisibility(View.VISIBLE);
-            tvStepTitle.setText(R.string.step4_progress_text);
-            tvStepPercent.setText(R.string.step4_progress_percent);
-            progressBar.setProgress(80);
+            showProgress(4);
             btnBack.setVisibility(View.VISIBLE);
             btnBack.setText(R.string.btn_back);
             btnNext.setText(R.string.btn_next);
@@ -535,13 +931,9 @@ public class PostFlowActivity extends AppCompatActivity {
         } else if (currentStep == 5) {
             tvHeaderCaption.setVisibility(View.GONE);
             tvHeaderTitle.setText(R.string.title_create_post);
-            tvHeaderSubtitle.setText(R.string.auto_save_draft);
-            tvHeaderSubtitle.setVisibility(View.VISIBLE);
             progressSection.setVisibility(View.VISIBLE);
             bottomBar.setVisibility(View.VISIBLE);
-            tvStepTitle.setText(R.string.step5_progress_text);
-            tvStepPercent.setText(R.string.step5_progress_percent);
-            progressBar.setProgress(100);
+            showProgress(5);
             btnBack.setVisibility(View.VISIBLE);
             btnBack.setText(R.string.btn_back);
             btnNext.setText(R.string.btn_preview);

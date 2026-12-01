@@ -1,0 +1,410 @@
+package com.example.roomie.ui.post;
+
+import android.app.Activity;
+import android.app.DatePickerDialog;
+import android.content.DialogInterface;
+import android.text.InputFilter;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+
+import com.example.roomie.R;
+import com.example.roomie.common.AppNotificationHelper;
+import com.example.roomie.data.posts.PostModels;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.materialswitch.MaterialSwitch;
+
+import com.google.gson.JsonObject;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Form bước 1–3 của PostFlowActivity: đổ dữ liệu từ GET /me/room-posts/:postId vào các ô,
+ * đọc lại thành body PATCH và kiểm tra nhẹ phía app. Server vẫn kiểm tra lại toàn bộ.
+ */
+class PostForm {
+
+    private static final long MAX_MONEY = 1_000_000_000L;
+    private static final int MAX_TITLE = 80;
+    /** Các bước có form (đọc/ghi qua PATCH) */
+    static final int FIRST_FORM_STEP = 1;
+    static final int LAST_FORM_STEP = 3;
+
+    private static final String[] ROOM_TYPES =
+            {"shared_room", "private_room", "apartment", "whole_house", "studio"};
+    private static final int[] ROOM_TYPE_CHIPS = {R.id.chip_room_shared, R.id.chip_room_private,
+            R.id.chip_room_apartment, R.id.chip_room_house, R.id.chip_room_studio};
+
+    private final Activity activity;
+
+    // bước 1
+    private final EditText etTitle;
+    private final EditText etDescription;
+    private final ChipGroup chipGroupRoomType;
+    private final TextView[] roommateButtons;
+    private final EditText etMoveInDate;
+    private int seekingRoommates;          // 0 = chưa chọn
+    private Integer loadedSeekingRoommates; // giá trị đang lưu, có thể > 3
+    @Nullable private String availableFrom; // yyyy-MM-dd
+
+    // bước 2
+    private final EditText etRent;
+    private final EditText etArea;
+    private final EditText etDeposit;
+    private final EditText etUtility;
+    private final ChipGroup chipGroupAmenities;
+    private final Set<String> selectedAmenities = new HashSet<>();
+    private boolean amenitiesShown;
+
+    // bước 3
+    private final ChipGroup chipGroupGender;
+    private final ChipGroup chipGroupOccupation;
+    private final Chip chipNoSmoking;
+    private final EditText etExpectations;
+    private final EditText etPhone;
+    private final MaterialSwitch switchZalo;
+    private final MaterialSwitch switchCall;
+
+    PostForm(Activity activity) {
+        this.activity = activity;
+        etTitle = activity.findViewById(R.id.et_post_title);
+        etDescription = activity.findViewById(R.id.et_post_description);
+        chipGroupRoomType = activity.findViewById(R.id.chip_group_room_type);
+        roommateButtons = new TextView[]{activity.findViewById(R.id.btn_roommate_1),
+                activity.findViewById(R.id.btn_roommate_2), activity.findViewById(R.id.btn_roommate_3)};
+        etMoveInDate = activity.findViewById(R.id.et_move_in_date);
+
+        etRent = activity.findViewById(R.id.et_rent_price);
+        etArea = activity.findViewById(R.id.et_room_area);
+        etDeposit = activity.findViewById(R.id.et_deposit_amount);
+        etUtility = activity.findViewById(R.id.et_utility_bills);
+        chipGroupAmenities = activity.findViewById(R.id.chip_group_amenities);
+
+        chipGroupGender = activity.findViewById(R.id.chip_group_gender);
+        chipGroupOccupation = activity.findViewById(R.id.chip_group_occupation);
+        chipNoSmoking = activity.findViewById(R.id.chip_no_smoking);
+        etExpectations = activity.findViewById(R.id.et_expectations);
+        etPhone = activity.findViewById(R.id.et_phone);
+        switchZalo = activity.findViewById(R.id.switch_zalo);
+        switchCall = activity.findViewById(R.id.switch_call);
+
+        setupListeners();
+        selectRoommates(0);
+        chipGroupGender.check(R.id.chip_no_pref);
+        chipGroupOccupation.check(R.id.chip_occupation_any);
+    }
+
+    private void setupListeners() {
+        for (int i = 0; i < roommateButtons.length; i++) {
+            final int count = i + 1;
+            roommateButtons[i].setOnClickListener(v -> selectRoommates(count));
+        }
+
+        // Ô ngày chỉ để hiển thị: EditText phủ gần hết khung nên phải gắn listener cho cả hai
+        View.OnClickListener openPicker = v -> showDatePicker();
+        activity.findViewById(R.id.layout_move_in_date).setOnClickListener(openPicker);
+        etMoveInDate.setOnClickListener(openPicker);
+        etMoveInDate.setShowSoftInputOnFocus(false);
+
+        setupMoneyField(etRent);
+        setupMoneyField(etDeposit);
+        setupAreaField();
+    }
+
+    // ---------- Đổ dữ liệu ----------
+
+    void fill(PostModels.MyPost p) {
+        fillStep1(p);
+        fillStep2(p);
+        fillStep3(p);
+    }
+
+    void fillStep1(PostModels.MyPost p) {
+        etTitle.setText(orEmpty(p.title));
+        etDescription.setText(orEmpty(p.description));
+        chipGroupRoomType.clearCheck();
+        for (int i = 0; i < ROOM_TYPES.length; i++) {
+            if (ROOM_TYPES[i].equals(p.roomType)) chipGroupRoomType.check(ROOM_TYPE_CHIPS[i]);
+        }
+        loadedSeekingRoommates = p.seekingRoommates;
+        selectRoommates(p.seekingRoommates == null ? 0 : Math.min(p.seekingRoommates, 3));
+        setAvailableFrom(p.availableFrom);
+    }
+
+    void fillStep2(PostModels.MyPost p) {
+        etRent.setText(p.monthlyRent == null ? "" : formatMoney(p.monthlyRent));
+        etDeposit.setText(p.depositAmount == null ? "" : formatMoney(p.depositAmount));
+        etArea.setError(null);
+        etArea.setText(p.areaM2 == null ? "" : areaDisplay(PostFormat.formatArea(p.areaM2)));
+        etUtility.setText(orEmpty(p.utilityCostNote));
+        selectedAmenities.clear();
+        if (p.amenityCodes != null) selectedAmenities.addAll(p.amenityCodes);
+        for (int i = 0; i < chipGroupAmenities.getChildCount(); i++) {
+            Chip chip = (Chip) chipGroupAmenities.getChildAt(i);
+            chip.setChecked(selectedAmenities.contains((String) chip.getTag()));
+        }
+    }
+
+    void fillStep3(PostModels.MyPost p) {
+        chipGroupGender.check("female".equals(p.preferredGender) ? R.id.chip_female
+                : "male".equals(p.preferredGender) ? R.id.chip_male : R.id.chip_no_pref);
+        chipGroupOccupation.check("student".equals(p.preferredOccupation) ? R.id.chip_student
+                : "worker".equals(p.preferredOccupation) ? R.id.chip_worker : R.id.chip_occupation_any);
+        chipNoSmoking.setChecked(Boolean.FALSE.equals(p.smokingAllowed));
+        etExpectations.setText(orEmpty(p.roommateExpectations));
+        etPhone.setText(orEmpty(p.contactPhone));
+        switchZalo.setChecked(!Boolean.FALSE.equals(p.allowZalo));
+        switchCall.setChecked(!Boolean.FALSE.equals(p.allowCall));
+    }
+
+    /** Dựng chip tiện ích từ GET /amenities; giữ lựa chọn đã đổ vào trước đó. */
+    void showAmenities(List<PostModels.Amenity> amenities) {
+        chipGroupAmenities.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(activity);
+        for (PostModels.Amenity a : amenities) {
+            Chip chip = (Chip) inflater.inflate(R.layout.item_amenity_chip, chipGroupAmenities, false);
+            chip.setText(a.name);
+            chip.setTag(a.code);
+            chip.setChecked(selectedAmenities.contains(a.code));
+            chip.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) selectedAmenities.add(a.code);
+                else selectedAmenities.remove(a.code);
+            });
+            chipGroupAmenities.addView(chip);
+        }
+        amenitiesShown = true;
+    }
+
+    // ---------- Đọc form thành body PATCH (null = có lỗi, đã báo người dùng) ----------
+
+    /** Có báo lỗi tại ô (dùng khi người dùng rời bước). */
+    @Nullable
+    PostModels.UpdatePostRequest buildStep(int step) {
+        return buildStep(step, true);
+    }
+
+    /**
+     * JSON các trường của một bước, để so với lần lưu thành công gần nhất.
+     * Không báo lỗi; form đang sai thì trả null.
+     */
+    @Nullable
+    JsonObject snapshot(int step) {
+        PostModels.UpdatePostRequest req = buildStep(step, false);
+        return req == null ? null : req.toJson();
+    }
+
+    private boolean reporting;
+
+    @Nullable
+    private PostModels.UpdatePostRequest buildStep(int step, boolean report) {
+        reporting = report;
+        switch (step) {
+            case 1: return buildStep1();
+            case 2: return buildStep2();
+            case 3: return buildStep3();
+            default: return new PostModels.UpdatePostRequest();
+        }
+    }
+
+    private PostModels.UpdatePostRequest buildStep1() {
+        PostModels.UpdatePostRequest req = new PostModels.UpdatePostRequest();
+        String title = text(etTitle);
+        if (title.length() > MAX_TITLE) return fail(etTitle, R.string.post_error_title_too_long);
+        req.title = title;                 // "" = xóa tiêu đề
+        req.description = text(etDescription);
+        int checked = chipGroupRoomType.getCheckedChipId();
+        for (int i = 0; i < ROOM_TYPE_CHIPS.length; i++) {
+            if (ROOM_TYPE_CHIPS[i] == checked) req.roomType = ROOM_TYPES[i];
+        }
+        if (seekingRoommates > 0) {
+            // "3 người+" giữ nguyên số đã lưu nếu lớn hơn 3
+            req.seekingRoommates = seekingRoommates == 3 && loadedSeekingRoommates != null
+                    && loadedSeekingRoommates > 3 ? loadedSeekingRoommates : seekingRoommates;
+        }
+        if (availableFrom != null) req.availableFrom = availableFrom;
+        else req.clear("availableFrom");
+        return req;
+    }
+
+    private PostModels.UpdatePostRequest buildStep2() {
+        PostModels.UpdatePostRequest req = new PostModels.UpdatePostRequest();
+        String rent = digits(etRent);
+        if (!rent.isEmpty()) {           // giá thuê không xóa được, chỉ bắt buộc khi gửi duyệt
+            Long value = parseMoney(rent);
+            if (value == null) return fail(etRent, R.string.post_error_rent_invalid);
+            req.monthlyRent = value;
+        }
+        String deposit = digits(etDeposit);
+        if (deposit.isEmpty()) {
+            req.clear("depositAmount");
+        } else {
+            Long value = parseMoney(deposit);
+            if (value == null) return fail(etDeposit, R.string.post_error_deposit_invalid);
+            req.depositAmount = value;
+        }
+        Double area = PostFormat.parseArea(text(etArea));
+        if (area == null) req.clear("areaM2");               // xóa trống ô = xóa diện tích
+        else if (area.isNaN()) return fail(etArea, R.string.post_error_area_invalid);
+        else req.areaM2 = area;
+        req.utilityCostNote = text(etUtility);
+        // Chưa tải được danh sách tiện ích thì không gửi, tránh xóa mất tiện ích đã lưu
+        if (amenitiesShown) {
+            List<String> codes = new ArrayList<>(selectedAmenities);
+            Collections.sort(codes); // thứ tự cố định để so sánh với lần lưu trước
+            req.amenityCodes = codes;
+        }
+        return req;
+    }
+
+    private PostModels.UpdatePostRequest buildStep3() {
+        if (!switchZalo.isChecked() && !switchCall.isChecked()) {
+            if (reporting) {
+                AppNotificationHelper.showError(activity, activity.getString(R.string.post_error_contact_required));
+            }
+            return null;
+        }
+        PostModels.UpdatePostRequest req = new PostModels.UpdatePostRequest();
+        int gender = chipGroupGender.getCheckedChipId();
+        req.preferredGender = gender == R.id.chip_female ? "female" : gender == R.id.chip_male ? "male" : "any";
+        int occupation = chipGroupOccupation.getCheckedChipId();
+        req.preferredOccupation = occupation == R.id.chip_student ? "student"
+                : occupation == R.id.chip_worker ? "worker" : "any";
+        if (chipNoSmoking.isChecked()) req.smokingAllowed = false;
+        else req.clear("smokingAllowed");  // bỏ chọn = không yêu cầu
+        req.roommateExpectations = text(etExpectations);
+        req.contactPhone = text(etPhone);
+        req.allowZalo = switchZalo.isChecked();
+        req.allowCall = switchCall.isChecked();
+        return req;
+    }
+
+    private PostModels.UpdatePostRequest fail(EditText field, int messageRes) {
+        if (!reporting) return null;
+        String message = activity.getString(messageRes);
+        field.setError(message);
+        field.requestFocus();
+        AppNotificationHelper.showError(activity, message);
+        return null;
+    }
+
+    // ---------- Bước 1: số người, ngày chuyển vào ----------
+
+    private void selectRoommates(int count) {
+        seekingRoommates = count;
+        for (int i = 0; i < roommateButtons.length; i++) {
+            boolean selected = i + 1 == count;
+            roommateButtons[i].setBackgroundResource(selected ? R.drawable.bg_chip_highlight : R.drawable.bg_chip_outline);
+            roommateButtons[i].setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
+    }
+
+    private void showDatePicker() {
+        Calendar today = Calendar.getInstance();
+        int[] saved = PostFormat.pickerDate(availableFrom);
+        int year = saved != null ? saved[0] : today.get(Calendar.YEAR);
+        int month0 = saved != null ? saved[1] : today.get(Calendar.MONTH);
+        int day = saved != null ? saved[2] : today.get(Calendar.DAY_OF_MONTH);
+        // DatePicker trả tháng đếm từ 0; PostFormat.isoDate tự +1
+        DatePickerDialog dialog = new DatePickerDialog(activity,
+                (picker, y, m, d) -> setAvailableFrom(PostFormat.isoDate(y, m, d)), year, month0, day);
+        // Không cho chọn ngày đã qua (ngày đang lưu đã qua thì DatePicker tự nhảy về hôm nay)
+        today.set(Calendar.HOUR_OF_DAY, 0);
+        today.set(Calendar.MINUTE, 0);
+        today.set(Calendar.SECOND, 0);
+        today.set(Calendar.MILLISECOND, 0);
+        dialog.getDatePicker().setMinDate(today.getTimeInMillis());
+        dialog.setButton(DialogInterface.BUTTON_NEUTRAL, activity.getString(R.string.post_clear_date),
+                (d, which) -> setAvailableFrom(null));
+        dialog.show();
+    }
+
+    private void setAvailableFrom(@Nullable String isoDate) {
+        availableFrom = isoDate;
+        etMoveInDate.setText(isoDate == null ? "" : PostFormat.displayDate(isoDate));
+    }
+
+    // ---------- Bước 2: tiền ----------
+
+    /** Đang sửa: chỉ còn chữ số; rời ô: hiện "3.800.000 đ". */
+    private void setupMoneyField(EditText field) {
+        field.setOnFocusChangeListener((v, hasFocus) -> {
+            String raw = digits(field);
+            if (hasFocus) {
+                field.setText(raw);
+                field.setSelection(raw.length());
+            } else {
+                Long value = parseMoney(raw);
+                if (value != null) field.setText(formatMoney(value));
+            }
+        });
+    }
+
+    private String formatMoney(long value) {
+        return activity.getString(R.string.post_money_format,
+                String.format(Locale.US, "%,d", value).replace(',', '.'));
+    }
+
+    @Nullable
+    private static Long parseMoney(String digits) {
+        if (digits.isEmpty() || digits.length() > 10) return null;
+        long value = Long.parseLong(digits);
+        return value > MAX_MONEY ? null : value;
+    }
+
+    private static String digits(EditText field) {
+        return field.getText().toString().replaceAll("[^0-9]", "");
+    }
+
+    // ---------- Bước 2: diện tích ----------
+
+    /**
+     * Gõ được cả "28,5" lẫn "28.5" (android:digits), chỉ một dấu thập phân và một chữ số sau dấu.
+     * Đang sửa: chỉ còn số; rời ô: hiện "28,5 m²", hoặc báo lỗi ngay nếu ngoài (0, 1000].
+     */
+    private void setupAreaField() {
+        etArea.setFilters(new InputFilter[]{(source, start, end, dest, dstart, dend) -> {
+            String result = dest.subSequence(0, dstart) + source.subSequence(start, end).toString()
+                    + dest.subSequence(dend, dest.length());
+            return PostFormat.isAreaTyping(result) ? null : "";
+        }});
+        etArea.setOnFocusChangeListener((v, hasFocus) -> {
+            String raw = PostFormat.stripArea(text(etArea));
+            if (hasFocus) {
+                etArea.setText(raw);
+                etArea.setSelection(raw.length());
+                return;
+            }
+            Double value = PostFormat.parseArea(raw);
+            if (value == null) {
+                etArea.setError(null);
+            } else if (value.isNaN()) {
+                etArea.setError(activity.getString(R.string.post_error_area_invalid));
+            } else {
+                etArea.setError(null);
+                etArea.setText(areaDisplay(PostFormat.formatArea(value)));
+            }
+        });
+    }
+
+    private String areaDisplay(String number) {
+        return activity.getString(R.string.post_area_format, number);
+    }
+
+    private static String text(EditText field) {
+        return field.getText().toString().trim();
+    }
+
+    private static String orEmpty(@Nullable String s) {
+        return s == null ? "" : s;
+    }
+}
