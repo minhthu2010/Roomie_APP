@@ -1002,4 +1002,27 @@
     <string name="post_room_test_open">Mở bài test</string>
     <string name="post_room_test_required">Hãy làm xong bài test của phòng trước</string>
     <string name="post_room_test_checking">Đang kiểm tra bài test, vui lòng chờ</string>
+    <!-- Bước 7: xem trước, gửi duyệt, đăng thành công -->
+    <string name="post_preview_loading">Đang tải…</string>
+    <string name="post_preview_load_failed">Chưa tải được bản xem trước · Chạm để thử lại</string>
+    <string name="post_preview_price">%1$s đ/tháng</string>
+    <string name="post_preview_no_price">Chưa có giá thuê</string>
+    <string name="post_preview_no_title">Bài đăng chưa đặt tiêu đề</string>
+    <string name="post_preview_no_address">Chưa có địa chỉ</string>
+    <string name="post_preview_no_description">Chưa có mô tả</string>
+    <string name="post_preview_no_amenities">Chưa chọn tiện ích</string>
+    <string name="post_preview_roommates">Tìm %1$d người</string>
+    <string name="post_preview_move_in">Vào ở từ %1$s</string>
+    <string name="post_preview_move_in_now">Vào ở ngay</string>
+    <string name="post_preview_req_gender">Giới tính: %1$s</string>
+    <string name="post_preview_req_occupation">Đối tượng: %1$s</string>
+    <string name="post_preview_req_none">Không có yêu cầu đặc biệt</string>
+    <string name="post_submit_save_failed">Chưa lưu được thay đổi, thử lại</string>
+    <string name="post_submit_incomplete_title">Bài đăng còn thiếu thông tin</string>
+    <string name="post_submit_issue">Bước %1$d · %2$s</string>
+    <string name="post_submit_close">Đóng</string>
+    <string name="post_submit_success">Đã gửi bài đăng, đang chờ duyệt</string>
+    <string name="post_status_pending">Đang chờ duyệt</string>
+    <string name="post_btn_view_post">Xem bài</string>
+    <string name="post_btn_back_to_my_posts">Về Bài của tôi</string>
 </resources>

@@ -306,6 +306,66 @@ async function listMyPosts(userId, { moderationStatus }, { limit, offset }) {
   return { items, total };
 }
 
+/**
+ * POST /me/room-posts/:postId/submit: gửi duyệt (bản nháp hoặc bài bị từ chối).
+ * Thiếu gì thì trả 422 POST_INCOMPLETE kèm MỌI thiếu sót, mỗi mục có step để app nhảy tới đúng bước.
+ */
+async function submitPost(postId, userId) {
+  // require tại chỗ: tránh vòng phụ thuộc khi module discovery nạp sau
+  const { isPostTestComplete } = require('../discovery/quiz.service');
+  return db.withTransaction(async (c) => {
+    const { rows } = await c.query(
+      `SELECT rp.*,
+              -- So ngày theo giờ Việt Nam (máy chủ có thể chạy UTC)
+              (rp.available_from < (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) AS available_in_past,
+              (SELECT COUNT(*)::int FROM post_images pi WHERE pi.post_id = rp.post_id) AS image_count
+         FROM room_posts rp
+        WHERE rp.post_id = $1 AND rp.owner_id = $2 AND rp.deleted_at IS NULL
+        FOR UPDATE OF rp`, [postId, userId]);
+    const p = rows[0];
+    if (!p) throw AppError.notFound('Không tìm thấy bài đăng');
+    if (p.moderation_status === 'pending') {
+      throw new AppError(409, 'ALREADY_SUBMITTED', 'Bài đã được gửi duyệt, vui lòng chờ');
+    }
+    if (p.moderation_status === 'approved') {
+      throw new AppError(409, 'ALREADY_APPROVED', 'Bài đã được duyệt');
+    }
+
+    const issues = [];
+    const need = (ok, field, step, message) => { if (!ok) issues.push({ field, step, message }); };
+    const filled = (v) => v != null && String(v).trim() !== '';
+    // bước 1
+    need(filled(p.title), 'title', 1, 'Chưa có tiêu đề');
+    need(filled(p.description), 'description', 1, 'Chưa có mô tả phòng');
+    need(filled(p.room_type), 'roomType', 1, 'Chưa chọn loại phòng');
+    need(!p.available_in_past, 'availableFrom', 1, 'Ngày chuyển vào đã qua, hãy chọn lại');
+    // bước 2
+    need(p.monthly_rent != null && p.monthly_rent > 0, 'monthlyRent', 2, 'Chưa nhập giá thuê');
+    // bước 3
+    need(filled(p.contact_phone), 'contactPhone', 3, 'Chưa có số điện thoại liên hệ');
+    // bước 4
+    need(filled(p.province_code), 'provinceCode', 4, 'Chưa chọn tỉnh/thành');
+    need(filled(p.ward_code), 'wardCode', 4, 'Chưa chọn phường/xã');
+    need(filled(p.street_address), 'streetAddress', 4, 'Chưa nhập số nhà, tên đường');
+    need(p.latitude != null && p.longitude != null, 'location', 4, 'Chưa ghim vị trí trên bản đồ');
+    // bước 5
+    need(p.image_count > 0, 'images', 5, 'Cần ít nhất 1 ảnh');
+    // bước 6
+    need(await isPostTestComplete(postId, c), 'roomTest', 6, 'Chưa làm xong bài test của phòng');
+    if (issues.length) throw new AppError(422, 'POST_INCOMPLETE', 'Bài đăng còn thiếu thông tin', issues);
+
+    await c.query(
+      `UPDATE room_posts
+          SET moderation_status = 'pending', submitted_at = NOW(),
+              rejection_reason = NULL, reviewed_by = NULL, reviewed_at = NULL
+        WHERE post_id = $1`, [postId]);
+    await c.query(
+      `INSERT INTO post_moderation_logs (post_id, actor_id, action) VALUES ($1, $2, 'submitted')`,
+      [postId, userId]);
+    return getMyPost(postId, userId, c);
+  });
+}
+
 // DELETE /me/room-posts/:postId với bản nháp ("Bỏ bản nháp"): xóa hẳn vì nháp chưa từng hiển thị.
 // Bước 9 mở rộng: bài đã gửi duyệt/đã đăng thì xóa mềm (deleted_at).
 async function discardDraft(postId, userId) {
@@ -323,5 +383,5 @@ async function discardDraft(postId, userId) {
 }
 
 module.exports = {
-  createDraft, getMyPost, updateMyPost, listMyPosts, discardDraft, getOwnPostRow, listImages,
+  createDraft, getMyPost, updateMyPost, listMyPosts, discardDraft, getOwnPostRow, listImages, submitPost,
 };

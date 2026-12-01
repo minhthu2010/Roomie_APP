@@ -356,8 +356,7 @@ class PostForm {
     }
 
     private String formatMoney(long value) {
-        return activity.getString(R.string.post_money_format,
-                String.format(Locale.US, "%,d", value).replace(',', '.'));
+        return activity.getString(R.string.post_money_format, PostFormat.groupThousands(value));
     }
 
     @Nullable

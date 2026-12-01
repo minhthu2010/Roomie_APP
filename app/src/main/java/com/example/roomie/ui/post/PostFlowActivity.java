@@ -1,5 +1,6 @@
 package com.example.roomie.ui.post;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
@@ -28,6 +29,8 @@ import com.example.roomie.data.posts.PostsApi;
 import com.example.roomie.data.remote.ApiCallback;
 import com.example.roomie.data.remote.ApiClient;
 import com.example.roomie.ui.map.MapSupport;
+import com.example.roomie.ui.myposts.BaiDangCuaToiActivity;
+import com.example.roomie.ui.room.ChiTietPhongActivity;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -72,6 +75,7 @@ public class PostFlowActivity extends AppCompatActivity {
     private LocationStep locationStep;
     private PhotoStep photoStep;
     private RoomTestStep roomTestStep;
+    private PreviewStep previewStep;
     private String postId;
     private int savedDraftStep;     // draftStep đang lưu trên server (0 = chưa có nháp)
     private boolean saving;
@@ -173,6 +177,7 @@ public class PostFlowActivity extends AppCompatActivity {
         locationStep = new LocationStep(this);
         photoStep = new PhotoStep(this, postsApi, () -> postId);
         roomTestStep = new RoomTestStep(this, () -> postId, this::onRoomTestCompleted);
+        previewStep = new PreviewStep(this, postsApi, () -> postId, this::jumpToStep);
         form = new PostForm(this, locationStep);
         rememberSavedState(); // bài mới: form trống là mốc, chưa gõ gì thì không tạo nháp
         setupListeners();
@@ -223,6 +228,7 @@ public class PostFlowActivity extends AppCompatActivity {
             public void onSuccess(List<PostModels.Amenity> data) {
                 if (data == null) return;
                 form.showAmenities(data);
+                previewStep.setAmenities(data);
                 // Chip vừa dựng xong: tiện ích đang chọn chính là tiện ích đã lưu, không tính là thay đổi
                 JsonObject base = savedState.get(2);
                 JsonObject now = form.snapshot(2);
@@ -497,6 +503,80 @@ public class PostFlowActivity extends AppCompatActivity {
         });
     }
 
+    // ---------- Bước 7: gửi duyệt, đăng thành công ----------
+
+    /**
+     * "Đăng phòng": lưu nốt thay đổi bước 1–4 (nếu có) rồi mới gửi duyệt. Lưu lỗi thì DỪNG, không submit,
+     * để server không bao giờ duyệt bản cũ. Khóa nút suốt quá trình để không gửi hai lần.
+     */
+    private void publish() {
+        if (saving || previewStep.isSubmitting()) return;
+        lockForSubmit(true);
+        save(STEP_ROOM_TEST, new SaveListener() {
+            @Override
+            public void onSaved() {
+                lockForSubmit(true); // save() vừa mở khóa nút khi lưu xong
+                previewStep.submit(new PreviewStep.SubmitListener() {
+                    @Override
+                    public void onSubmitted(PostModels.MyPost post) {
+                        lockForSubmit(false);
+                        currentStep = STEP_SUCCESS;
+                        updateStepUI();
+                        AppNotificationHelper.showSuccess(PostFlowActivity.this, getString(R.string.post_submit_success));
+                    }
+
+                    @Override
+                    public void onIncomplete() {
+                        lockForSubmit(false); // dialog thiếu sót đã hiện
+                    }
+
+                    @Override
+                    public void onFailed(String message) {
+                        lockForSubmit(false);
+                        AppNotificationHelper.showError(PostFlowActivity.this, message);
+                    }
+                });
+            }
+
+            @Override
+            public void onFailed(@Nullable String message) {
+                lockForSubmit(false);
+                AppNotificationHelper.showError(PostFlowActivity.this, getString(R.string.post_submit_save_failed));
+            }
+        });
+    }
+
+    private void lockForSubmit(boolean locked) {
+        btnNext.setEnabled(!locked);
+        btnNext.setAlpha(locked ? 0.6f : 1f);
+        btnBack.setEnabled(!locked);
+        btnBackIcon.setEnabled(!locked);
+    }
+
+    /** Bấm một dòng trong dialog thiếu sót: nhảy tới bước cần bổ sung. */
+    private void jumpToStep(int step) {
+        if (step < 1 || step > TOTAL_STEPS) return;
+        currentStep = step;
+        updateStepUI();
+    }
+
+    /** Màn đăng thành công: "Về Bài của tôi", back hệ thống, nút ← đều thoát hẳn luồng đăng bài. */
+    private void goToMyPosts() {
+        Intent intent = new Intent(this, BaiDangCuaToiActivity.class);
+        // Đóng luôn các màn nằm giữa (Bản nháp...) nếu Bài của tôi đã có trong back stack
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(intent);
+        finish();
+    }
+
+    /** "Xem bài": chi tiết phòng của C (chủ bài xem được cả bài chưa duyệt). */
+    private void openPostDetail() {
+        if (postId == null) return;
+        Intent intent = new Intent(this, ChiTietPhongActivity.class);
+        intent.putExtra(ChiTietPhongActivity.EXTRA_POST_ID, postId);
+        startActivity(intent);
+    }
+
     /** "Quay lại" (bước 2–6): lưu bước hiện tại, không đổi draftStep, rồi về bước trước. */
     private void goToPreviousStep() {
         final int step = currentStep;
@@ -737,12 +817,9 @@ public class PostFlowActivity extends AppCompatActivity {
             } else if (currentStep == STEP_ROOM_TEST) {
                 goToPreviewFromRoomTest();
             } else if (currentStep == STEP_PREVIEW) {
-                // TODO(bước 7): "Đăng phòng" gọi submit; tạm thời chỉ chuyển màn như mockup cũ
-                currentStep = STEP_SUCCESS;
-                updateStepUI();
+                publish();
             } else if (currentStep == STEP_SUCCESS) {
-                currentStep = 8; // "Về Bài của tôi" (màn cũ; bước 7 sẽ mở BaiDangCuaToiActivity)
-                updateStepUI();
+                goToMyPosts();
             } else if (currentStep == 10) {
                 currentStep = 8;
                 updateStepUI();
@@ -753,18 +830,20 @@ public class PostFlowActivity extends AppCompatActivity {
         // Bước 1–6: "Quay lại" lưu rồi về bước trước; ✕ lưu rồi thoát.
         // Màn xem trước: nút dưới là "Chỉnh sửa" => về bước 1 (đặc tả bước 7). Các màn cũ giữ điều hướng cũ.
         btnBack.setOnClickListener(v -> {
-            if (saving) return;
+            if (saving || previewStep.isSubmitting()) return;
             if (isFormFlowStep()) {
                 goToPreviousStep();
             } else if (currentStep == STEP_PREVIEW) {
                 currentStep = 1;
                 updateStepUI();
+            } else if (currentStep == STEP_SUCCESS) {
+                openPostDetail(); // nút dưới bên trái ở màn đăng thành công là "Xem bài"
             } else {
                 handleBackNavigation();
             }
         });
         btnBackIcon.setOnClickListener(v -> {
-            if (saving) return;
+            if (saving || previewStep.isSubmitting()) return;
             if (isFormFlowStep()) exitFlow();
             else handleBackNavigation();
         });
@@ -1004,20 +1083,21 @@ public class PostFlowActivity extends AppCompatActivity {
      * Xem trước / thành công đánh số 23/24 nên phải chỉ rõ, không dùng currentStep-- (sẽ rơi vào màn hồ sơ 22).
      */
     private void handleBackNavigation() {
-        if (saving) return;
+        if (saving || previewStep.isSubmitting()) return;
         if (currentStep == STEP_PREVIEW) {
             currentStep = STEP_ROOM_TEST;
             updateStepUI();
             return;
         }
         if (currentStep == STEP_SUCCESS) {
-            currentStep = STEP_PREVIEW;     // giữ như mockup cũ (7 -> 6); bước 7 sẽ xem lại
-            updateStepUI();
+            // Bài đã gửi duyệt: không quay lại màn xem trước (tránh bấm "Đăng phòng" lần nữa)
+            goToMyPosts();
             return;
         }
         if (currentStep > 1) {
             if (currentStep == 8) {
-                currentStep = STEP_SUCCESS; // mockup cũ: 8 -> 7 (đăng thành công)
+                finish();                   // màn "bài của tôi" cũ: không còn màn đăng thành công phía trước
+                return;
             } else if (currentStep == 9 || currentStep == 10 || currentStep == 12 || currentStep == 13) {
                 currentStep = 8;
             } else if (currentStep == 11) {
@@ -1043,6 +1123,9 @@ public class PostFlowActivity extends AppCompatActivity {
         else locationStep.onHidden();
         // Bước 6: tải lại trạng thái bài test mỗi lần hiện (chưa có bài khi đang tải lần đầu thì đợi loadPost)
         if (currentStep == STEP_ROOM_TEST && !loading) roomTestStep.onShown();
+        // Xem trước: luôn tải lại từ server. Đăng thành công: chỉ tải khi activity được tạo lại (chưa có thẻ)
+        if (currentStep == STEP_PREVIEW && !loading) previewStep.loadPreview();
+        if (currentStep == STEP_SUCCESS && !loading && !previewStep.hasSubmittedPost()) previewStep.loadSuccess();
     }
 
     private void showStepScreen() {
@@ -1137,8 +1220,9 @@ public class PostFlowActivity extends AppCompatActivity {
             tvHeaderSubtitle.setVisibility(View.GONE);
             progressSection.setVisibility(View.GONE);
             bottomBar.setVisibility(View.VISIBLE);
-            btnBack.setVisibility(View.GONE);
-            btnNext.setText(R.string.btn_my_posts);
+            btnBack.setVisibility(View.VISIBLE);
+            btnBack.setText(R.string.post_btn_view_post);
+            btnNext.setText(R.string.post_btn_back_to_my_posts);
             viewFlipper.setDisplayedChild(6);
         } else if (currentStep == 8) {
             tvHeaderCaption.setVisibility(View.VISIBLE);

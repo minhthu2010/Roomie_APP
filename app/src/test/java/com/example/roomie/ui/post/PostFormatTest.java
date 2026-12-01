@@ -79,6 +79,14 @@ public class PostFormatTest {
     }
 
     @Test
+    public void moneyGroupsThousandsWithDots() {
+        assertEquals("3.800.000", PostFormat.groupThousands(3_800_000));
+        assertEquals("950.000", PostFormat.groupThousands(950_000));
+        assertEquals("0", PostFormat.groupThousands(0));
+        assertEquals("1.000.000.000", PostFormat.groupThousands(1_000_000_000L));
+    }
+
+    @Test
     public void kmText() {
         assertEquals("23", PostFormat.formatKm(23.46));
         assertEquals("2,4", PostFormat.formatKm(2.35001));
