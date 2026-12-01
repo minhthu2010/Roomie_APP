@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -16,7 +17,7 @@
             android:id="@+id/tv_title_basic_info"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Thông tin cơ bản"
+            android:text="@string/post_step1_name"
             android:textColor="@color/color_text_primary"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -26,7 +27,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Tiêu đề bài đăng"
+            android:text="@string/post_label_title"
             android:textColor="@color/color_text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -37,10 +38,12 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_card_outline"
-            android:hint="Nổi bật ưu điểm chính, tối đa 80 ký tự"
+            android:hint="@string/post_hint_title"
             android:paddingHorizontal="16dp"
             android:paddingVertical="14dp"
-            android:text="Phòng sáng ban công gần ĐH Bách Khoa"
+            android:inputType="text|textCapSentences"
+            android:maxLength="80"
+            android:importantForAutofill="no"
             android:textColor="@color/color_text_primary"
             android:textColorHint="@color/color_text_muted"
             android:textSize="14sp" />
@@ -49,7 +52,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Nổi bật ưu điểm chính, tối đa 80 ký tự"
+            android:text="@string/post_hint_title"
             android:textColor="@color/color_text_muted"
             android:textSize="12sp" />
 
@@ -58,7 +61,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Mô tả"
+            android:text="@string/post_label_description"
             android:textColor="@color/color_text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -73,17 +76,106 @@
             android:minHeight="120dp"
             android:paddingHorizontal="16dp"
             android:paddingVertical="14dp"
-            android:text="Phòng thoáng, nhiều ánh sáng tự nhiên, cách trường 7 phút đi bộ. Khu vực an ninh và yên tĩnh..."
+            android:hint="@string/post_hint_description"
+            android:inputType="text|textMultiLine|textCapSentences"
+            android:maxLength="3000"
+            android:importantForAutofill="no"
             android:textColor="@color/color_text_primary"
             android:textColorHint="@color/color_text_muted"
             android:textSize="14sp" />
+
+        <!-- Loại phòng -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/post_label_room_type"
+            android:textColor="@color/color_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_room_type"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:chipSpacingHorizontal="8dp"
+            app:chipSpacingVertical="8dp"
+            app:selectionRequired="false"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_room_shared"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_room_shared"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_room_private"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_room_private"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_room_apartment"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_room_apartment"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_room_house"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_room_house"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_room_studio"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_room_studio"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+        </com.google.android.material.chip.ChipGroup>
 
         <!-- Số bạn cùng phòng cần tìm -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Số bạn cùng phòng cần tìm"
+            android:text="@string/post_label_roommates"
             android:textColor="@color/color_text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -99,13 +191,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_chip_highlight"
+                android:background="@drawable/bg_chip_outline"
                 android:paddingHorizontal="18dp"
                 android:paddingVertical="10dp"
-                android:text="1 người"
+                android:text="@string/post_roommates_1"
                 android:textColor="@color/color_text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/btn_roommate_2"
@@ -115,7 +206,7 @@
                 android:background="@drawable/bg_chip_outline"
                 android:paddingHorizontal="18dp"
                 android:paddingVertical="10dp"
-                android:text="2 người"
+                android:text="@string/post_roommates_2"
                 android:textColor="@color/color_text_primary"
                 android:textSize="13sp" />
 
@@ -126,7 +217,7 @@
                 android:background="@drawable/bg_chip_outline"
                 android:paddingHorizontal="18dp"
                 android:paddingVertical="10dp"
-                android:text="3 người+"
+                android:text="@string/post_roommates_3"
                 android:textColor="@color/color_text_primary"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -136,7 +227,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Ngày chuyển vào"
+            android:text="@string/label_move_in_date"
             android:textColor="@color/color_text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -147,6 +238,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_card_outline"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
@@ -164,8 +257,16 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:background="@null"
+                android:clickable="true"
+                android:cursorVisible="false"
                 android:focusable="false"
-                android:text="15/10/2026"
+                android:focusableInTouchMode="false"
+                android:longClickable="false"
+                android:textIsSelectable="false"
+                android:hint="@string/post_hint_move_in_date"
+                android:importantForAutofill="no"
+                android:inputType="none"
+                android:textColorHint="@color/color_text_muted"
                 android:textColor="@color/color_text_primary"
                 android:textSize="14sp" />
         </LinearLayout>

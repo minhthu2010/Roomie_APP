@@ -1,0 +1,153 @@
+package com.example.roomie.data.posts;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import okhttp3.MediaType;
+import okhttp3.RequestBody;
+
+/** Model JSON của API đăng bài (khớp posts.service.js) */
+public final class PostModels {
+
+    private PostModels() {}
+
+    public static class Amenity {
+        public int amenityId;
+        public String code;
+        public String name;
+        public String iconKey;
+    }
+
+    public static class PostImage {
+        public String imageId;
+        public String imageUrl;
+        public int displayOrder;
+        public boolean isCover;
+        public String caption;
+    }
+
+    /** GET /me/room-posts/:postId: đủ trường bước 1–5 và trạng thái */
+    public static class MyPost {
+        public String postId;
+        // bước 1
+        public String title;
+        public String description;
+        public String roomType;
+        public Integer seekingRoommates;
+        public String availableFrom;      // "yyyy-MM-dd"
+        // bước 2
+        public Long monthlyRent;
+        public Long depositAmount;
+        public Double areaM2;
+        public String utilityCostNote;
+        public Integer currentOccupants;
+        public List<String> amenityCodes;
+        // bước 3
+        public String preferredGender;     // any | female | male
+        public String preferredOccupation; // any | student | worker
+        public Boolean smokingAllowed;
+        public Boolean petsAllowed;
+        public String roommateExpectations;
+        public String contactPhone;
+        public Boolean allowZalo;
+        public Boolean allowCall;
+        // bước 4
+        public String provinceCode;
+        public String provinceName;
+        public String wardCode;
+        public String wardName;
+        public String streetAddress;
+        public String addressText;
+        public Double latitude;
+        public Double longitude;
+        // bước 5
+        public List<PostImage> images;
+        // trạng thái
+        public Integer draftStep;
+        public String moderationStatus;
+        public String listingStatus;
+        public String rejectionReason;
+        public String createdAt;
+        public String updatedAt;
+    }
+
+    /** Một dòng của GET /me/room-posts */
+    public static class MyPostItem {
+        public String postId;
+        public String title;
+        public Long monthlyRent;
+        public String addressText;
+        public String coverImageUrl;
+        public Integer draftStep;
+        public String moderationStatus;
+        public String listingStatus;
+        public String updatedAt;           // ISO 8601 UTC
+    }
+
+    /**
+     * Body của PATCH /me/room-posts/:postId. Trường để null thì không gửi (giữ giá trị cũ);
+     * muốn xóa giá trị đã lưu thì gọi {@link #clear(String)}; chuỗi "" cũng là xóa (với ô chữ).
+     */
+    public static class UpdatePostRequest {
+        private static final Gson GSON = new Gson();
+        private static final Gson GSON_WITH_NULLS = new GsonBuilder().serializeNulls().create();
+        private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
+
+        // bước 1
+        public String title;
+        public String description;
+        public String roomType;
+        public Integer seekingRoommates;
+        public String availableFrom;
+        // bước 2
+        public Long monthlyRent;
+        public Long depositAmount;
+        public Double areaM2;
+        public String utilityCostNote;
+        public Integer currentOccupants;
+        public List<String> amenityCodes;
+        // bước 3
+        public String preferredGender;
+        public String preferredOccupation;
+        public Boolean smokingAllowed;
+        public Boolean petsAllowed;
+        public String roommateExpectations;
+        public String contactPhone;
+        public Boolean allowZalo;
+        public Boolean allowCall;
+
+        public Integer draftStep;
+
+        private final transient Set<String> cleared = new LinkedHashSet<>();
+
+        /** Gửi null thật cho trường này (vd. "depositAmount") để xóa giá trị đang lưu. */
+        public UpdatePostRequest clear(String field) {
+            cleared.add(field);
+            return this;
+        }
+
+        public RequestBody toBody() {
+            return bodyOf(toJson());
+        }
+
+        /** JSON sẽ gửi đi: bỏ trường null, trường clear() thành JsonNull. Dùng để so với lần lưu trước. */
+        public JsonObject toJson() {
+            JsonObject json = GSON.toJsonTree(this).getAsJsonObject();
+            for (String field : cleared) {
+                if (!json.has(field)) json.add(field, JsonNull.INSTANCE);
+            }
+            return json;
+        }
+
+        /** Body PATCH từ JsonObject (giữ JsonNull). */
+        public static RequestBody bodyOf(JsonObject json) {
+            return RequestBody.create(GSON_WITH_NULLS.toJson(json), JSON);
+        }
+    }
+}

@@ -14,10 +14,19 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.roomie.R;
 import com.example.roomie.common.BottomNavHelper;
+import com.example.roomie.data.posts.PostModels;
+import com.example.roomie.data.posts.PostsApi;
+import com.example.roomie.data.remote.ApiCallback;
+import com.example.roomie.data.remote.ApiClient;
+import com.example.roomie.ui.post.DraftPostsActivity;
 import com.example.roomie.ui.post.PostFlowActivity;
 import com.example.roomie.ui.room.ChiTietPhongActivity;
 
+import java.util.List;
+
 public class BaiDangCuaToiActivity extends AppCompatActivity {
+
+    private PostsApi postsApi;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -25,6 +34,7 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_bai_dang_cua_toi);
         BottomNavHelper.bind(this);
+        postsApi = ApiClient.create(this, PostsApi.class);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_root), (view, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -50,14 +60,40 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
         View p3 = findViewById(R.id.my_post3);
         if (p3 != null && p3.findViewById(R.id.btn_my_post_view) != null) p3.findViewById(R.id.btn_my_post_view).setOnClickListener(openRoom);
 
+        // TODO(bước 9): thay 3 thẻ gắn cứng ở trên bằng danh sách thật
+
+        // Tạo bài mới: không truyền postId, nháp được tạo khi bấm "Tiếp tục" ở bước 1
         View btnCreatePost = findViewById(R.id.btn_create_post);
         if (btnCreatePost != null) {
-            btnCreatePost.setOnClickListener(v -> {
-                Intent intent = new Intent(this, PostFlowActivity.class);
-                intent.putExtra(PostFlowActivity.EXTRA_STEP, 1);
-                startActivity(intent);
-            });
+            btnCreatePost.setOnClickListener(v -> startActivity(new Intent(this, PostFlowActivity.class)));
         }
+
+        View rowDrafts = findViewById(R.id.row_drafts);
+        if (rowDrafts != null) {
+            rowDrafts.setOnClickListener(v -> startActivity(new Intent(this, DraftPostsActivity.class)));
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadDraftCount(); // tab được mở lại bằng REORDER_TO_FRONT nên đếm lại mỗi lần quay về
+    }
+
+    private void loadDraftCount() {
+        postsApi.listMyPosts(PostsApi.STATUS_DRAFT, 1, 1).enqueue(new ApiCallback<List<PostModels.MyPostItem>>(this) {
+            @Override
+            public void onSuccess(List<PostModels.MyPostItem> data) {
+                TextView tvCount = findViewById(R.id.tv_drafts_count);
+                if (tvCount == null || getMeta() == null) return;
+                tvCount.setText(getString(R.string.my_posts_draft_count_format, getMeta().total));
+            }
+
+            @Override
+            public void onError(String message) {
+                // Giữ chữ "›" mặc định; bấm vào màn Bản nháp sẽ báo lỗi cụ thể
+            }
+        });
     }
 
     private void bindPost(int cardId, int imageRes, int statusRes, int titleRes, int priceRes,
