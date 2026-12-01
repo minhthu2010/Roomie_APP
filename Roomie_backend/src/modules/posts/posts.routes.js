@@ -4,6 +4,8 @@ const validate = require('../../common/validate');
 const { ok, getPaging, paged } = require('../../common/response');
 const { requireAuth } = require('../../middleware/auth');
 const posts = require('./posts.service');
+const images = require('./images.service');
+const { uploadImages } = require('../../common/upload');
 
 // Chữ: cắt khoảng trắng, chuỗi rỗng => null (app gửi "" để xóa nội dung ô)
 const text = (max, label) => z.string().trim()
@@ -93,6 +95,37 @@ router.patch('/me/room-posts/:postId', requireAuth,
   validate({ params: postIdParams, body: updatePostBody }),
   async (req, res) => {
     ok(res, await posts.updateMyPost(req.valid.params.postId, req.user.userId, req.valid.body));
+  });
+
+// ---------- Bước 5: ảnh ----------
+
+// Thêm ảnh (multipart, field "images", 1..10 ảnh; app gửi từng ảnh một). validate params trước multer:
+// params có sẵn, còn body multipart chỉ đọc sau multer.
+router.post('/me/room-posts/:postId/images', requireAuth, validate({ params: postIdParams }),
+  uploadImages({ field: 'images', maxFiles: images.MAX_IMAGES }),
+  async (req, res) => {
+    ok(res, await images.addImages(req.valid.params.postId, req.user.userId, req.files), 201);
+  });
+
+// Đổi thứ tự / ảnh bìa (khai báo trước route :imageId cho dễ đọc; khác method nên không đè nhau)
+router.put('/me/room-posts/:postId/images/order', requireAuth,
+  validate({
+    params: postIdParams,
+    body: z.object({
+      imageIds: z.array(z.guid('Mã ảnh không hợp lệ'), { error: 'imageIds phải là danh sách mã ảnh' })
+        .max(images.MAX_IMAGES, `Tối đa ${images.MAX_IMAGES} ảnh`),
+      coverImageId: z.guid('Mã ảnh bìa không hợp lệ').optional(),
+    }),
+  }),
+  async (req, res) => {
+    ok(res, await images.reorderImages(req.valid.params.postId, req.user.userId, req.valid.body));
+  });
+
+router.delete('/me/room-posts/:postId/images/:imageId', requireAuth,
+  validate({ params: postIdParams.extend({ imageId: z.guid('Mã ảnh không hợp lệ') }) }),
+  async (req, res) => {
+    const { postId, imageId } = req.valid.params;
+    ok(res, await images.deleteImage(postId, req.user.userId, imageId));
   });
 
 // "Bỏ bản nháp"

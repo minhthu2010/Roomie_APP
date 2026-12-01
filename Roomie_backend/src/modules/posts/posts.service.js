@@ -91,9 +91,7 @@ async function getMyPost(postId, userId, client = db) {
     `SELECT a.amenity_code FROM room_post_amenities rpa
        JOIN amenities a ON a.amenity_id = rpa.amenity_id
       WHERE rpa.post_id = $1 ORDER BY a.display_order, a.amenity_id`, [postId]);
-  const images = await client.query(
-    `SELECT image_id, image_url, display_order, is_cover, caption FROM post_images
-      WHERE post_id = $1 ORDER BY display_order`, [postId]);
+  const images = await listImages(postId, client);
 
   return {
     postId: r.post_id,
@@ -130,10 +128,7 @@ async function getMyPost(postId, userId, client = db) {
     longitude: r.longitude,
     landmarkId: r.landmark_id, // chỉ đọc, app không gửi
     // bước 5
-    images: images.rows.map((i) => ({
-      imageId: i.image_id, imageUrl: i.image_url, displayOrder: i.display_order,
-      isCover: i.is_cover, caption: i.caption,
-    })),
+    images,
     // trạng thái
     draftStep: r.draft_step,
     moderationStatus: r.moderation_status,
@@ -142,6 +137,17 @@ async function getMyPost(postId, userId, client = db) {
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
+}
+
+// Ảnh của bài theo thứ tự hiển thị (getMyPost và các API ảnh ở images.service.js dùng chung)
+async function listImages(postId, client = db) {
+  const { rows } = await client.query(
+    `SELECT image_id, image_url, display_order, is_cover, caption FROM post_images
+      WHERE post_id = $1 ORDER BY display_order`, [postId]);
+  return rows.map((i) => ({
+    imageId: i.image_id, imageUrl: i.image_url, displayOrder: i.display_order,
+    isCover: i.is_cover, caption: i.caption,
+  }));
 }
 
 // PATCH /me/room-posts/:postId: lưu các trường của một bước (chỉ trường nào gửi lên mới đổi)
@@ -316,4 +322,6 @@ async function discardDraft(postId, userId) {
   await removeUploadedFiles(imageUrls); // xóa file sau khi DB đã xóa xong
 }
 
-module.exports = { createDraft, getMyPost, updateMyPost, listMyPosts, discardDraft, getOwnPostRow };
+module.exports = {
+  createDraft, getMyPost, updateMyPost, listMyPosts, discardDraft, getOwnPostRow, listImages,
+};

@@ -963,4 +963,27 @@
     <string name="post_location_disabled">Định vị đang tắt. Hãy bật vị trí (GPS) rồi thử lại.</string>
     <string name="post_location_failed">Không lấy được vị trí</string>
     <string name="post_location_outside_vn">Vị trí ghim phải nằm trong lãnh thổ Việt Nam</string>
+    <!-- Bước 5: ảnh -->
+    <string name="post_photos_hint">Ảnh đầu tiên là ảnh bìa · Chạm để chọn · Giữ và kéo để đổi thứ tự</string>
+    <string name="post_photo_count">%1$d/%2$d ảnh</string>
+    <string name="post_photo_cover">Ảnh bìa</string>
+    <string name="post_photo_remove">Bỏ ảnh</string>
+    <string name="post_photo_retry">Lỗi · Thử lại</string>
+    <string name="post_photo_menu_cover">Đặt làm ảnh bìa</string>
+    <string name="post_photo_menu_delete">Xóa ảnh</string>
+    <string name="post_photo_delete_title">Xóa ảnh này?</string>
+    <string name="post_photo_delete_message">Ảnh sẽ bị xóa khỏi bài đăng.</string>
+    <string name="post_photo_delete_confirm">Xóa</string>
+    <string name="post_photo_failed_title">Ảnh chưa tải lên được</string>
+    <string name="post_photo_failed_retry">Thử lại</string>
+    <string name="post_photo_failed_discard">Bỏ ảnh này</string>
+    <string name="post_photo_unreadable">Không đọc được ảnh này</string>
+    <string name="post_photo_trimmed">Chỉ thêm được %1$d ảnh nữa, đã bỏ bớt ảnh đã chọn</string>
+    <string name="post_photo_full">Bài đã đủ %1$d ảnh</string>
+    <string name="post_photo_busy">Đang xử lý ảnh, vui lòng chờ</string>
+    <string name="post_photo_required">Cần ít nhất 1 ảnh</string>
+    <string name="post_photo_uploading">Ảnh đang tải lên, vui lòng chờ</string>
+    <string name="post_photo_failed_pending">Còn ảnh chưa tải lên được: bấm vào ảnh để thử lại hoặc bỏ ảnh</string>
+    <string name="post_photo_exit_title">Ảnh đang tải lên có thể chưa được lưu. Vẫn thoát?</string>
+    <string name="post_photo_exit_confirm">Vẫn thoát</string>
 </resources>
