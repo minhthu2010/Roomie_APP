@@ -58,4 +58,30 @@ public class PostFormatTest {
         assertEquals("28", PostFormat.formatArea(28.0));
         assertEquals("1000", PostFormat.formatArea(1000));
     }
+
+    @Test
+    public void coordinatesRoundToSixDigits() {
+        assertEquals(10.772123, PostFormat.roundCoordinate(10.7721234567), 0);
+        assertEquals(106.658, PostFormat.roundCoordinate(106.65800000001), 0);
+        // Hai tâm bản đồ lệch dưới 0,5 micro-độ cho cùng một giá trị: không tạo PATCH thừa
+        assertEquals(PostFormat.roundCoordinate(10.7720001), PostFormat.roundCoordinate(10.7719999), 0);
+    }
+
+    @Test
+    public void distanceBetweenCities() {
+        // TP.HCM (Bến Thành) - Hà Nội (Hoàn Kiếm): khoảng 1.140 km đường chim bay
+        double km = PostFormat.distanceKm(10.7725, 106.6980, 21.0285, 105.8542);
+        assertTrue("km = " + km, km > 1130 && km < 1150);
+        assertEquals(0, PostFormat.distanceKm(10.77, 106.69, 10.77, 106.69), 1e-9);
+        // 0,2 độ vĩ ≈ 22,2 km: vượt ngưỡng cảnh báo 20 km; 0,1 độ ≈ 11,1 km thì không
+        assertTrue(PostFormat.distanceKm(10.7, 106.7, 10.9, 106.7) > PostFormat.FAR_FROM_WARD_KM);
+        assertFalse(PostFormat.distanceKm(10.7, 106.7, 10.8, 106.7) > PostFormat.FAR_FROM_WARD_KM);
+    }
+
+    @Test
+    public void kmText() {
+        assertEquals("23", PostFormat.formatKm(23.46));
+        assertEquals("2,4", PostFormat.formatKm(2.35001));
+        assertEquals("1140", PostFormat.formatKm(1140.2));
+    }
 }

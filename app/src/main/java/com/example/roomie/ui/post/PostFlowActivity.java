@@ -26,6 +26,7 @@ import com.example.roomie.data.posts.PostModels;
 import com.example.roomie.data.posts.PostsApi;
 import com.example.roomie.data.remote.ApiCallback;
 import com.example.roomie.data.remote.ApiClient;
+import com.example.roomie.ui.map.MapSupport;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -54,12 +55,13 @@ public class PostFlowActivity extends AppCompatActivity {
 
     private PostsApi postsApi;
     private PostForm form;
+    private LocationStep locationStep;
     private String postId;
     private int savedDraftStep;     // draftStep đang lưu trên server (0 = chưa có nháp)
     private boolean saving;
     private boolean loading;        // đang tải bài lần đầu
 
-    /** JSON từng bước (1–3) ở lần lưu thành công gần nhất; chỉ PATCH khi form khác bản này. */
+    /** JSON từng bước (1–4) ở lần lưu thành công gần nhất; chỉ PATCH khi form khác bản này. */
     private final Map<Integer, JsonObject> savedState = new HashMap<>();
 
     private enum SaveStatus { NONE, SAVING, SAVED, FAILED }
@@ -127,6 +129,7 @@ public class PostFlowActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        MapSupport.init(this); // osmdroid: phải gọi trước setContentView (bản đồ bước 4)
         setContentView(R.layout.activity_post_flow);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
@@ -145,7 +148,8 @@ public class PostFlowActivity extends AppCompatActivity {
 
         postsApi = ApiClient.create(this, PostsApi.class);
         initViews();
-        form = new PostForm(this);
+        locationStep = new LocationStep(this);
+        form = new PostForm(this, locationStep);
         rememberSavedState(); // bài mới: form trống là mốc, chưa gõ gì thì không tạo nháp
         setupListeners();
         setupBottomNavListeners();
@@ -160,7 +164,25 @@ public class PostFlowActivity extends AppCompatActivity {
         if (postId != null) loadPost();
     }
 
-    // ---------- Nối API bước 1–3 ----------
+    @Override
+    protected void onResume() {
+        super.onResume();
+        locationStep.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        locationStep.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        locationStep.onDestroy();
+        super.onDestroy();
+    }
+
+    // ---------- Nối API bước 1–4 ----------
 
     private void loadAmenities() {
         postsApi.getAmenities().enqueue(new ApiCallback<List<PostModels.Amenity>>(this) {
@@ -385,6 +407,27 @@ public class PostFlowActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * "Tiếp tục" ở bước 4: bắt buộc đủ tỉnh, phường, số nhà và vị trí ghim. Ghim cách tâm phường hơn 20 km
+     * thì hỏi lại (server không có ranh giới phường nên chỉ kiểm tra ở app). Rồi lưu với draftStep = 5.
+     */
+    private void goToNextFromLocation() {
+        if (!locationStep.validateForNext()) return;
+        Double farKm = locationStep.farFromWardKm();
+        if (farKm == null) {
+            goToNextStep();
+            return;
+        }
+        String ward = locationStep.wardName();
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.post_location_far_title)
+                .setMessage(getString(R.string.post_location_far_message,
+                        ward != null ? ward : "", PostFormat.formatKm(farKm)))
+                .setNegativeButton(R.string.post_location_far_fix, null)
+                .setPositiveButton(R.string.post_location_far_keep, (d, w) -> goToNextStep())
+                .show();
+    }
+
     /** "Quay lại" (bước 2–5): lưu bước hiện tại, không đổi draftStep, rồi về bước trước. */
     private void goToPreviousStep() {
         final int step = currentStep;
@@ -598,10 +641,13 @@ public class PostFlowActivity extends AppCompatActivity {
 
     private void setupListeners() {
         btnNext.setOnClickListener(v -> {
+            if (saving) return;
             if (currentStep >= 1 && currentStep <= 3) {
                 goToNextStep();
+            } else if (currentStep == 4) {
+                goToNextFromLocation();
             } else if (currentStep < 8) {
-                // TODO(bước 4–7): nối API vị trí, ảnh, bài test, gửi duyệt
+                // TODO(bước 5–7): nối API ảnh, bài test, gửi duyệt
                 currentStep++;
                 updateStepUI();
             } else if (currentStep == 10) {
@@ -875,6 +921,13 @@ public class PostFlowActivity extends AppCompatActivity {
 
     // TODO(hỏi A): currentStep 13–22 là các màn hồ sơ/cài đặt thừa (đã có trong ProfileSubscreenActivity). Chưa xóa ở bước này.
     private void updateStepUI() {
+        showStepScreen();
+        // Bản đồ bước 4 chỉ đặt tâm được khi đang hiện (lúc ẩn trong ViewFlipper MapView có kích thước 0)
+        if (currentStep == 4) locationStep.onShown();
+        else locationStep.onHidden();
+    }
+
+    private void showStepScreen() {
         btnReadAll.setVisibility(View.GONE);
         // Bước 1–5: ✕ "Thoát" + dòng trạng thái lưu; các màn cũ giữ mũi tên quay lại
         boolean formFlow = isFormFlowStep();

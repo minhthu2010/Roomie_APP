@@ -29,7 +29,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Form bước 1–3 của PostFlowActivity: đổ dữ liệu từ GET /me/room-posts/:postId vào các ô,
+ * Form bước 1–4 của PostFlowActivity (bước 4 nằm ở {@link LocationStep}): đổ dữ liệu từ GET /me/room-posts/:postId vào các ô,
  * đọc lại thành body PATCH và kiểm tra nhẹ phía app. Server vẫn kiểm tra lại toàn bộ.
  */
 class PostForm {
@@ -38,7 +38,7 @@ class PostForm {
     private static final int MAX_TITLE = 80;
     /** Các bước có form (đọc/ghi qua PATCH) */
     static final int FIRST_FORM_STEP = 1;
-    static final int LAST_FORM_STEP = 3;
+    static final int LAST_FORM_STEP = 4;
 
     private static final String[] ROOM_TYPES =
             {"shared_room", "private_room", "apartment", "whole_house", "studio"};
@@ -75,8 +75,12 @@ class PostForm {
     private final MaterialSwitch switchZalo;
     private final MaterialSwitch switchCall;
 
-    PostForm(Activity activity) {
+    // bước 4
+    private final LocationStep location;
+
+    PostForm(Activity activity, LocationStep location) {
         this.activity = activity;
+        this.location = location;
         etTitle = activity.findViewById(R.id.et_post_title);
         etDescription = activity.findViewById(R.id.et_post_description);
         chipGroupRoomType = activity.findViewById(R.id.chip_group_room_type);
@@ -127,6 +131,7 @@ class PostForm {
         fillStep1(p);
         fillStep2(p);
         fillStep3(p);
+        location.fill(p);
     }
 
     void fillStep1(PostModels.MyPost p) {
@@ -212,6 +217,7 @@ class PostForm {
             case 1: return buildStep1();
             case 2: return buildStep2();
             case 3: return buildStep3();
+            case 4: return location.build(); // kiểm tra bắt buộc riêng ở LocationStep.validateForNext()
             default: return new PostModels.UpdatePostRequest();
         }
     }

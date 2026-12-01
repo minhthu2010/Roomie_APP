@@ -66,6 +66,7 @@ public final class PostModels {
         public String addressText;
         public Double latitude;
         public Double longitude;
+        public Integer landmarkId;          // chỉ đọc
         // bước 5
         public List<PostImage> images;
         // trạng thái
@@ -121,6 +122,12 @@ public final class PostModels {
         public String contactPhone;
         public Boolean allowZalo;
         public Boolean allowCall;
+        // bước 4 (backend tự ghép addressText)
+        public String provinceCode;
+        public String wardCode;
+        public String streetAddress;
+        public Double latitude;             // gửi cùng longitude
+        public Double longitude;
 
         public Integer draftStep;
 
