@@ -276,6 +276,11 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
+        <!-- Bước 6 (bài test của phòng): đặt cuối để không lệch số thứ tự các màn trên; hiện bằng indexOfChild -->
+        <include
+            android:id="@+id/layout_step_6"
+            layout="@layout/layout_step_room_test" />
+
     </ViewFlipper>
 
 </RelativeLayout>

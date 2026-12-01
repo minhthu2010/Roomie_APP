@@ -986,4 +986,43 @@
     <string name="post_photo_failed_pending">Còn ảnh chưa tải lên được: bấm vào ảnh để thử lại hoặc bỏ ảnh</string>
     <string name="post_photo_exit_title">Ảnh đang tải lên có thể chưa được lưu. Vẫn thoát?</string>
     <string name="post_photo_exit_confirm">Vẫn thoát</string>
+    <!-- Bước 6: bài test của phòng -->
+    <string name="post_room_test_heading">Nếp sinh hoạt của phòng</string>
+    <string name="post_room_test_intro">Trả lời vài câu hỏi về giờ giấc, sự yên tĩnh, dọn dẹp... của phòng. Roomie dùng câu trả lời này để tính mức độ phù hợp với người đang tìm phòng.</string>
+    <string name="post_room_test_card_title">Bài test của phòng</string>
+    <string name="post_room_test_note">Mỗi câu được lưu ngay khi trả lời, thoát giữa chừng vẫn làm tiếp được.</string>
+    <string name="post_room_test_loading">Đang kiểm tra bài test…</string>
+    <string name="post_room_test_not_started">Chưa làm</string>
+    <string name="post_room_test_progress">Đã trả lời %1$d/%2$d câu</string>
+    <string name="post_room_test_done">Đã hoàn thành · %1$d/%2$d câu</string>
+    <string name="post_room_test_check_failed">Chưa kiểm tra được bài test · Thử lại</string>
+    <string name="post_room_test_start">Bắt đầu</string>
+    <string name="post_room_test_continue">Làm tiếp</string>
+    <string name="post_room_test_redo">Làm lại</string>
+    <string name="post_room_test_open">Mở bài test</string>
+    <string name="post_room_test_required">Hãy làm xong bài test của phòng trước</string>
+    <string name="post_room_test_checking">Đang kiểm tra bài test, vui lòng chờ</string>
+    <!-- Bước 7: xem trước, gửi duyệt, đăng thành công -->
+    <string name="post_preview_loading">Đang tải…</string>
+    <string name="post_preview_load_failed">Chưa tải được bản xem trước · Chạm để thử lại</string>
+    <string name="post_preview_price">%1$s đ/tháng</string>
+    <string name="post_preview_no_price">Chưa có giá thuê</string>
+    <string name="post_preview_no_title">Bài đăng chưa đặt tiêu đề</string>
+    <string name="post_preview_no_address">Chưa có địa chỉ</string>
+    <string name="post_preview_no_description">Chưa có mô tả</string>
+    <string name="post_preview_no_amenities">Chưa chọn tiện ích</string>
+    <string name="post_preview_roommates">Tìm %1$d người</string>
+    <string name="post_preview_move_in">Vào ở từ %1$s</string>
+    <string name="post_preview_move_in_now">Vào ở ngay</string>
+    <string name="post_preview_req_gender">Giới tính: %1$s</string>
+    <string name="post_preview_req_occupation">Đối tượng: %1$s</string>
+    <string name="post_preview_req_none">Không có yêu cầu đặc biệt</string>
+    <string name="post_submit_save_failed">Chưa lưu được thay đổi, thử lại</string>
+    <string name="post_submit_incomplete_title">Bài đăng còn thiếu thông tin</string>
+    <string name="post_submit_issue">Bước %1$d · %2$s</string>
+    <string name="post_submit_close">Đóng</string>
+    <string name="post_submit_success">Đã gửi bài đăng, đang chờ duyệt</string>
+    <string name="post_status_pending">Đang chờ duyệt</string>
+    <string name="post_btn_view_post">Xem bài</string>
+    <string name="post_btn_back_to_my_posts">Về Bài của tôi</string>
 </resources>

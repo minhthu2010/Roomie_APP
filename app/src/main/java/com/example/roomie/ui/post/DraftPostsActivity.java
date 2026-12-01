@@ -44,7 +44,6 @@ import retrofit2.Response;
 public class DraftPostsActivity extends AppCompatActivity {
 
     private static final int TOTAL_STEPS = 6;
-    private static final int MAX_RESUME_STEP = 5; // giống PostFlowActivity, chờ bước 6–7
     private static final int PAGE_LIMIT = 50;     // server giới hạn 10 nháp/người nên một trang là đủ
     private static final int[] STEP_NAMES = {R.string.post_step1_name, R.string.post_step2_name,
             R.string.post_step3_name, R.string.post_step4_name, R.string.post_step5_name, R.string.post_step6_name};
@@ -162,9 +161,10 @@ public class DraftPostsActivity extends AppCompatActivity {
         return "Có lỗi xảy ra (mã " + response.code() + ")";
     }
 
+    /** "Tiếp tục chỉnh sửa" mở đúng bước đang soạn, kể cả bước 6 (bài test). */
     private static int resumeStep(PostModels.MyPostItem item) {
         int step = item.draftStep == null ? 1 : item.draftStep;
-        return Math.max(1, Math.min(step, MAX_RESUME_STEP));
+        return Math.max(1, Math.min(step, TOTAL_STEPS));
     }
 
     /** "Vừa lưu" / "Hôm nay 14:05" / "Hôm qua" / "dd/MM" */

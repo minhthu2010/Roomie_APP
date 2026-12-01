@@ -70,6 +70,13 @@ final class PostFormat {
         return String.format(Locale.US, "%.1f", rounded).replace('.', ',');
     }
 
+    // ---------- Tiền ----------
+
+    /** 3800000 => "3.800.000" (dấu chấm ngăn cách hàng nghìn kiểu Việt Nam). */
+    static String groupThousands(long value) {
+        return String.format(Locale.US, "%,d", value).replace(',', '.');
+    }
+
     // ---------- Vị trí ----------
 
     /** Ghim cách tâm phường xa hơn mức này thì hỏi lại người dùng (server không có ranh giới phường). */

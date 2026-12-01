@@ -21,9 +21,9 @@
                 android:id="@+id/iv_preview_hero"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="@string/post_title_sample"
-                android:scaleType="centerCrop"
-                android:src="@drawable/bg_sample_room" />
+                android:background="@color/color_secondary"
+                android:contentDescription="@string/section_room_photos"
+                android:scaleType="centerCrop" />
 
             <!-- "BẢN XEM TRƯỚC" Pill Badge -->
             <TextView
@@ -55,20 +55,21 @@
 
             <!-- Post Title -->
             <TextView
+                android:id="@+id/tv_preview_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="2dp"
-                android:text="@string/post_title_sample"
+                android:text="@string/post_preview_loading"
                 android:textColor="@color/roomie_text_primary"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
             <!-- Price -->
             <TextView
+                android:id="@+id/tv_preview_price"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="@string/post_price_sample"
                 android:textColor="@color/maroon_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -92,55 +93,73 @@
                     app:tint="@color/roomie_text_secondary" />
 
                 <TextView
+                    android:id="@+id/tv_preview_address"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerVertical="true"
                     android:layout_toEndOf="@id/iv_preview_loc_icon"
-                    android:text="@string/post_address_sample"
                     android:textColor="@color/roomie_text_secondary"
                     android:textSize="13sp" />
             </RelativeLayout>
 
-            <!-- Key Details Chips Row using LinearLayout -->
-            <LinearLayout
+            <!-- Nhãn: số người cần tìm, ngày chuyển vào, loại phòng (ChipGroup để tự xuống dòng) -->
+            <com.google.android.material.chip.ChipGroup
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="20dp"
-                android:orientation="horizontal">
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="8dp">
 
                 <TextView
+                    android:id="@+id/tv_preview_badge_roommates"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
                     android:background="@drawable/bg_chip_highlight"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="8dp"
-                    android:text="@string/badge_need_roommate"
                     android:textColor="@color/maroon_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tv_preview_badge_move_in"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
                     android:background="@drawable/bg_chip_outline"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="8dp"
-                    android:text="@string/badge_move_in_date"
                     android:textColor="@color/roomie_text_primary"
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/tv_preview_badge_room_type"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_chip_outline"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="8dp"
-                    android:text="@string/badge_amenities"
                     android:textColor="@color/roomie_text_primary"
                     android:textSize="13sp" />
-            </LinearLayout>
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- Tiện ích -->
+            <TextView
+                android:id="@+id/tv_preview_amenities_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/post_label_amenities"
+                android:textColor="@color/roomie_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_preview_amenities"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="8dp" />
 
             <!-- Section 1: Mô tả phòng using RelativeLayout -->
             <RelativeLayout
@@ -161,11 +180,11 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tv_preview_description"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_below="@id/tv_desc_title"
                     android:lineSpacingExtra="3dp"
-                    android:text="@string/desc_room_sample"
                     android:textColor="@color/roomie_text_secondary"
                     android:textSize="14sp" />
             </RelativeLayout>
@@ -189,11 +208,11 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tv_preview_requirements"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_below="@id/tv_req_title"
                     android:lineSpacingExtra="3dp"
-                    android:text="@string/req_roommate_sample"
                     android:textColor="@color/roomie_text_secondary"
                     android:textSize="14sp" />
             </RelativeLayout>

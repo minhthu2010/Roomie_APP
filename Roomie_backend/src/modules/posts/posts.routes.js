@@ -97,6 +97,11 @@ router.patch('/me/room-posts/:postId', requireAuth,
     ok(res, await posts.updateMyPost(req.valid.params.postId, req.user.userId, req.valid.body));
   });
 
+// Bước 7: gửi duyệt ("Đăng phòng"). Thiếu thông tin thì 422 POST_INCOMPLETE kèm danh sách { field, message, step }.
+router.post('/me/room-posts/:postId/submit', requireAuth, validate({ params: postIdParams }), async (req, res) => {
+  ok(res, await posts.submitPost(req.valid.params.postId, req.user.userId));
+});
+
 // ---------- Bước 5: ảnh ----------
 
 // Thêm ảnh (multipart, field "images", 1..10 ảnh; app gửi từng ảnh một). validate params trước multer:

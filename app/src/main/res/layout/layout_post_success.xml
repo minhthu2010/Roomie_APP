@@ -82,9 +82,9 @@
                     android:layout_height="80dp"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
-                    android:contentDescription="@string/card_post_title_sample"
+                    android:background="@color/color_secondary"
+                    android:contentDescription="@string/section_room_photos"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/bg_sample_room"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium" />
 
                 <!-- Post Details Column using LinearLayout -->
@@ -98,33 +98,36 @@
 
                     <!-- Status Pill Badge -->
                     <TextView
+                        android:id="@+id/tv_success_status"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="6dp"
                         android:background="@drawable/bg_status_pill"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="4dp"
-                        android:text="@string/status_searching"
+                        android:text="@string/post_status_pending"
                         android:textColor="@color/text_button_secondary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <!-- Post Title -->
                     <TextView
+                        android:id="@+id/tv_success_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="4dp"
-                        android:text="@string/card_post_title_sample"
+                        android:ellipsize="end"
+                        android:maxLines="2"
                         android:textColor="@color/roomie_text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <!-- Price -->
                     <TextView
+                        android:id="@+id/tv_success_price"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="4dp"
-                        android:text="@string/post_price_sample"
                         android:textColor="@color/maroon_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -146,11 +149,13 @@
                             app:tint="@color/roomie_text_secondary" />
 
                         <TextView
+                            android:id="@+id/tv_success_address"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_centerVertical="true"
                             android:layout_toEndOf="@id/iv_success_loc_icon"
-                            android:text="@string/card_location_sample"
+                            android:ellipsize="end"
+                            android:maxLines="2"
                             android:textColor="@color/roomie_text_secondary"
                             android:textSize="12sp" />
                     </RelativeLayout>

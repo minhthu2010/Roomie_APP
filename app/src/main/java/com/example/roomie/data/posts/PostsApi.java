@@ -50,6 +50,13 @@ public interface PostsApi {
     @DELETE("me/room-posts/{postId}")
     Call<Void> deletePost(@Path("postId") String postId);
 
+    /**
+     * Gửi duyệt. Thiếu thông tin thì 422 POST_INCOMPLETE với error.details = [{ field, message, step }]:
+     * ApiCallback chỉ đọc mục đầu nên phía app dùng SubmitCallback để đọc đủ danh sách.
+     */
+    @POST("me/room-posts/{postId}/submit")
+    Call<ApiResponse<PostModels.MyPost>> submitPost(@Path("postId") String postId);
+
     // ---------- Bước 5: ảnh ----------
 
     /** Thêm ảnh (field "images"). App gửi từng ảnh một để một ảnh lỗi không làm mất ảnh khác. */
