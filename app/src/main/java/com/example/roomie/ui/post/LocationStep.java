@@ -619,13 +619,42 @@ class LocationStep {
         suggestPopup.dismiss();
         handler.removeCallbacks(suggestRunnable);
         cancelSuggest();
-        // Gợi ý dạng "268 Lý Thường Kiệt" thì điền vào ô; tên địa danh (trường, chợ...) thì giữ chữ đang gõ
-        if (a.title != null && !a.title.isEmpty() && Character.isDigit(a.title.charAt(0))) {
-            setStreetText(a.title);
+        String street = streetTextFor(a);
+        if (street != null) {
+            setStreetText(street);
             etStreet.setSelection(etStreet.length());
+            updateAddressCard(); // setStreetText không kích hoạt TextWatcher
         }
         etStreet.setError(null);
         choosePin(a.latitude, a.longitude, zoomFor(a.kind));
+    }
+
+    /**
+     * Chữ điền vào ô số nhà + tên đường khi chọn gợi ý; null = giữ chữ đang gõ.
+     * Gợi ý là cả phường/quận/tỉnh thì không điền: addressText đã có phường và tỉnh, điền vào sẽ bị lặp.
+     */
+    @Nullable
+    private String streetTextFor(PlaceModels.Address a) {
+        String title = a.title == null ? "" : a.title.trim();
+        if (title.isEmpty()) return null;
+        String kind = a.kind == null ? "" : a.kind;
+        switch (kind) {
+            case "district":
+            case "city":
+            case "county":
+            case "state":
+            case "country":
+                return null;
+            case "street":
+                // Gõ "14 Hai", chọn "Hai Bà Trưng" -> "14 Hai Bà Trưng" (không làm mất số nhà đã gõ)
+                String first = etStreet.getText().toString().trim().split("\\s+")[0].replaceAll(",$", "");
+                if (first.matches("\\d+\\p{L}?(/\\d+\\p{L}?)*") && !title.matches(".*\\d.*")) {
+                    return first + " " + title;
+                }
+                return title;
+            default:
+                return title;
+        }
     }
 
     private static double zoomFor(@Nullable String kind) {
