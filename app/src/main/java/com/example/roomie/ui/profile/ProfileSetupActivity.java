@@ -260,7 +260,8 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 } else if (isFindRoomSelected) {
                     // Tìm phòng: làm bài test thói quen để app tính độ hợp với từng phòng.
                     // Giữ màn này dưới bài test để nút quay lại ở bước 3 trở về đây
-                    startActivity(new Intent(ProfileSetupActivity.this, QuizIntroActivity.class));
+                    startActivity(new Intent(ProfileSetupActivity.this, QuizIntroActivity.class)
+                            .putExtra(QuizIntroActivity.EXTRA_ONBOARDING, true));
                 } else {
                     // Tìm bạn cùng phòng (đã có phòng): đăng phòng để người tìm phòng phù hợp thấy bạn.
                     // Home nằm dưới màn đăng bài nên đăng xong / quay lại đều về Home.

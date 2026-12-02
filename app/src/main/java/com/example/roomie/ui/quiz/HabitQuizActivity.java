@@ -96,6 +96,17 @@ public class HabitQuizActivity extends AppCompatActivity {
         ImageButton btnBack = findViewById(R.id.btn_back);
         ImageButton btnClose = findViewById(R.id.btn_close);
 
+        // Tiêu đề theo ngữ cảnh: bài test của phòng (bước 6 đăng bài), thiết lập lần đầu, hay làm lại từ Hồ sơ
+        boolean onboarding = getIntent().getBooleanExtra(QuizIntroActivity.EXTRA_ONBOARDING, false);
+        TextView tvHeaderSubtitle = findViewById(R.id.tv_header_subtitle);
+        TextView tvHeaderTitle = findViewById(R.id.tv_header_title);
+        if (DiscoveryApi.MODE_ROOM.equals(mode)) {
+            tvHeaderSubtitle.setText(R.string.quiz_room_subtitle);
+            tvHeaderTitle.setText(R.string.quiz_room_title);
+        } else if (!onboarding) {
+            tvHeaderSubtitle.setText(R.string.quiz_retake_subtitle);
+        }
+
         tvQuestionNumber = findViewById(R.id.tv_question_number);
         tvTimeLeft = findViewById(R.id.tv_time_left);
         pbQuizProgress = findViewById(R.id.pb_quiz_progress);
@@ -369,6 +380,8 @@ public class HabitQuizActivity extends AppCompatActivity {
         Intent intent = new Intent(HabitQuizActivity.this, QuizSuccessActivity.class);
         intent.putExtra(QuizSuccessActivity.EXTRA_ANSWERED, data != null ? data.answeredCount : questions.size());
         intent.putExtra(QuizSuccessActivity.EXTRA_TOTAL, questions.size());
+        intent.putExtra(QuizIntroActivity.EXTRA_ONBOARDING,
+                getIntent().getBooleanExtra(QuizIntroActivity.EXTRA_ONBOARDING, false));
         intent.putExtra(QuizSuccessActivity.EXTRA_DURATION_SEC,
                 (SystemClock.elapsedRealtime() - startedAtMs) / 1000);
         startActivity(intent);
