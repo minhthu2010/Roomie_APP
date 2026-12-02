@@ -2,12 +2,16 @@ package com.example.roomie.ui.post;
 
 import androidx.annotation.Nullable;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Đổi định dạng ngày và diện tích giữa form và API. Thuần Java để unit test. */
-final class PostFormat {
+public final class PostFormat {
 
     static final double MAX_AREA = 1000;
 
@@ -41,21 +45,43 @@ final class PostFormat {
         return m.matches() ? m.group(3) + "/" + m.group(2) + "/" + m.group(1) : iso;
     }
 
+    /** Thời gian API trả về (ISO 8601 UTC) => Date; sai dạng => null. */
+    @Nullable
+    public static Date parseIso(@Nullable String value) {
+        if (value == null) return null;
+        for (String pattern : new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'"}) {
+            SimpleDateFormat f = new SimpleDateFormat(pattern, Locale.US);
+            f.setTimeZone(TimeZone.getTimeZone("UTC"));
+            try {
+                return f.parse(value);
+            } catch (ParseException ignored) {
+                // thử mẫu tiếp theo
+            }
+        }
+        return null;
+    }
+
+    /** Thời gian API trả về => "dd/MM/yyyy" theo giờ của máy; trống nếu không đọc được. */
+    public static String dayOf(@Nullable String iso) {
+        Date date = parseIso(iso);
+        return date == null ? "" : new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(date);
+    }
+
     // ---------- Diện tích ----------
 
     /** Bộ lọc khi gõ. Chuỗi hiển thị có đuôi " m²" (đặt bằng code) luôn cho qua. */
-    static boolean isAreaTyping(String text) {
+    public static boolean isAreaTyping(String text) {
         return text.endsWith(" m²") || AREA_TYPING.matcher(text).matches();
     }
 
     /** Bỏ đuôi " m²" và khoảng trắng: "28,5 m²" => "28,5". */
-    static String stripArea(String text) {
+    public static String stripArea(String text) {
         return text.replace("m²", "").replace(" ", "").trim();
     }
 
     /** "28,5" / "28.5" / "28,5 m²" => 28.5; trống => null; sai dạng hoặc ngoài (0, 1000] => NaN. */
     @Nullable
-    static Double parseArea(String text) {
+    public static Double parseArea(String text) {
         String s = stripArea(text);
         if (s.isEmpty()) return null;
         if (!AREA_VALUE.matcher(s).matches()) return Double.NaN;
@@ -64,7 +90,7 @@ final class PostFormat {
     }
 
     /** 28.5 => "28,5"; 28.0 => "28". */
-    static String formatArea(double value) {
+    public static String formatArea(double value) {
         double rounded = Math.round(value * 10) / 10.0;
         if (rounded == Math.rint(rounded)) return String.valueOf((long) rounded);
         return String.format(Locale.US, "%.1f", rounded).replace('.', ',');
@@ -73,7 +99,7 @@ final class PostFormat {
     // ---------- Tiền ----------
 
     /** 3800000 => "3.800.000" (dấu chấm ngăn cách hàng nghìn kiểu Việt Nam). */
-    static String groupThousands(long value) {
+    public static String groupThousands(long value) {
         return String.format(Locale.US, "%,d", value).replace(',', '.');
     }
 

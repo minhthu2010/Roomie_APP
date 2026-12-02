@@ -92,4 +92,13 @@ public class PostFormatTest {
         assertEquals("2,4", PostFormat.formatKm(2.35001));
         assertEquals("1140", PostFormat.formatKm(1140.2));
     }
+
+    @Test
+    public void parseIso_readsApiTimesAsUtc() {
+        assertEquals(1000L, PostFormat.parseIso("1970-01-01T00:00:01.000Z").getTime());
+        assertEquals(1000L, PostFormat.parseIso("1970-01-01T00:00:01Z").getTime());
+        assertNull(PostFormat.parseIso(null));
+        assertNull(PostFormat.parseIso("hom qua"));
+        assertEquals("", PostFormat.dayOf(null));
+    }
 }

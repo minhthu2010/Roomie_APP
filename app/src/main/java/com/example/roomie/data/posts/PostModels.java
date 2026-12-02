@@ -76,12 +76,37 @@ public final class PostModels {
         public String rejectionReason;
         public String createdAt;
         public String updatedAt;
+        public String firstPublishedAt;
+        public String expiresAt;
+        public boolean isExpired;           // tính theo expiresAt, không chờ listingStatus đổi sang expired
+        public boolean canRenew;
+        public int interestedCount;
+        public int savedCount;
+        /** Chỉ có ở kết quả PATCH: lần sửa này làm bài đã duyệt phải duyệt lại. */
+        public Boolean requiresReapproval;
     }
 
     /** Kết quả các API ảnh: danh sách ảnh mới nhất + trạng thái duyệt (thêm/xóa ảnh bài đã duyệt => pending) */
     public static class ImagesResult {
         public List<PostImage> images;
         public String moderationStatus;
+        public Boolean requiresReapproval;
+    }
+
+    /** GET /me/room-posts/stats (không tính bản nháp) */
+    public static class MyStats {
+        public int totalPosts;
+        public int interestedTotal;
+        public int activeCount;             // đã duyệt, đang tìm, chưa hết hạn
+    }
+
+    /** PATCH /me/room-posts/:postId/listing-status */
+    public static class ListingStatusRequest {
+        public String listingStatus;        // searching | filled | hidden
+
+        public ListingStatusRequest(String listingStatus) {
+            this.listingStatus = listingStatus;
+        }
     }
 
     /** PUT /me/room-posts/:postId/images/order */
@@ -106,6 +131,13 @@ public final class PostModels {
         public String moderationStatus;
         public String listingStatus;
         public String updatedAt;           // ISO 8601 UTC
+        public String firstPublishedAt;
+        public String expiresAt;
+        public boolean isExpired;
+        public boolean canRenew;
+        public String rejectionReason;
+        public int interestedCount;
+        public int savedCount;
     }
 
     /**

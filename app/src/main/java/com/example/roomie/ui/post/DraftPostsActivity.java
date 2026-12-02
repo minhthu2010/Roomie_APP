@@ -28,13 +28,11 @@ import com.example.roomie.data.remote.ApiClient;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.TimeZone;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -169,7 +167,7 @@ public class DraftPostsActivity extends AppCompatActivity {
 
     /** "Vừa lưu" / "Hôm nay 14:05" / "Hôm qua" / "dd/MM" */
     private String savedLabel(String updatedAt) {
-        Date date = parseIso(updatedAt);
+        Date date = PostFormat.parseIso(updatedAt);
         if (date == null) return "";
         long diff = System.currentTimeMillis() - date.getTime();
         if (diff < DateUtils.HOUR_IN_MILLIS) return getString(R.string.draft_saved_just_now);
@@ -181,20 +179,6 @@ public class DraftPostsActivity extends AppCompatActivity {
             return getString(R.string.draft_saved_yesterday);
         }
         return new SimpleDateFormat("dd/MM", Locale.getDefault()).format(date);
-    }
-
-    private static Date parseIso(String value) {
-        if (value == null) return null;
-        for (String pattern : new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'"}) {
-            SimpleDateFormat f = new SimpleDateFormat(pattern, Locale.US);
-            f.setTimeZone(TimeZone.getTimeZone("UTC"));
-            try {
-                return f.parse(value);
-            } catch (ParseException ignored) {
-                // thử mẫu tiếp theo
-            }
-        }
-        return null;
     }
 
     private class DraftAdapter extends RecyclerView.Adapter<DraftAdapter.Holder> {

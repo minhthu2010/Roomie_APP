@@ -182,6 +182,13 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Quản lý một bài đăng: chi tiết, sửa nhanh, trạng thái, xóa -->
+        <activity
+            android:name=".ui.myposts.MyPostDetailActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Create Post Flow Activity -->
         <activity
             android:name=".ui.post.PostFlowActivity"
