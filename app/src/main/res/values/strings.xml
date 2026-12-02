@@ -131,7 +131,6 @@
     <string name="quiz_intro_title">Hiểu nhau trước khi ở chung</string>
     <string name="quiz_intro_banner_text">8 câu hỏi · khoảng 3 phút</string>
     <string name="quiz_intro_banner_format">%1$d câu hỏi · khoảng %2$d phút</string>
-    <string name="quiz_intro_banner_sub">Không có đáp án đúng hay sai — chỉ cần chọn điều giống bạn nhất.</string>
     <string name="quiz_intro_heading">Tìm người có nhịp sống hợp với bạn</string>
     <string name="quiz_intro_desc">Câu trả lời giúp Roomie tính mức phù hợp về giờ giấc, việc nhà, hút thuốc &amp; thú cưng, chi tiêu chung và giao tiếp.</string>
     <string name="quiz_retest_title">Có thể làm lại bất cứ lúc nào</string>
