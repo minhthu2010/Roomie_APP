@@ -313,3 +313,16 @@ textarea { resize: vertical; }
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: linear-gradient(160deg, var(--primary-soft), var(--bg) 60%); }
 .login-card { width: min(400px, 100%); background: var(--surface); border-radius: 18px; padding: 32px; box-shadow: 0 10px 40px rgba(80, 21, 43, 0.12); display: grid; gap: 14px; }
 .login-card p { margin: -8px 0 4px; }
+
+/* ---------- Duyệt bài đăng (B) ---------- */
+.post-cell { display: flex; gap: 12px; align-items: center; min-width: 260px; }
+.post-thumb { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; background: var(--primary-soft); flex-shrink: 0; }
+.post-section { margin-bottom: 24px; }
+.post-section h2 { margin-bottom: 10px; }
+.post-info td:first-child { width: 24%; }
+.post-text { white-space: pre-line; overflow-wrap: anywhere; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.photo-grid button { padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: zoom-in; background: var(--surface); }
+.photo-grid button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.photo-grid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.photo-large { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; }

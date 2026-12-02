@@ -7,6 +7,8 @@ import QuestionnaireList from './pages/QuestionnaireList';
 import QuestionnaireDetail from './pages/QuestionnaireDetail';
 import Amenities from './pages/Amenities';
 import Users from './pages/Users';
+import Posts from './pages/Posts';
+import PostDetail from './pages/PostDetail';
 import ComingSoon from './pages/ComingSoon';
 
 export default function App() {
@@ -22,7 +24,8 @@ export default function App() {
         <Route path="questionnaire/:versionId" element={<QuestionnaireDetail />} />
         <Route path="amenities" element={<Amenities />} />
         <Route path="users" element={<Users />} />
-        <Route path="posts" element={<ComingSoon title="Duyệt bài đăng" />} />
+        <Route path="posts" element={<Posts />} />
+        <Route path="posts/:postId" element={<PostDetail />} />
         <Route path="reports" element={<ComingSoon title="Báo cáo vi phạm" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
