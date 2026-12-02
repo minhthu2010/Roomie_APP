@@ -65,7 +65,6 @@ public class HabitQuizActivity extends AppCompatActivity {
     private TextView tvQuestionNumber;
     private TextView tvTimeLeft;
     private ProgressBar pbQuizProgress;
-    private ImageView imgCategoryIcon;
     private TextView tvQuestionTitle;
 
     private RelativeLayout[] optionCards;
@@ -100,7 +99,6 @@ public class HabitQuizActivity extends AppCompatActivity {
         tvQuestionNumber = findViewById(R.id.tv_question_number);
         tvTimeLeft = findViewById(R.id.tv_time_left);
         pbQuizProgress = findViewById(R.id.pb_quiz_progress);
-        imgCategoryIcon = findViewById(R.id.img_category_icon);
         tvQuestionTitle = findViewById(R.id.tv_question_title);
 
         optionCards = new RelativeLayout[]{
@@ -246,7 +244,6 @@ public class HabitQuizActivity extends AppCompatActivity {
             tvTimeLeft.setText(getString(R.string.quiz_time_left_format, minutesLeft));
         }
         if (pbQuizProgress != null) pbQuizProgress.setProgress(currentQuestion + 1);
-        if (imgCategoryIcon != null) imgCategoryIcon.setImageResource(QuizUi.iconFor(q.questionKey));
         if (tvQuestionTitle != null) {
             tvQuestionTitle.setText(q.text);
             tvQuestionTitle.setOnClickListener(null);

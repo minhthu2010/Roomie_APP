@@ -161,7 +161,6 @@
     <string name="stat_saved_label">vào hồ sơ</string>
     <string name="quiz_next_steps_title">Roomie sẽ làm gì tiếp theo?</string>
     <string name="quiz_next_steps_desc">Kết quả này được dùng để xếp hạng phòng và tính điểm tương thích. Bạn có thể làm lại trong Hồ sơ bất cứ lúc nào.</string>
-    <string name="matching_rooms_count">24 phòng tại TP.HCM đang hợp với bạn từ 80%.</string>
     <string name="btn_start_explore_rooms">Bắt đầu khám phá phòng</string>
 
     <!-- Member 2 Reference Strings -->
