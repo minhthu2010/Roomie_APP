@@ -3,6 +3,8 @@ const AppError = require('../../common/AppError');
 const { removeUploadedFiles } = require('../../common/upload');
 
 const MAX_DRAFTS = 10;
+// Thời hạn hiển thị của bài khi duyệt / gia hạn (bước 8, 9, 13 dùng chung)
+const POST_LIFETIME_DAYS = 30;
 
 // Tên trường JSON (camelCase) -> cột room_posts (snake_case). Các trường bước 1-4.
 // provinceCode/wardCode/addressText do resolveLocation xử lý riêng (phải kiểm tra cùng nhau).
@@ -72,19 +74,27 @@ async function createDraft(userId) {
   });
 }
 
+// Bài đầy đủ, dùng chung cho chủ bài và admin (admin.service.js); nơi gọi tự thêm WHERE
+const POST_DETAIL_SELECT = `
+  SELECT rp.*, p.province_name, w.ward_name,
+         -- DATE đổi thành chuỗi ngay trong SQL; để pg tự đổi sang Date của JS sẽ lệch múi giờ
+         to_char(rp.available_from, 'YYYY-MM-DD') AS available_from_text
+    FROM room_posts rp
+    LEFT JOIN provinces p ON p.province_code = rp.province_code
+    LEFT JOIN wards w ON w.ward_code = rp.ward_code`;
+
 // GET /me/room-posts/:postId: đủ dữ liệu để mở lại form, màn xem trước, màn sửa bài
 async function getMyPost(postId, userId, client = db) {
   const { rows } = await client.query(
-    `SELECT rp.*, p.province_name, w.ward_name,
-            -- DATE đổi thành chuỗi ngay trong SQL; để pg tự đổi sang Date của JS sẽ lệch múi giờ
-            to_char(rp.available_from, 'YYYY-MM-DD') AS available_from_text
-       FROM room_posts rp
-       LEFT JOIN provinces p ON p.province_code = rp.province_code
-       LEFT JOIN wards w ON w.ward_code = rp.ward_code
+    `${POST_DETAIL_SELECT}
       WHERE rp.post_id = $1 AND rp.owner_id = $2 AND rp.deleted_at IS NULL`, [postId, userId]);
-  const r = rows[0];
-  if (!r) throw AppError.notFound('Không tìm thấy bài đăng');
+  if (!rows[0]) throw AppError.notFound('Không tìm thấy bài đăng');
+  return buildPostDetail(rows[0], client);
+}
 
+// Dòng của POST_DETAIL_SELECT -> object JSON, kèm tiện ích và ảnh
+async function buildPostDetail(r, client = db) {
+  const postId = r.post_id;
   // Chạy lần lượt, không dùng Promise.all: client có thể là client của transaction,
   // và pg không cho chạy song song nhiều câu trên cùng một client.
   const amenities = await client.query(
@@ -384,4 +394,5 @@ async function discardDraft(postId, userId) {
 
 module.exports = {
   createDraft, getMyPost, updateMyPost, listMyPosts, discardDraft, getOwnPostRow, listImages, submitPost,
+  POST_DETAIL_SELECT, buildPostDetail, POST_LIFETIME_DAYS,
 };

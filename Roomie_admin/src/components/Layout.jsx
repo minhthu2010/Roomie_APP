@@ -13,7 +13,7 @@ const MENU = [
     { to: '/amenities', label: 'Tiện ích phòng' },
   ] },
   { group: 'Kiểm duyệt', items: [
-    { to: '/posts', label: 'Duyệt bài đăng', soon: true },
+    { to: '/posts', label: 'Duyệt bài đăng' },
     { to: '/reports', label: 'Báo cáo vi phạm', soon: true },
     { to: '/users', label: 'Người dùng' },
   ] },
