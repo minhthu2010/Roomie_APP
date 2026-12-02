@@ -11,7 +11,7 @@ const POLICY_VERSION = '2026-11';
 async function getUserSummary(userId, client = db) {
   const { rows } = await client.query(
     `SELECT u.user_id, u.email, u.phone_number, u.full_name, u.display_name, u.avatar_url,
-            u.email_verified_at, u.created_at, up.profile_completed_at
+            u.email_verified_at, u.created_at, up.profile_completed_at, up.onboarding_goal
        FROM users u LEFT JOIN user_profiles up ON up.user_id = u.user_id
       WHERE u.user_id = $1`, [userId]);
   const u = rows[0];
@@ -24,6 +24,8 @@ async function getUserSummary(userId, client = db) {
     avatarUrl: u.avatar_url,
     emailVerified: u.email_verified_at !== null,
     profileCompleted: u.profile_completed_at !== null,
+    // 'find_room' | 'find_roommate' | 'both' | null: app dùng để gợi ý đăng phòng
+    onboardingGoal: u.onboarding_goal,
     createdAt: u.created_at,
   };
 }

@@ -13,6 +13,7 @@ public class SessionManager {
     private static final String KEY_ACCESS_TOKEN = "access_token";
     private static final String KEY_REFRESH_TOKEN = "refresh_token";
     private static final String KEY_DISPLAY_NAME = "display_name";
+    private static final String KEY_ONBOARDING_GOAL = "onboarding_goal";
 
     private final SharedPreferences prefs;
 
@@ -55,6 +56,17 @@ public class SessionManager {
         if (name == null) return null;
         String[] parts = name.split("\\s+");
         return parts[parts.length - 1];
+    }
+
+    /** Mục đích chọn lúc thiết lập hồ sơ: find_room | find_roommate | both. */
+    public void saveOnboardingGoal(String goal) {
+        prefs.edit().putString(KEY_ONBOARDING_GOAL, goal).apply();
+    }
+
+    /** Người đang tìm bạn cùng phòng (đã có phòng): Home gợi ý đăng phòng. */
+    public boolean isLookingForRoommate() {
+        String goal = prefs.getString(KEY_ONBOARDING_GOAL, null);
+        return "find_roommate".equals(goal) || "both".equals(goal);
     }
 
     public void clear() {

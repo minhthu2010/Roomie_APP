@@ -122,6 +122,8 @@
     <string name="opt_find_roommate">Tìm bạn cùng phòng</string>
     <string name="next_quiz_intro">Tiếp theo: Bài kiểm tra thói quen sống</string>
     <string name="quiz_subtext">Vài câu hỏi ngắn giúp gợi ý người có nhịp sống hợp với bạn.</string>
+    <string name="next_post_room">Tiếp theo: Đăng phòng của bạn</string>
+    <string name="next_post_room_sub">Người tìm phòng sẽ thấy bài kèm mức độ hợp thói quen với bạn.</string>
     <string name="btn_save_and_explore">Lưu &amp; tiếp tục</string>
 
     <!-- Quiz Intro Strings -->
@@ -875,6 +877,11 @@
     <string name="policy_privacy_body">Chính sách này cho biết Roomie thu thập và sử dụng dữ liệu của bạn như thế nào.\n\n1. Dữ liệu được thu thập\n- Tài khoản: họ tên, email, mật khẩu (chỉ lưu dạng đã mã hóa). Nếu đăng nhập bằng Google: tên, email và ảnh đại diện từ tài khoản Google.\n- Hồ sơ: tên hiển thị, ảnh đại diện, giới tính, năm sinh, nghề nghiệp, trường hoặc nơi làm, giới thiệu, khu vực muốn tìm phòng, ngân sách, ngày chuyển vào.\n- Bài kiểm tra thói quen: các câu trả lời của bạn.\n- Sử dụng ứng dụng: phòng đã lưu, thông báo và thông tin phiên đăng nhập trên thiết bị.\n- Vị trí: chỉ dùng khi bạn cho phép và chọn tìm phòng gần vị trí của mình.\n\n2. Mục đích sử dụng\nDữ liệu được dùng để đăng nhập, gửi mã xác thực qua email, hiển thị hồ sơ, gợi ý phòng, tính mức độ phù hợp và gửi thông báo.\n\n3. Người khác thấy gì\nNgười dùng khác có thể thấy tên hiển thị, ảnh đại diện, giới thiệu, giới tính, năm sinh, nghề nghiệp, trường hoặc nơi làm, thói quen nổi bật và các bài đăng của bạn. Email không hiển thị trên hồ sơ công khai. Số điện thoại liên hệ chỉ hiển thị nếu bạn ghi trong bài đăng.\n\n4. Chia sẻ dữ liệu\nRoomie không bán dữ liệu của bạn. Một số dịch vụ bên ngoài được dùng để vận hành ứng dụng: Google (đăng nhập, gửi email) và dịch vụ bản đồ (khi bạn tìm địa chỉ).\n\n5. Quyền của bạn\nBạn có thể xem và sửa hồ sơ trong ứng dụng. Muốn xóa tài khoản hoặc dữ liệu, hãy gửi yêu cầu về roomieandroidapp@gmail.com.\n\n6. Thay đổi và liên hệ\nChính sách có thể được cập nhật khi ứng dụng thay đổi. Mọi thắc mắc xin gửi về roomieandroidapp@gmail.com.</string>
     <string name="policy_close">Đóng</string>
     <string name="google_policy_notice">Khi tiếp tục với Google, bạn đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư của Roomie.</string>
+    <!-- Home: gợi ý đăng phòng cho người tìm bạn cùng phòng (người A) -->
+    <string name="roommate_cta_title">Đang tìm bạn cùng phòng?</string>
+    <string name="roommate_cta_sub">Đăng phòng của bạn, Roomie sẽ đưa tới người có thói quen hợp với bạn.</string>
+    <string name="roommate_cta_button">Đăng phòng</string>
+
     <!-- Thông báo đẩy (người A) -->
     <string name="push_channel_name">Thông báo Roomie</string>
     <string name="push_channel_desc">Bài đăng được duyệt, phòng phù hợp và các cập nhật khác</string>
