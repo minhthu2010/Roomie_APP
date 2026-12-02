@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
+    "seed:photos": "node scripts/applyRoomPhotos.js",
     "import:admin": "node scripts/importAdminUnits.js",
     "fetch:landmarks": "node scripts/fetchLandmarks.js",
     "import:landmarks": "node scripts/importLandmarks.js"
