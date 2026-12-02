@@ -70,6 +70,7 @@ const updatePostBody = z.object({
 
 const listQuery = z.object({
   moderationStatus: z.enum(['draft', 'pending', 'approved', 'rejected']).optional(),
+  group: z.enum(['active', 'draft'], { error: 'group phải là active hoặc draft' }).optional(),
   page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(50).optional(),
 });
@@ -79,11 +80,16 @@ router.post('/me/room-posts', requireAuth, async (req, res) => {
   ok(res, await posts.createDraft(req.user.userId), 201);
 });
 
-// Danh sách bài của tôi; ?moderationStatus=draft cho màn Bản nháp
+// Danh sách bài của tôi; ?moderationStatus=draft cho màn Bản nháp, ?group=active cho màn Bài của tôi
 router.get('/me/room-posts', requireAuth, validate({ query: listQuery }), async (req, res) => {
   const paging = getPaging(req.valid.query);
   const { items, total } = await posts.listMyPosts(req.user.userId, req.valid.query, paging);
   paged(res, items, paging, total);
+});
+
+// Số liệu đầu màn Bài của tôi (khai báo trước :postId để không bị hiểu là mã bài)
+router.get('/me/room-posts/stats', requireAuth, async (req, res) => {
+  ok(res, await posts.getMyStats(req.user.userId));
 });
 
 router.get('/me/room-posts/:postId', requireAuth, validate({ params: postIdParams }), async (req, res) => {
@@ -100,6 +106,23 @@ router.patch('/me/room-posts/:postId', requireAuth,
 // Bước 7: gửi duyệt ("Đăng phòng"). Thiếu thông tin thì 422 POST_INCOMPLETE kèm danh sách { field, message, step }.
 router.post('/me/room-posts/:postId/submit', requireAuth, validate({ params: postIdParams }), async (req, res) => {
   ok(res, await posts.submitPost(req.valid.params.postId, req.user.userId));
+});
+
+// ---------- Bước 9: quản lý bài đã duyệt ----------
+
+router.patch('/me/room-posts/:postId/listing-status', requireAuth,
+  validate({
+    params: postIdParams,
+    body: z.object({
+      listingStatus: z.enum(['searching', 'filled', 'hidden'], { error: 'Trạng thái không hợp lệ' }),
+    }, { error: 'Trạng thái không hợp lệ' }),
+  }),
+  async (req, res) => {
+    ok(res, await posts.setListingStatus(req.valid.params.postId, req.user.userId, req.valid.body.listingStatus));
+  });
+
+router.post('/me/room-posts/:postId/renew', requireAuth, validate({ params: postIdParams }), async (req, res) => {
+  ok(res, await posts.renewPost(req.valid.params.postId, req.user.userId));
 });
 
 // ---------- Bước 5: ảnh ----------
@@ -133,9 +156,9 @@ router.delete('/me/room-posts/:postId/images/:imageId', requireAuth,
     ok(res, await images.deleteImage(postId, req.user.userId, imageId));
   });
 
-// "Bỏ bản nháp"
+// "Bỏ bản nháp" / "Xóa bài đăng"
 router.delete('/me/room-posts/:postId', requireAuth, validate({ params: postIdParams }), async (req, res) => {
-  await posts.discardDraft(req.valid.params.postId, req.user.userId);
+  await posts.deleteMyPost(req.valid.params.postId, req.user.userId);
   res.status(204).end();
 });
 

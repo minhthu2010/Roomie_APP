@@ -1,15 +1,16 @@
 const db = require('../../db');
 const AppError = require('../../common/AppError');
 const { saveImages, removeUploadedFiles } = require('../../common/upload');
-const { getOwnPostRow, listImages } = require('./posts.service');
+const { getOwnPostRow, listImages, logIfSentBack } = require('./posts.service');
 
 const MAX_IMAGES = 10;
 
-// Kết quả chung của các API ảnh. moderationStatus: thêm/xóa ảnh của bài đã duyệt thì trigger
-// đưa bài về 'pending' (bước 9 dựa vào đây để báo người dùng).
-async function imagesResult(postId, c) {
+// Kết quả chung của các API ảnh. Thêm/xóa ảnh của bài đã duyệt thì trigger đưa bài về 'pending':
+// ghi lịch sử và trả requiresReapproval để app báo người dùng. post = dòng đã khóa trước khi sửa.
+async function imagesResult(postId, userId, post, c) {
+  const requiresReapproval = await logIfSentBack(postId, userId, post.moderation_status, c);
   const { rows } = await c.query('SELECT moderation_status FROM room_posts WHERE post_id = $1', [postId]);
-  return { images: await listImages(postId, c), moderationStatus: rows[0].moderation_status };
+  return { images: await listImages(postId, c), moderationStatus: rows[0].moderation_status, requiresReapproval };
 }
 
 // Đổi ảnh không UPDATE room_posts nên trigger updated_at không chạy: tự cập nhật
@@ -36,7 +37,7 @@ async function addImages(postId, userId, files) {
   const urls = await saveImages(files, `posts/${postId}`);
   try {
     return await db.withTransaction(async (c) => {
-      await getOwnPostRow(postId, userId, c, true); // khóa bài: hai request tải ảnh cùng lúc không vượt 10
+      const post = await getOwnPostRow(postId, userId, c, true); // khóa bài: hai request tải ảnh cùng lúc không vượt 10
       const { rows: [s] } = await c.query(
         `SELECT COUNT(*)::int AS count, COALESCE(MAX(display_order), 0)::int AS max_order,
                 COALESCE(BOOL_OR(is_cover), FALSE) AS has_cover
@@ -50,7 +51,7 @@ async function addImages(postId, userId, files) {
            FROM unnest($4::text[]) WITH ORDINALITY AS u(url, n)`,
         [postId, s.max_order, s.has_cover, urls]);
       await touchPost(postId, c);
-      return imagesResult(postId, c);
+      return imagesResult(postId, userId, post, c);
     });
   } catch (err) {
     await removeUploadedFiles(urls);
@@ -86,7 +87,7 @@ async function deleteImage(postId, userId, imageId) {
       await c.query('UPDATE post_images SET is_cover = TRUE WHERE post_id = $1 AND display_order = 1', [postId]);
     }
     await touchPost(postId, c);
-    return imagesResult(postId, c);
+    return imagesResult(postId, userId, post, c);
   });
   await removeUploadedFiles([removedUrl]); // xóa file sau khi DB đã commit
   return result;
@@ -95,7 +96,7 @@ async function deleteImage(postId, userId, imageId) {
 // PUT /me/room-posts/:postId/images/order: { imageIds (đủ và đúng tập ảnh của bài), coverImageId? }
 async function reorderImages(postId, userId, { imageIds, coverImageId }) {
   return db.withTransaction(async (c) => {
-    await getOwnPostRow(postId, userId, c, true);
+    const post = await getOwnPostRow(postId, userId, c, true);
     const { rows } = await c.query('SELECT image_id FROM post_images WHERE post_id = $1', [postId]);
     const current = new Set(rows.map((r) => r.image_id));
     const sent = new Set(imageIds);
@@ -121,7 +122,7 @@ async function reorderImages(postId, userId, { imageIds, coverImageId }) {
       await c.query('UPDATE post_images SET is_cover = TRUE WHERE image_id = $1 AND NOT is_cover', [coverImageId]);
     }
     await touchPost(postId, c);
-    return imagesResult(postId, c);
+    return imagesResult(postId, userId, post, c);
   });
 }
 

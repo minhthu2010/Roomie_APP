@@ -5,6 +5,14 @@ const { removeUploadedFiles } = require('../../common/upload');
 const MAX_DRAFTS = 10;
 // Thời hạn hiển thị của bài khi duyệt / gia hạn (bước 8, 9, 13 dùng chung)
 const POST_LIFETIME_DAYS = 30;
+// Chỉ gia hạn được khi bài đã hết hạn hoặc còn từ ngần này ngày trở xuống
+const RENEW_WINDOW_DAYS = 7;
+
+// Hết hạn tính theo expires_at, không chờ job định kỳ đổi listing_status sang 'expired'
+const IS_EXPIRED = `(rp.moderation_status = 'approved'
+  AND (rp.listing_status = 'expired' OR COALESCE(rp.expires_at <= NOW(), FALSE)))`;
+const CAN_RENEW = `(rp.moderation_status = 'approved' AND (rp.listing_status = 'expired'
+  OR COALESCE(rp.expires_at <= NOW() + make_interval(days => ${RENEW_WINDOW_DAYS}), FALSE)))`;
 
 // Tên trường JSON (camelCase) -> cột room_posts (snake_case). Các trường bước 1-4.
 // provinceCode/wardCode/addressText do resolveLocation xử lý riêng (phải kiểm tra cùng nhau).
@@ -78,7 +86,8 @@ async function createDraft(userId) {
 const POST_DETAIL_SELECT = `
   SELECT rp.*, p.province_name, w.ward_name,
          -- DATE đổi thành chuỗi ngay trong SQL; để pg tự đổi sang Date của JS sẽ lệch múi giờ
-         to_char(rp.available_from, 'YYYY-MM-DD') AS available_from_text
+         to_char(rp.available_from, 'YYYY-MM-DD') AS available_from_text,
+         ${IS_EXPIRED} AS is_expired, ${CAN_RENEW} AS can_renew
     FROM room_posts rp
     LEFT JOIN provinces p ON p.province_code = rp.province_code
     LEFT JOIN wards w ON w.ward_code = rp.ward_code`;
@@ -89,7 +98,18 @@ async function getMyPost(postId, userId, client = db) {
     `${POST_DETAIL_SELECT}
       WHERE rp.post_id = $1 AND rp.owner_id = $2 AND rp.deleted_at IS NULL`, [postId, userId]);
   if (!rows[0]) throw AppError.notFound('Không tìm thấy bài đăng');
-  return buildPostDetail(rows[0], client);
+  const post = await buildPostDetail(rows[0], client);
+  const { rows: [stats] } = await client.query(
+    'SELECT interested_count, saved_count FROM my_post_stats WHERE post_id = $1', [postId]);
+  return {
+    ...post,
+    firstPublishedAt: rows[0].first_published_at,
+    expiresAt: rows[0].expires_at,
+    isExpired: rows[0].is_expired,
+    canRenew: rows[0].can_renew,
+    interestedCount: stats.interested_count,
+    savedCount: stats.saved_count,
+  };
 }
 
 // Dòng của POST_DETAIL_SELECT -> object JSON, kèm tiện ích và ảnh
@@ -212,8 +232,23 @@ async function updateMyPost(postId, userId, input) {
       // Chỉ đổi tiện ích thì room_posts không bị UPDATE, trigger không chạy: tự cập nhật updated_at
       if (!sets.length) await c.query('UPDATE room_posts SET updated_at = NOW() WHERE post_id = $1', [postId]);
     }
-    return getMyPost(postId, userId, c);
+    const requiresReapproval = await logIfSentBack(postId, userId, post.moderation_status, c);
+    return { ...await getMyPost(postId, userId, c), requiresReapproval };
   });
+}
+
+/**
+ * Gọi sau khi sửa nội dung hoặc ảnh, trong cùng transaction. Trigger của DB tự đưa bài đã duyệt về 'pending'
+ * khi sửa phần quan trọng; ở đây ghi lịch sử và cho app biết để báo người dùng.
+ */
+async function logIfSentBack(postId, userId, statusBefore, c) {
+  if (statusBefore !== 'approved') return false;
+  const { rows } = await c.query('SELECT moderation_status FROM room_posts WHERE post_id = $1', [postId]);
+  if (rows[0].moderation_status !== 'pending') return false;
+  await c.query(
+    `INSERT INTO post_moderation_logs (post_id, actor_id, action) VALUES ($1, $2, 'material_edit_submitted')`,
+    [postId, userId]);
+  return true;
 }
 
 /**
@@ -280,23 +315,27 @@ async function replaceAmenities(postId, codes, c) {
   }
 }
 
-// GET /me/room-posts?moderationStatus=draft: danh sách (màn Bản nháp; bước 9 dùng lại cho Bài của tôi)
-async function listMyPosts(userId, { moderationStatus }, { limit, offset }) {
+// GET /me/room-posts: màn Bản nháp (moderationStatus=draft) và Bài của tôi (group=active: mọi bài không phải nháp)
+async function listMyPosts(userId, { moderationStatus, group }, { limit, offset }) {
   const params = [userId];
   let filter = '';
   if (moderationStatus) {
     params.push(moderationStatus);
     filter = `AND rp.moderation_status = $${params.length}`;
   }
+  if (group) filter += ` AND rp.moderation_status ${group === 'draft' ? '=' : '<>'} 'draft'`;
   const where = `WHERE rp.owner_id = $1 AND rp.deleted_at IS NULL ${filter}`;
 
   const [{ rows }, { rows: [{ total }] }] = await Promise.all([
     db.query(
       `SELECT rp.post_id, rp.title, rp.monthly_rent, rp.address_text, rp.draft_step,
               rp.moderation_status, rp.listing_status, rp.updated_at,
+              rp.first_published_at, rp.expires_at, rp.rejection_reason,
+              ${IS_EXPIRED} AS is_expired, ${CAN_RENEW} AS can_renew,
+              s.interested_count, s.saved_count,
               (SELECT image_url FROM post_images pi WHERE pi.post_id = rp.post_id
                 ORDER BY is_cover DESC, display_order LIMIT 1) AS cover_image_url
-         FROM room_posts rp ${where}
+         FROM room_posts rp JOIN my_post_stats s ON s.post_id = rp.post_id ${where}
         ORDER BY rp.updated_at DESC, rp.post_id
         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, [...params, limit, offset]),
     db.query(`SELECT COUNT(*)::int AS total FROM room_posts rp ${where}`, params),
@@ -312,8 +351,76 @@ async function listMyPosts(userId, { moderationStatus }, { limit, offset }) {
     moderationStatus: r.moderation_status,
     listingStatus: r.listing_status,
     updatedAt: r.updated_at,     // "Vừa lưu", "Hôm qua"
+    firstPublishedAt: r.first_published_at,
+    expiresAt: r.expires_at,
+    isExpired: r.is_expired,
+    canRenew: r.can_renew,
+    rejectionReason: r.rejection_reason,
+    interestedCount: r.interested_count,
+    savedCount: r.saved_count,
   }));
   return { items, total };
+}
+
+// GET /me/room-posts/stats: ba ô số đầu màn Bài của tôi (không tính bản nháp)
+async function getMyStats(userId) {
+  const { rows: [r] } = await db.query(
+    `SELECT COUNT(*)::int AS total_posts,
+            COALESCE(SUM(s.interested_count), 0)::int AS interested_total,
+            (COUNT(*) FILTER (WHERE rp.moderation_status = 'approved' AND rp.listing_status = 'searching'
+                                AND NOT ${IS_EXPIRED}))::int AS active_count
+       FROM room_posts rp JOIN my_post_stats s ON s.post_id = rp.post_id
+      WHERE rp.owner_id = $1 AND rp.deleted_at IS NULL AND rp.moderation_status <> 'draft'`, [userId]);
+  return { totalPosts: r.total_posts, interestedTotal: r.interested_total, activeCount: r.active_count };
+}
+
+// Khóa bài đã duyệt để đổi trạng thái hiển thị / gia hạn
+async function lockApprovedPost(postId, userId, c) {
+  const { rows } = await c.query(
+    `SELECT rp.moderation_status, ${IS_EXPIRED} AS is_expired, ${CAN_RENEW} AS can_renew,
+            to_char(rp.expires_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY') AS expires_text
+       FROM room_posts rp
+      WHERE rp.post_id = $1 AND rp.owner_id = $2 AND rp.deleted_at IS NULL FOR UPDATE`, [postId, userId]);
+  if (!rows[0]) throw AppError.notFound('Không tìm thấy bài đăng');
+  if (rows[0].moderation_status !== 'approved') {
+    throw new AppError(409, 'NOT_APPROVED', 'Chỉ thực hiện được với bài đã được duyệt');
+  }
+  return rows[0];
+}
+
+// PATCH /me/room-posts/:postId/listing-status: Đang tìm / Đã đủ người / Đã ẩn. Không cần duyệt lại.
+async function setListingStatus(postId, userId, listingStatus) {
+  return db.withTransaction(async (c) => {
+    const post = await lockApprovedPost(postId, userId, c);
+    if (listingStatus === 'searching' && post.is_expired) {
+      throw new AppError(409, 'POST_EXPIRED', 'Bài đã hết hạn, hãy gia hạn');
+    }
+    await c.query('UPDATE room_posts SET listing_status = $2 WHERE post_id = $1', [postId, listingStatus]);
+    return getMyPost(postId, userId, c);
+  });
+}
+
+/**
+ * POST /me/room-posts/:postId/renew: thêm POST_LIFETIME_DAYS ngày.
+ * Bài đã hết hạn thì về 'searching', trừ bài chủ bài đang ẩn: gia hạn không tự hiện lại bài đã ẩn.
+ */
+async function renewPost(postId, userId) {
+  return db.withTransaction(async (c) => {
+    const post = await lockApprovedPost(postId, userId, c);
+    if (!post.can_renew) {
+      throw new AppError(409, 'RENEW_TOO_EARLY', post.expires_text
+        ? `Bài còn hạn đến ${post.expires_text}, chỉ gia hạn được khi còn từ ${RENEW_WINDOW_DAYS} ngày trở xuống`
+        : 'Bài này không có thời hạn nên không cần gia hạn');
+    }
+    await c.query(
+      `UPDATE room_posts
+          SET expires_at = GREATEST(expires_at, NOW()) + make_interval(days => $2::int),
+              listing_status = CASE WHEN $3::boolean AND listing_status <> 'hidden' THEN 'searching'
+                                    ELSE listing_status END,
+              expiry_reminded_at = NULL
+        WHERE post_id = $1`, [postId, POST_LIFETIME_DAYS, post.is_expired]);
+    return getMyPost(postId, userId, c);
+  });
 }
 
 /**
@@ -376,23 +483,27 @@ async function submitPost(postId, userId) {
   });
 }
 
-// DELETE /me/room-posts/:postId với bản nháp ("Bỏ bản nháp"): xóa hẳn vì nháp chưa từng hiển thị.
-// Bước 9 mở rộng: bài đã gửi duyệt/đã đăng thì xóa mềm (deleted_at).
-async function discardDraft(postId, userId) {
+// DELETE /me/room-posts/:postId. Bản nháp: xóa hẳn vì chưa từng hiển thị. Bài đã gửi duyệt / đã đăng: xóa mềm
+// (còn báo cáo, lịch sử duyệt trỏ tới), nhưng ảnh thì xóa thật.
+async function deleteMyPost(postId, userId) {
   const imageUrls = await db.withTransaction(async (c) => {
     const post = await getOwnPostRow(postId, userId, c, true);
-    if (post.moderation_status !== 'draft') {
-      throw new AppError(409, 'NOT_A_DRAFT', 'Chỉ bỏ được bài còn là bản nháp');
-    }
     const { rows } = await c.query('SELECT image_url FROM post_images WHERE post_id = $1', [postId]);
-    // post_images, room_post_amenities, post_lifestyle_answers tự xóa theo (ON DELETE CASCADE)
-    await c.query('DELETE FROM room_posts WHERE post_id = $1', [postId]);
+    if (post.moderation_status === 'draft') {
+      // post_images, room_post_amenities, post_lifestyle_answers tự xóa theo (ON DELETE CASCADE)
+      await c.query('DELETE FROM room_posts WHERE post_id = $1', [postId]);
+    } else {
+      // deleted_at trước, ảnh sau: trigger duyệt lại bỏ qua bài đã xóa
+      await c.query('UPDATE room_posts SET deleted_at = NOW() WHERE post_id = $1', [postId]);
+      await c.query('DELETE FROM post_images WHERE post_id = $1', [postId]);
+    }
     return rows.map((r) => r.image_url);
   });
   await removeUploadedFiles(imageUrls); // xóa file sau khi DB đã xóa xong
 }
 
 module.exports = {
-  createDraft, getMyPost, updateMyPost, listMyPosts, discardDraft, getOwnPostRow, listImages, submitPost,
+  createDraft, getMyPost, updateMyPost, listMyPosts, deleteMyPost, getOwnPostRow, listImages, submitPost,
+  getMyStats, setListingStatus, renewPost, logIfSentBack,
   POST_DETAIL_SELECT, buildPostDetail, POST_LIFETIME_DAYS,
 };
