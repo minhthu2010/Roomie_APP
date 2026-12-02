@@ -36,6 +36,22 @@ public interface PostsApi {
                                                                @Query("page") Integer page,
                                                                @Query("limit") Integer limit);
 
+    /** Bài của tôi: mọi bài không phải bản nháp (group=active). */
+    @GET("me/room-posts?group=active")
+    Call<ApiResponse<List<PostModels.MyPostItem>>> listActivePosts(@Query("page") int page, @Query("limit") int limit);
+
+    @GET("me/room-posts/stats")
+    Call<ApiResponse<PostModels.MyStats>> getMyStats();
+
+    /** Chỉ với bài đã duyệt; bài hết hạn muốn về searching thì 409 POST_EXPIRED. */
+    @PATCH("me/room-posts/{postId}/listing-status")
+    Call<ApiResponse<PostModels.MyPost>> setListingStatus(@Path("postId") String postId,
+                                                          @Body PostModels.ListingStatusRequest body);
+
+    /** Gia hạn thêm 30 ngày; chỉ khi đã hết hạn hoặc còn từ 7 ngày trở xuống (canRenew). */
+    @POST("me/room-posts/{postId}/renew")
+    Call<ApiResponse<PostModels.MyPost>> renewPost(@Path("postId") String postId);
+
     @GET("me/room-posts/{postId}")
     Call<ApiResponse<PostModels.MyPost>> getMyPost(@Path("postId") String postId);
 

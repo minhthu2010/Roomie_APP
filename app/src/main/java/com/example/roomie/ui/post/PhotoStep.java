@@ -102,6 +102,8 @@ class PhotoStep {
     private final AppCompatActivity activity;
     private final PostsApi api;
     private final Supplier<String> postId;
+    /** Thêm/xóa ảnh làm bài đã duyệt phải duyệt lại. */
+    private final Runnable onRequiresReapproval;
     private final Handler main = new Handler(Looper.getMainLooper());
     /** Một luồng nền duy nhất: giải mã/nén lần lượt từng ảnh, tránh hết bộ nhớ. */
     private final ExecutorService compressor = Executors.newSingleThreadExecutor();
@@ -119,10 +121,11 @@ class PhotoStep {
     private boolean destroyed;
     @Nullable private List<Item> beforeDrag;
 
-    PhotoStep(AppCompatActivity activity, PostsApi api, Supplier<String> postId) {
+    PhotoStep(AppCompatActivity activity, PostsApi api, Supplier<String> postId, Runnable onRequiresReapproval) {
         this.activity = activity;
         this.api = api;
         this.postId = postId;
+        this.onRequiresReapproval = onRequiresReapproval;
         tvCount = activity.findViewById(R.id.tv_photo_count);
         RecyclerView rv = activity.findViewById(R.id.rv_post_photos);
 
@@ -152,6 +155,11 @@ class PhotoStep {
         updateCount();
     }
 
+    private void applyResult(PostModels.ImagesResult data) {
+        if (Boolean.TRUE.equals(data.requiresReapproval)) onRequiresReapproval.run();
+        fill(data.images);
+    }
+
     /** Còn ảnh đang chờ / đang nén / đang gửi. */
     boolean isUploading() {
         for (Item it : items) if (!it.saved() && it.state != State.FAILED) return true;
@@ -167,7 +175,8 @@ class PhotoStep {
     /** Kiểm tra trước khi "Tiếp tục"; sai thì báo và trả false. */
     boolean validateForNext() {
         Integer error = null;
-        if (isUploading()) error = R.string.post_photo_uploading;
+        if (apiBusy) error = R.string.post_photo_busy;
+        else if (isUploading()) error = R.string.post_photo_uploading;
         else if (hasUnsaved()) error = R.string.post_photo_failed_pending;
         else if (items.isEmpty()) error = R.string.post_photo_required;
         if (error != null) AppNotificationHelper.showError(activity, activity.getString(error));
@@ -292,7 +301,7 @@ class PhotoStep {
                 working = null;
                 deleteQuietly(item.file);
                 items.remove(item);
-                if (data != null) fill(data.images);   // ảnh vừa xong thành ảnh thật, các ô chờ giữ nguyên
+                if (data != null) applyResult(data);   // ảnh vừa xong thành ảnh thật, các ô chờ giữ nguyên
                 else adapter.notifyDataSetChanged();
                 updateCount();
                 pump();
@@ -447,7 +456,7 @@ class PhotoStep {
             @Override
             public void onSuccess(PostModels.ImagesResult data) {
                 apiBusy = false;
-                if (data != null) fill(data.images);
+                if (data != null) applyResult(data);
             }
 
             @Override
@@ -470,7 +479,7 @@ class PhotoStep {
                     @Override
                     public void onSuccess(PostModels.ImagesResult data) {
                         apiBusy = false;
-                        if (data != null) fill(data.images);
+                        if (data != null) applyResult(data);
                     }
 
                     @Override

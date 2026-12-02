@@ -40,13 +40,13 @@ import retrofit2.Response;
  * Bước 7 của PostFlowActivity: màn xem trước (đổ dữ liệu thật từ GET /me/room-posts/:postId),
  * gửi duyệt (POST .../submit) và thẻ bài ở màn đăng thành công.
  */
-class PreviewStep {
+public class PreviewStep {
 
     /** Một thiếu sót trả về từ 422 POST_INCOMPLETE. */
-    static final class Issue {
-        final String field;
-        final String message;
-        final int step;
+    public static final class Issue {
+        public final String field;
+        public final String message;
+        public final int step;
 
         Issue(String field, String message, int step) {
             this.field = field;
@@ -240,7 +240,7 @@ class PreviewStep {
         submitting = true;
         api.submitPost(id).enqueue(new SubmitCallback(activity) {
             @Override
-            void onSubmitted(PostModels.MyPost post) {
+            protected void onSubmitted(PostModels.MyPost post) {
                 submitting = false;
                 submittedPost = post;
                 bindSuccess(post);
@@ -248,14 +248,14 @@ class PreviewStep {
             }
 
             @Override
-            void onIncomplete(List<Issue> issues) {
+            protected void onIncomplete(List<Issue> issues) {
                 submitting = false;
                 showIssues(issues);
                 listener.onIncomplete();
             }
 
             @Override
-            void onError(String message) {
+            protected void onError(String message) {
                 submitting = false;
                 listener.onFailed(message);
             }
@@ -337,18 +337,18 @@ class PreviewStep {
      * Callback riêng cho submit: ApiCallback (dùng chung) chỉ đọc details[0], còn ở đây cần đủ
      * danh sách { field, message, step } của 422 POST_INCOMPLETE.
      */
-    abstract static class SubmitCallback implements Callback<ApiResponse<PostModels.MyPost>> {
+    public abstract static class SubmitCallback implements Callback<ApiResponse<PostModels.MyPost>> {
         private final Activity activity;
 
-        SubmitCallback(Activity activity) {
+        protected SubmitCallback(Activity activity) {
             this.activity = activity;
         }
 
-        abstract void onSubmitted(PostModels.MyPost post);
+        protected abstract void onSubmitted(PostModels.MyPost post);
 
-        abstract void onIncomplete(List<Issue> issues);
+        protected abstract void onIncomplete(List<Issue> issues);
 
-        abstract void onError(String message);
+        protected abstract void onError(String message);
 
         @Override
         public void onResponse(@NonNull Call<ApiResponse<PostModels.MyPost>> call,

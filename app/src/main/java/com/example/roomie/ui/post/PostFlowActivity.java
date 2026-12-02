@@ -6,7 +6,6 @@ import android.view.View;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ViewFlipper;
@@ -35,7 +34,6 @@ import com.example.roomie.ui.room.ChiTietPhongActivity;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
@@ -43,7 +41,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TimeZone;
 
 public class PostFlowActivity extends AppCompatActivity {
 
@@ -51,20 +48,33 @@ public class PostFlowActivity extends AppCompatActivity {
     /** Mở lại bản nháp / bài đã có. Không truyền = tạo bài mới (nháp được tạo khi bấm "Tiếp tục" lần đầu). */
     public static final String EXTRA_POST_ID = "EXTRA_POST_ID";
 
+    /** Sửa bài đã gửi duyệt / đã đăng (MyPostDetailActivity mở, kèm EXTRA_POST_ID): không gửi duyệt như bài nháp. */
+    public static final String EXTRA_EDIT_MODE = "EXTRA_EDIT_MODE";
+    /** Dùng cùng EXTRA_EDIT_MODE: chỉ sửa bước EXTRA_STEP (vị trí hoặc ảnh), lưu xong là đóng. */
+    public static final String EXTRA_SINGLE_STEP = "EXTRA_SINGLE_STEP";
+    /** Kết quả của chế độ sửa: true nếu có thay đổi làm bài đã duyệt phải duyệt lại. */
+    public static final String RESULT_REQUIRES_REAPPROVAL = "RESULT_REQUIRES_REAPPROVAL";
+
     private static final int TOTAL_STEPS = 6;
-    /** currentStep 1–6 trùng với draftStep. Bước 6 = bài test của phòng. */
+    /** currentStep 1–6 trùng với draftStep; 7, 8 là xem trước và đăng thành công. */
+    private static final int STEP_BASIC_INFO = 1;
+    private static final int STEP_PRICE = 2;
+    private static final int STEP_ROOMMATE = 3;
+    public static final int STEP_LOCATION = 4;
+    public static final int STEP_PHOTOS = 5;
     private static final int STEP_ROOM_TEST = 6;
-    /**
-     * Xem trước / đăng thành công. Đánh số ngoài dải 8–22 (các màn quản lý bài, hồ sơ cũ) để không đụng nhau.
-     * TODO(bước 9): đánh số lại khi tách các màn 8–22 sang MyPostDetailActivity.
-     */
-    private static final int STEP_PREVIEW = 23;
-    private static final int STEP_SUCCESS = 24;
+    private static final int STEP_PREVIEW = 7;
+    private static final int STEP_SUCCESS = 8;
 
     private static final String STATE_POST_ID = "state_post_id";
     private static final String STATE_STEP = "state_step";
+    private static final String STATE_REAPPROVAL = "state_reapproval";
 
-    private int currentStep = 3;
+    private int currentStep = STEP_BASIC_INFO;
+    private boolean editMode;
+    private boolean singleStep;
+    private boolean rejectedPost;       // chế độ sửa: bài bị từ chối, nút cuối là "Gửi duyệt lại"
+    private boolean requiresReapproval; // trả về cho MyPostDetailActivity để báo một lần khi sửa xong
     /** Activity được tạo lại (Don't keep activities / hệ thống thu hồi): giữ bước đang mở, không nhảy theo draftStep. */
     private boolean restored;
     /** Bài test xong (RESULT_OK) trong lúc bài còn đang tải lại: tải xong thì sang màn xem trước. */
@@ -89,10 +99,8 @@ public class PostFlowActivity extends AppCompatActivity {
     private String savedAtText;
 
     private ViewFlipper viewFlipper;
-    private TextView tvHeaderCaption;
     private TextView tvHeaderTitle;
     private TextView tvHeaderSubtitle;
-    private AppCompatButton btnReadAll;
     private LinearLayout progressSection;
     private LinearLayout bottomBar;
     private TextView tvStepTitle;
@@ -101,49 +109,6 @@ public class PostFlowActivity extends AppCompatActivity {
     private AppCompatButton btnBack;
     private AppCompatButton btnNext;
     private ImageButton btnBackIcon;
-
-    private AppCompatButton btnManageStatus;
-    private AppCompatButton btnEditPost;
-    private AppCompatButton btnEditPreview;
-    private AppCompatButton btnPublishRoom;
-
-    private RelativeLayout optStatusSearching;
-    private RelativeLayout optStatusFound;
-    private RelativeLayout optStatusHidden;
-
-    private AppCompatButton btnCancelDelete;
-    private AppCompatButton btnConfirmDelete;
-
-    private RelativeLayout cardUserProfile;
-    private RelativeLayout menuVerificationSafety;
-    private RelativeLayout menuNotifications;
-    private RelativeLayout menuSettings;
-    private RelativeLayout btnLogoutRow;
-
-    private AppCompatButton btnCancelEditProfile;
-    private AppCompatButton btnSaveProfileChanges;
-
-    private AppCompatButton btnReverifyPhone;
-    private AppCompatButton btnSendEmailCode;
-
-    private RelativeLayout menuChangePasswordItem;
-    private RelativeLayout menuNotifSettingsItem;
-    private RelativeLayout menuPrivacyAccountItem;
-    private RelativeLayout menuFeedbackItem;
-    private RelativeLayout btnLogoutSettings;
-
-    private AppCompatButton btnCancelChangePass;
-    private AppCompatButton btnSavePassword;
-
-    private RelativeLayout btnDeviceNotifSettings;
-    private TextView btnLinkSendFeedback;
-
-    private AppCompatButton btnCancelFeedback;
-    private AppCompatButton btnSubmitFeedbackFinal;
-
-    private RelativeLayout menuChangePassPrivItem;
-    private AppCompatButton btnStayLoggedIn;
-    private AppCompatButton btnConfirmLogout;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -158,11 +123,14 @@ public class PostFlowActivity extends AppCompatActivity {
             return insets;
         });
 
+        editMode = getIntent().getBooleanExtra(EXTRA_EDIT_MODE, false);
+        singleStep = editMode && getIntent().getBooleanExtra(EXTRA_SINGLE_STEP, false);
         if (savedInstanceState != null && savedInstanceState.containsKey(STATE_STEP)) {
             // Tạo lại sau khi bị hủy (VD đang làm bài test với "Don't keep activities"): đúng bài, đúng màn
             restored = true;
             postId = savedInstanceState.getString(STATE_POST_ID);
             currentStep = savedInstanceState.getInt(STATE_STEP, 1);
+            requiresReapproval = savedInstanceState.getBoolean(STATE_REAPPROVAL, false);
             if (postId == null) currentStep = 1; // chưa tạo nháp thì chưa có gì để giữ
         } else {
             postId = getIntent().getStringExtra(EXTRA_POST_ID);
@@ -175,13 +143,12 @@ public class PostFlowActivity extends AppCompatActivity {
         initViews();
         // Các bước có launcher (quyền vị trí, chọn ảnh, bài test) phải tạo ngay trong onCreate
         locationStep = new LocationStep(this);
-        photoStep = new PhotoStep(this, postsApi, () -> postId);
+        photoStep = new PhotoStep(this, postsApi, () -> postId, () -> requiresReapproval = true);
         roomTestStep = new RoomTestStep(this, () -> postId, this::onRoomTestCompleted);
         previewStep = new PreviewStep(this, postsApi, () -> postId, this::jumpToStep);
         form = new PostForm(this, locationStep);
         rememberSavedState(); // bài mới: form trống là mốc, chưa gõ gì thì không tạo nháp
         setupListeners();
-        setupBottomNavListeners();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -199,6 +166,16 @@ public class PostFlowActivity extends AppCompatActivity {
         super.onSaveInstanceState(outState);
         outState.putString(STATE_POST_ID, postId);
         outState.putInt(STATE_STEP, currentStep);
+        outState.putBoolean(STATE_REAPPROVAL, requiresReapproval);
+    }
+
+    /** Chế độ sửa: mọi đường thoát đều báo cho MyPostDetailActivity biết bài có phải duyệt lại không. */
+    @Override
+    public void finish() {
+        if (editMode) {
+            setResult(RESULT_OK, new Intent().putExtra(RESULT_REQUIRES_REAPPROVAL, requiresReapproval));
+        }
+        super.finish();
     }
 
     @Override
@@ -254,6 +231,7 @@ public class PostFlowActivity extends AppCompatActivity {
                 setSaving(false);
                 if (data == null) return;
                 savedDraftStep = data.draftStep == null ? 1 : data.draftStep;
+                rejectedPost = "rejected".equals(data.moderationStatus);
                 form.fill(data);
                 photoStep.fill(data.images);
                 rememberSavedState();
@@ -349,7 +327,8 @@ public class PostFlowActivity extends AppCompatActivity {
             listener.onFailed(null);
             return;
         }
-        boolean advance = targetDraftStep > savedDraftStep;
+        // draftStep chỉ có nghĩa với bản nháp
+        boolean advance = !editMode && targetDraftStep > savedDraftStep;
         if (changes.diff.size() == 0 && !advance) {
             listener.onSaved();
             return;
@@ -416,6 +395,7 @@ public class PostFlowActivity extends AppCompatActivity {
 
     private void saveSucceeded(Changes changes, @Nullable PostModels.MyPost data, SaveListener listener) {
         if (data != null && data.draftStep != null) savedDraftStep = data.draftStep;
+        if (data != null && Boolean.TRUE.equals(data.requiresReapproval)) requiresReapproval = true;
         savedState.putAll(changes.snapshots);
         savedAtText = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
         setSaving(false);
@@ -440,6 +420,10 @@ public class PostFlowActivity extends AppCompatActivity {
         save(step + 1, new SaveListener() {
             @Override
             public void onSaved() {
+                if (singleStep) {
+                    finish(); // chỉ sửa một bước: lưu xong quay về màn quản lý bài
+                    return;
+                }
                 if (currentStep == step) currentStep = step + 1;
                 updateStepUI();
             }
@@ -479,6 +463,10 @@ public class PostFlowActivity extends AppCompatActivity {
 
     /** HabitQuizActivity trả RESULT_OK (phòng đã làm đủ bài test): lưu rồi sang màn xem trước. */
     private void onRoomTestCompleted() {
+        if (editMode) { // sửa bài: ở lại bước 6 (đang tải lại bài thì loadPost sẽ tải trạng thái bài test)
+            if (!loading) roomTestStep.onShown();
+            return;
+        }
         if (loading) {
             // Activity vừa được tạo lại và bài còn đang tải: tải xong mới sang xem trước
             previewAfterLoad = true;
@@ -520,6 +508,11 @@ public class PostFlowActivity extends AppCompatActivity {
                     @Override
                     public void onSubmitted(PostModels.MyPost post) {
                         lockForSubmit(false);
+                        if (editMode) {
+                            Toast.makeText(PostFlowActivity.this, R.string.post_submit_success, Toast.LENGTH_SHORT).show();
+                            finish();
+                            return;
+                        }
                         currentStep = STEP_SUCCESS;
                         updateStepUI();
                         AppNotificationHelper.showSuccess(PostFlowActivity.this, getString(R.string.post_submit_success));
@@ -544,6 +537,15 @@ public class PostFlowActivity extends AppCompatActivity {
                 AppNotificationHelper.showError(PostFlowActivity.this, getString(R.string.post_submit_save_failed));
             }
         });
+    }
+
+    /** Nút cuối khi sửa bài: bài bị từ chối thì gửi duyệt lại, bài khác chỉ lưu rồi đóng. */
+    private void finishEdit() {
+        if (rejectedPost) {
+            if (roomTestStep.canContinue()) publish();
+        } else {
+            saveAndExit();
+        }
     }
 
     private void lockForSubmit(boolean locked) {
@@ -603,19 +605,39 @@ public class PostFlowActivity extends AppCompatActivity {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.post_photo_exit_title)
                     .setNegativeButton(R.string.post_exit_stay, null)
-                    .setPositiveButton(R.string.post_photo_exit_confirm, (d, w) -> saveAndExit())
+                    .setPositiveButton(R.string.post_photo_exit_confirm, (d, w) -> exitAfterPhotos())
                     .show();
             return;
         }
-        saveAndExit();
+        exitAfterPhotos();
+    }
+
+    /** Bản nháp tự lưu khi thoát. Bài đã gửi thì hỏi: lưu có thể khiến bài tạm ẩn để duyệt lại. */
+    private void exitAfterPhotos() {
+        if (!editMode) {
+            saveAndExit();
+            return;
+        }
+        Changes changes = collectChanges();
+        if (changes != null && changes.diff.size() == 0) {
+            finish();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.post_edit_exit_title)
+                .setNeutralButton(R.string.post_exit_stay, null)
+                .setNegativeButton(R.string.post_exit_discard, (d, w) -> finish())
+                .setPositiveButton(R.string.btn_save_changes, (d, w) -> saveAndExit())
+                .show();
     }
 
     private void saveAndExit() {
+        if (saving) return;
         save(0, new SaveListener() {
             @Override
             public void onSaved() {
                 // Bài mới chưa nhập gì thì không có nháp nào để báo
-                if (postId != null) {
+                if (postId != null && !editMode) {
                     Toast.makeText(PostFlowActivity.this, R.string.post_exit_saved, Toast.LENGTH_SHORT).show();
                 }
                 finish();
@@ -654,7 +676,7 @@ public class PostFlowActivity extends AppCompatActivity {
             return;
         }
         if (saving) return;
-        if (currentStep == 1) exitFlow();
+        if (currentStep == STEP_BASIC_INFO || singleStep) exitFlow();
         else if (isFormFlowStep()) goToPreviousStep();
         else handleBackNavigation();
     }
@@ -684,27 +706,17 @@ public class PostFlowActivity extends AppCompatActivity {
                 tvHeaderSubtitle.setOnClickListener(v -> retrySave());
                 break;
             default:
-                tvHeaderSubtitle.setText(R.string.auto_save_draft);
+                tvHeaderSubtitle.setText(editMode ? R.string.post_edit_subtitle : R.string.auto_save_draft);
         }
     }
 
     /** updatedAt (ISO UTC) => "HH:mm" nếu là hôm nay, ngược lại "dd/MM HH:mm". */
     @Nullable
     private static String formatSavedAt(@Nullable String iso) {
-        if (iso == null) return null;
-        for (String pattern : new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'"}) {
-            SimpleDateFormat f = new SimpleDateFormat(pattern, Locale.US);
-            f.setTimeZone(TimeZone.getTimeZone("UTC"));
-            try {
-                Date date = f.parse(iso);
-                if (date == null) return null;
-                boolean today = android.text.format.DateUtils.isToday(date.getTime());
-                return new SimpleDateFormat(today ? "HH:mm" : "dd/MM HH:mm", Locale.getDefault()).format(date);
-            } catch (ParseException ignored) {
-                // thử mẫu tiếp theo
-            }
-        }
-        return null;
+        Date date = PostFormat.parseIso(iso);
+        if (date == null) return null;
+        boolean today = android.text.format.DateUtils.isToday(date.getTime());
+        return new SimpleDateFormat(today ? "HH:mm" : "dd/MM HH:mm", Locale.getDefault()).format(date);
     }
 
     /** Khóa các nút điều hướng khi đang gọi API để tránh bấm hai lần */
@@ -726,10 +738,8 @@ public class PostFlowActivity extends AppCompatActivity {
 
     private void initViews() {
         viewFlipper = findViewById(R.id.view_flipper);
-        tvHeaderCaption = findViewById(R.id.tv_header_caption);
         tvHeaderTitle = findViewById(R.id.tv_header_title);
         tvHeaderSubtitle = findViewById(R.id.tv_header_subtitle);
-        btnReadAll = findViewById(R.id.btn_read_all);
         progressSection = findViewById(R.id.progress_section);
         bottomBar = findViewById(R.id.bottom_bar);
         tvStepTitle = findViewById(R.id.tv_step_title);
@@ -738,108 +748,48 @@ public class PostFlowActivity extends AppCompatActivity {
         btnBack = findViewById(R.id.btn_back);
         btnNext = findViewById(R.id.btn_next);
         btnBackIcon = findViewById(R.id.btn_back_icon);
-
-        btnManageStatus = findViewById(R.id.btn_manage_status);
-        btnEditPost = findViewById(R.id.btn_edit_post);
-        btnEditPreview = findViewById(R.id.btn_edit_preview);
-        btnPublishRoom = findViewById(R.id.btn_publish_room);
-
-        optStatusSearching = findViewById(R.id.opt_status_searching);
-        optStatusFound = findViewById(R.id.opt_status_found);
-        optStatusHidden = findViewById(R.id.opt_status_hidden);
-
-        btnCancelDelete = findViewById(R.id.btn_cancel_delete);
-        btnConfirmDelete = findViewById(R.id.btn_confirm_delete);
-
-        cardUserProfile = findViewById(R.id.card_user_profile);
-        menuSettings = findViewById(R.id.menu_settings);
-        btnLogoutRow = findViewById(R.id.btn_logout_row);
-
-        btnCancelEditProfile = findViewById(R.id.btn_cancel_edit_profile);
-        btnSaveProfileChanges = findViewById(R.id.btn_save_profile_changes);
-
-
-        menuChangePasswordItem = findViewById(R.id.menu_change_password_item);
-
-        btnCancelChangePass = findViewById(R.id.btn_cancel_change_pass);
-        btnSavePassword = findViewById(R.id.btn_save_password);
-
-
-
-    }
-
-    private void setupBottomNavListeners() {
-        int[] profileNavIds = {
-            R.id.nav_item_profile_1,
-            R.id.nav_item_profile_2,
-            R.id.nav_item_profile_4,
-            R.id.nav_item_profile_5,
-            R.id.nav_item_profile_7
-        };
-        for (int id : profileNavIds) {
-            View navProfile = findViewById(id);
-            if (navProfile != null) {
-                navProfile.setOnClickListener(v -> {
-                    currentStep = 13;
-                    updateStepUI();
-                });
-            }
-        }
-
-        int[] postsNavIds = {
-            R.id.nav_item_posts_1,
-            R.id.nav_item_posts_2,
-            R.id.nav_item_posts_4,
-            R.id.nav_item_posts_5,
-            R.id.nav_item_posts_7
-        };
-        for (int id : postsNavIds) {
-            View navPosts = findViewById(id);
-            if (navPosts != null) {
-                navPosts.setOnClickListener(v -> {
-                    currentStep = 8;
-                    updateStepUI();
-                });
-            }
-        }
     }
 
     private void setupListeners() {
         btnNext.setOnClickListener(v -> {
-            if (saving) return;
-            if (currentStep >= 1 && currentStep <= 3) {
-                goToNextStep();
-            } else if (currentStep == 4) {
-                goToNextFromLocation();
-            } else if (currentStep == 5) {
-                // Ảnh đã lưu ngay khi thêm/xóa/đổi thứ tự; ở đây chỉ kiểm tra rồi PATCH draftStep = 6
-                if (photoStep.validateForNext()) goToNextStep();
-            } else if (currentStep == STEP_ROOM_TEST) {
-                goToPreviewFromRoomTest();
-            } else if (currentStep == STEP_PREVIEW) {
-                publish();
-            } else if (currentStep == STEP_SUCCESS) {
-                goToMyPosts();
-            } else if (currentStep == 10) {
-                currentStep = 8;
-                updateStepUI();
-                Toast.makeText(this, "Đã lưu trạng thái bài đăng!", Toast.LENGTH_SHORT).show();
+            if (saving || previewStep.isSubmitting()) return;
+            switch (currentStep) {
+                case STEP_BASIC_INFO:
+                case STEP_PRICE:
+                case STEP_ROOMMATE:
+                    goToNextStep();
+                    break;
+                case STEP_LOCATION:
+                    goToNextFromLocation();
+                    break;
+                case STEP_PHOTOS:
+                    // Ảnh đã lưu ngay khi thêm/xóa/đổi thứ tự; ở đây chỉ kiểm tra rồi PATCH draftStep = 6
+                    if (photoStep.validateForNext()) goToNextStep();
+                    break;
+                case STEP_ROOM_TEST:
+                    if (editMode) finishEdit();
+                    else goToPreviewFromRoomTest();
+                    break;
+                case STEP_PREVIEW:
+                    publish();
+                    break;
+                case STEP_SUCCESS:
+                    goToMyPosts();
+                    break;
             }
         });
 
         // Bước 1–6: "Quay lại" lưu rồi về bước trước; ✕ lưu rồi thoát.
-        // Màn xem trước: nút dưới là "Chỉnh sửa" => về bước 1 (đặc tả bước 7). Các màn cũ giữ điều hướng cũ.
+        // Màn xem trước: nút dưới là "Chỉnh sửa" => về bước 1 (đặc tả bước 7).
         btnBack.setOnClickListener(v -> {
             if (saving || previewStep.isSubmitting()) return;
             if (isFormFlowStep()) {
                 goToPreviousStep();
             } else if (currentStep == STEP_PREVIEW) {
-                currentStep = 1;
+                currentStep = STEP_BASIC_INFO;
                 updateStepUI();
-            } else if (currentStep == STEP_SUCCESS) {
-                openPostDetail(); // nút dưới bên trái ở màn đăng thành công là "Xem bài"
             } else {
-                handleBackNavigation();
+                openPostDetail(); // nút dưới bên trái ở màn đăng thành công là "Xem bài"
             }
         });
         btnBackIcon.setOnClickListener(v -> {
@@ -847,279 +797,24 @@ public class PostFlowActivity extends AppCompatActivity {
             if (isFormFlowStep()) exitFlow();
             else handleBackNavigation();
         });
-
-        if (btnManageStatus != null) {
-            btnManageStatus.setOnClickListener(v -> {
-                currentStep = 10;
-                updateStepUI();
-            });
-        }
-
-        if (btnEditPost != null) {
-            btnEditPost.setOnClickListener(v -> {
-                currentStep = 9;
-                updateStepUI();
-            });
-        }
-
-        // Hai nút của màn sửa bài cũ (currentStep 9, layout_edit_post): Xem trước / Đăng
-        if (btnEditPreview != null) {
-            btnEditPreview.setOnClickListener(v -> {
-                currentStep = STEP_PREVIEW;
-                updateStepUI();
-            });
-        }
-
-        if (btnPublishRoom != null) {
-            btnPublishRoom.setOnClickListener(v -> {
-                currentStep = STEP_SUCCESS;
-                updateStepUI();
-                Toast.makeText(this, "Đăng phòng thành công!", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (optStatusHidden != null) {
-            optStatusHidden.setOnClickListener(v -> {
-                currentStep = 11;
-                updateStepUI();
-            });
-        }
-
-        if (optStatusFound != null) {
-            optStatusFound.setOnClickListener(v -> {
-                currentStep = 11;
-                updateStepUI();
-            });
-        }
-
-        if (optStatusSearching != null) {
-            optStatusSearching.setOnClickListener(v ->
-                Toast.makeText(this, "Trạng thái hiện tại: Đang tìm", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        if (btnCancelDelete != null) {
-            btnCancelDelete.setOnClickListener(v -> {
-                currentStep = 10;
-                updateStepUI();
-            });
-        }
-
-        if (btnConfirmDelete != null) {
-            btnConfirmDelete.setOnClickListener(v -> {
-                currentStep = 12;
-                updateStepUI();
-                Toast.makeText(this, "Đã xóa bài đăng thành công!", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (cardUserProfile != null) {
-            cardUserProfile.setOnClickListener(v -> {
-                currentStep = 15;
-                updateStepUI();
-            });
-        }
-
-        if (menuVerificationSafety != null) {
-            menuVerificationSafety.setOnClickListener(v -> {
-                currentStep = 16;
-                updateStepUI();
-            });
-        }
-
-        if (menuNotifications != null) {
-            menuNotifications.setOnClickListener(v -> {
-                currentStep = 14;
-                updateStepUI();
-            });
-        }
-
-        if (menuSettings != null) {
-            menuSettings.setOnClickListener(v -> {
-                currentStep = 17;
-                updateStepUI();
-            });
-        }
-
-        if (btnLogoutRow != null) {
-            btnLogoutRow.setOnClickListener(v ->
-                Toast.makeText(this, "Đã đăng xuất tài khoản!", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        if (btnLogoutSettings != null) {
-            btnLogoutSettings.setOnClickListener(v ->
-                Toast.makeText(this, "Đã đăng xuất tài khoản!", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        if (btnReadAll != null) {
-            btnReadAll.setOnClickListener(v ->
-                Toast.makeText(this, "Đã đánh dấu đọc tất cả thông báo!", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        if (btnCancelEditProfile != null) {
-            btnCancelEditProfile.setOnClickListener(v -> {
-                currentStep = 13;
-                updateStepUI();
-            });
-        }
-
-        if (btnSaveProfileChanges != null) {
-            btnSaveProfileChanges.setOnClickListener(v -> {
-                currentStep = 13;
-                updateStepUI();
-                Toast.makeText(this, "Lưu thay đổi hồ sơ thành công!", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (btnReverifyPhone != null) {
-            btnReverifyPhone.setOnClickListener(v ->
-                Toast.makeText(this, "Gửi yêu cầu xác minh lại số điện thoại!", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        if (btnSendEmailCode != null) {
-            btnSendEmailCode.setOnClickListener(v ->
-                Toast.makeText(this, "Đã gửi mã xác minh đến email!", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        if (menuChangePasswordItem != null) {
-            menuChangePasswordItem.setOnClickListener(v -> {
-                currentStep = 18;
-                updateStepUI();
-            });
-        }
-
-        if (menuNotifSettingsItem != null) {
-            menuNotifSettingsItem.setOnClickListener(v -> {
-                currentStep = 19;
-                updateStepUI();
-            });
-        }
-
-        if (menuPrivacyAccountItem != null) {
-            menuPrivacyAccountItem.setOnClickListener(v -> {
-                currentStep = 22;
-                updateStepUI();
-            });
-        }
-
-        if (menuFeedbackItem != null) {
-            menuFeedbackItem.setOnClickListener(v -> {
-                currentStep = 21;
-                updateStepUI();
-            });
-        }
-
-        if (btnCancelChangePass != null) {
-            btnCancelChangePass.setOnClickListener(v -> {
-                currentStep = 17;
-                updateStepUI();
-            });
-        }
-
-        if (btnSavePassword != null) {
-            btnSavePassword.setOnClickListener(v -> {
-                currentStep = 17;
-                updateStepUI();
-                Toast.makeText(this, "Đổi mật khẩu thành công!", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (btnDeviceNotifSettings != null) {
-            btnDeviceNotifSettings.setOnClickListener(v ->
-                Toast.makeText(this, "Mở cài đặt thông báo của thiết bị!", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        if (btnLinkSendFeedback != null) {
-            btnLinkSendFeedback.setOnClickListener(v -> {
-                currentStep = 21;
-                updateStepUI();
-            });
-        }
-
-        if (btnCancelFeedback != null) {
-            btnCancelFeedback.setOnClickListener(v -> {
-                currentStep = 17;
-                updateStepUI();
-            });
-        }
-
-        if (btnSubmitFeedbackFinal != null) {
-            btnSubmitFeedbackFinal.setOnClickListener(v -> {
-                currentStep = 17;
-                updateStepUI();
-                Toast.makeText(this, "Gửi phản hồi thành công!", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (menuChangePassPrivItem != null) {
-            menuChangePassPrivItem.setOnClickListener(v -> {
-                currentStep = 18;
-                updateStepUI();
-            });
-        }
-
-        if (btnStayLoggedIn != null) {
-            btnStayLoggedIn.setOnClickListener(v -> {
-                currentStep = 22;
-                updateStepUI();
-            });
-        }
-
-        if (btnConfirmLogout != null) {
-            btnConfirmLogout.setOnClickListener(v ->
-                Toast.makeText(this, "Đã đăng xuất tài khoản thành công!", Toast.LENGTH_SHORT).show()
-            );
-        }
     }
 
-    /**
-     * Back ở các màn ngoài bước 1–6 (xem trước, đăng thành công, quản lý, hồ sơ...). Bước 1–6 dùng goToPreviousStep/exitFlow.
-     * Xem trước / thành công đánh số 23/24 nên phải chỉ rõ, không dùng currentStep-- (sẽ rơi vào màn hồ sơ 22).
-     */
+    /** Back ở màn xem trước / đăng thành công. Bước 1–6 dùng goToPreviousStep/exitFlow. */
     private void handleBackNavigation() {
         if (saving || previewStep.isSubmitting()) return;
         if (currentStep == STEP_PREVIEW) {
             currentStep = STEP_ROOM_TEST;
             updateStepUI();
-            return;
-        }
-        if (currentStep == STEP_SUCCESS) {
+        } else {
             // Bài đã gửi duyệt: không quay lại màn xem trước (tránh bấm "Đăng phòng" lần nữa)
             goToMyPosts();
-            return;
-        }
-        if (currentStep > 1) {
-            if (currentStep == 8) {
-                finish();                   // màn "bài của tôi" cũ: không còn màn đăng thành công phía trước
-                return;
-            } else if (currentStep == 9 || currentStep == 10 || currentStep == 12 || currentStep == 13) {
-                currentStep = 8;
-            } else if (currentStep == 11) {
-                currentStep = 10;
-            } else if (currentStep == 14 || currentStep == 15 || currentStep == 16 || currentStep == 17) {
-                currentStep = 13;
-            } else if (currentStep == 18 || currentStep == 19 || currentStep == 21 || currentStep == 22) {
-                currentStep = 17;
-            } else {
-                currentStep--;
-            }
-            updateStepUI();
-        } else {
-            finish();
         }
     }
 
-    // TODO(hỏi A): currentStep 13–22 là các màn hồ sơ/cài đặt thừa (đã có trong ProfileSubscreenActivity). Chưa xóa ở bước này.
     private void updateStepUI() {
         showStepScreen();
         // Bản đồ bước 4 chỉ đặt tâm được khi đang hiện (lúc ẩn trong ViewFlipper MapView có kích thước 0)
-        if (currentStep == 4) locationStep.onShown();
+        if (currentStep == STEP_LOCATION) locationStep.onShown();
         else locationStep.onHidden();
         // Bước 6: tải lại trạng thái bài test mỗi lần hiện (chưa có bài khi đang tải lần đầu thì đợi loadPost)
         if (currentStep == STEP_ROOM_TEST && !loading) roomTestStep.onShown();
@@ -1129,211 +824,56 @@ public class PostFlowActivity extends AppCompatActivity {
     }
 
     private void showStepScreen() {
-        btnReadAll.setVisibility(View.GONE);
-        // Bước 1–5: ✕ "Thoát" + dòng trạng thái lưu; các màn cũ giữ mũi tên quay lại
+        // Bước 1–6: ✕ "Thoát" + dòng trạng thái lưu; xem trước / thành công dùng mũi tên quay lại
         boolean formFlow = isFormFlowStep();
         btnBackIcon.setImageResource(formFlow ? R.drawable.ic_close : R.drawable.ic_arrow_back);
         btnBackIcon.setContentDescription(getString(formFlow ? R.string.cd_exit_post_flow : R.string.btn_back));
         tvHeaderSubtitle.setOnClickListener(null);
         tvHeaderSubtitle.setClickable(false);
-        if (formFlow) showSaveStatus(saveStatus);
-        View bottomNavEdit = findViewById(R.id.bottom_nav_bar_edit);
-        if (bottomNavEdit != null) {
-            bottomNavEdit.setVisibility(View.GONE);
-        }
+        bottomBar.setVisibility(View.VISIBLE);
+        progressSection.setVisibility(formFlow && !singleStep ? View.VISIBLE : View.GONE);
 
-        if (currentStep == 1) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_create_post);
-            progressSection.setVisibility(View.VISIBLE);
-            bottomBar.setVisibility(View.VISIBLE);
-            showProgress(1);
-            btnBack.setVisibility(View.GONE);
+        if (formFlow) {
+            showSaveStatus(saveStatus);
+            tvHeaderTitle.setText(editMode ? R.string.title_edit_post : R.string.title_create_post);
+            showProgress(currentStep);
+            btnBack.setVisibility(currentStep == STEP_BASIC_INFO || singleStep ? View.GONE : View.VISIBLE);
             btnBack.setText(R.string.btn_back);
-            btnNext.setText(R.string.btn_next);
-            viewFlipper.setDisplayedChild(0);
-        } else if (currentStep == 2) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_create_post);
-            progressSection.setVisibility(View.VISIBLE);
-            bottomBar.setVisibility(View.VISIBLE);
-            showProgress(2);
-            btnBack.setVisibility(View.VISIBLE);
-            btnBack.setText(R.string.btn_back);
-            btnNext.setText(R.string.btn_next);
-            viewFlipper.setDisplayedChild(1);
-        } else if (currentStep == 3) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_create_post);
-            progressSection.setVisibility(View.VISIBLE);
-            bottomBar.setVisibility(View.VISIBLE);
-            showProgress(3);
-            btnBack.setVisibility(View.VISIBLE);
-            btnBack.setText(R.string.btn_back);
-            btnNext.setText(R.string.btn_next);
-            viewFlipper.setDisplayedChild(2);
-        } else if (currentStep == 4) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_create_post);
-            progressSection.setVisibility(View.VISIBLE);
-            bottomBar.setVisibility(View.VISIBLE);
-            showProgress(4);
-            btnBack.setVisibility(View.VISIBLE);
-            btnBack.setText(R.string.btn_back);
-            btnNext.setText(R.string.btn_next);
-            viewFlipper.setDisplayedChild(3);
-        } else if (currentStep == 5) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_create_post);
-            progressSection.setVisibility(View.VISIBLE);
-            bottomBar.setVisibility(View.VISIBLE);
-            showProgress(5);
-            btnBack.setVisibility(View.VISIBLE);
-            btnBack.setText(R.string.btn_back);
-            btnNext.setText(R.string.btn_next);
-            viewFlipper.setDisplayedChild(4);
-        } else if (currentStep == STEP_ROOM_TEST) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_create_post);
-            progressSection.setVisibility(View.VISIBLE);
-            bottomBar.setVisibility(View.VISIBLE);
-            showProgress(STEP_ROOM_TEST);
-            btnBack.setVisibility(View.VISIBLE);
-            btnBack.setText(R.string.btn_back);
-            btnNext.setText(R.string.btn_preview);
-            // Màn bước 6 nằm cuối ViewFlipper (không lệch số thứ tự các màn cũ)
-            viewFlipper.setDisplayedChild(viewFlipper.indexOfChild(findViewById(R.id.layout_step_6)));
+            btnNext.setText(nextButtonText());
         } else if (currentStep == STEP_PREVIEW) {
-            tvHeaderCaption.setVisibility(View.GONE);
             tvHeaderTitle.setText(R.string.title_preview_post);
             tvHeaderSubtitle.setText(R.string.subtitle_preview_post);
             tvHeaderSubtitle.setVisibility(View.VISIBLE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.VISIBLE);
             btnBack.setVisibility(View.VISIBLE);
             btnBack.setText(R.string.btn_edit);
             btnNext.setText(R.string.btn_publish);
-            viewFlipper.setDisplayedChild(5);
-        } else if (currentStep == STEP_SUCCESS) {
-            tvHeaderCaption.setVisibility(View.GONE);
+        } else {
             tvHeaderTitle.setText(R.string.title_post_success_header);
             tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.VISIBLE);
             btnBack.setVisibility(View.VISIBLE);
             btnBack.setText(R.string.post_btn_view_post);
             btnNext.setText(R.string.post_btn_back_to_my_posts);
-            viewFlipper.setDisplayedChild(6);
-        } else if (currentStep == 8) {
-            tvHeaderCaption.setVisibility(View.VISIBLE);
-            tvHeaderCaption.setText(R.string.caption_posted);
-            tvHeaderTitle.setText(R.string.title_my_post_header);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(7);
-        } else if (currentStep == 9) {
-            tvHeaderCaption.setVisibility(View.VISIBLE);
-            tvHeaderCaption.setText(R.string.caption_draft_saved);
-            tvHeaderTitle.setText(R.string.title_edit_post);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            if (bottomNavEdit != null) {
-                bottomNavEdit.setVisibility(View.VISIBLE);
-            }
-            viewFlipper.setDisplayedChild(8);
-        } else if (currentStep == 10) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_manage_status);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.VISIBLE);
-            btnBack.setVisibility(View.VISIBLE);
-            btnBack.setText(R.string.btn_cancel);
-            btnNext.setText(R.string.btn_save_status);
-            viewFlipper.setDisplayedChild(9);
-        } else if (currentStep == 11) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_delete_post_header);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(10);
-        } else if (currentStep == 12) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_drafts_header);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(11);
-        } else if (currentStep == 13) {
-            tvHeaderCaption.setVisibility(View.VISIBLE);
-            tvHeaderCaption.setText(R.string.caption_member_since);
-            tvHeaderTitle.setText(R.string.title_my_profile);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(12);
-        } else if (currentStep == 14) {
-            tvHeaderCaption.setVisibility(View.VISIBLE);
-            tvHeaderCaption.setText(R.string.caption_inbox);
-            tvHeaderTitle.setText(R.string.title_notifications);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            btnReadAll.setVisibility(View.VISIBLE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(13);
-        } else if (currentStep == 15) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_edit_profile);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(14);
-        } else if (currentStep == 16) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_verification_safety);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(15);
-        } else if (currentStep == 17) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_settings);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(16);
-        } else if (currentStep == 18) {
-            tvHeaderCaption.setVisibility(View.VISIBLE);
-            tvHeaderCaption.setText(R.string.caption_account_security);
-            tvHeaderTitle.setText(R.string.menu_change_password);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(17);
-        } else if (currentStep == 19) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_notif_settings_header);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(18);
-        } else if (currentStep == 21) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_send_feedback_header);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(20);
-        } else if (currentStep == 22) {
-            tvHeaderCaption.setVisibility(View.GONE);
-            tvHeaderTitle.setText(R.string.title_privacy_account_header);
-            tvHeaderSubtitle.setVisibility(View.GONE);
-            progressSection.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
-            viewFlipper.setDisplayedChild(21);
+        }
+        viewFlipper.setDisplayedChild(viewFlipper.indexOfChild(findViewById(screenId(currentStep))));
+    }
+
+    private int nextButtonText() {
+        if (singleStep) return R.string.post_edit_done;
+        if (currentStep != STEP_ROOM_TEST) return R.string.btn_next;
+        if (!editMode) return R.string.btn_preview;
+        return rejectedPost ? R.string.my_post_resubmit : R.string.post_edit_done;
+    }
+
+    private static int screenId(int step) {
+        switch (step) {
+            case STEP_PRICE: return R.id.layout_step_2;
+            case STEP_ROOMMATE: return R.id.layout_step_3;
+            case STEP_LOCATION: return R.id.layout_step_4;
+            case STEP_PHOTOS: return R.id.layout_step_5;
+            case STEP_ROOM_TEST: return R.id.layout_step_6;
+            case STEP_PREVIEW: return R.id.layout_preview;
+            case STEP_SUCCESS: return R.id.layout_success;
+            default: return R.id.layout_step_1;
         }
     }
 }

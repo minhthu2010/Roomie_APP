@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Màn Bản nháp bài đăng (DraftPostsActivity). layout_draft_posts cũ vẫn nằm trong PostFlowActivity, chờ bước 9 dọn. -->
+<!-- Màn Bản nháp bài đăng (DraftPostsActivity). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main_root"
