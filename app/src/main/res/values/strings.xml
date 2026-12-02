@@ -144,8 +144,6 @@
     <string name="quiz_retake_subtitle">HỒ SƠ THÓI QUEN</string>
     <string name="quiz_room_subtitle">BÀI ĐĂNG PHÒNG</string>
     <string name="quiz_room_title">Nếp sống ở phòng</string>
-    <string name="quiz_time_left"></string>
-    <string name="quiz_time_left_format">Còn khoảng %1$d phút</string>
     <string name="quiz_instruction">Chọn điều giống bạn nhất khi sống chung.</string>
     <string name="btn_next">Tiếp tục →</string>
     <string name="btn_finish">Hoàn tất</string>

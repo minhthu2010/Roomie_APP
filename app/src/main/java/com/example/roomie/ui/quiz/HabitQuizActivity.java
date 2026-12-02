@@ -63,7 +63,6 @@ public class HabitQuizActivity extends AppCompatActivity {
     private boolean saving = false;
 
     private TextView tvQuestionNumber;
-    private TextView tvTimeLeft;
     private ProgressBar pbQuizProgress;
     private TextView tvQuestionTitle;
 
@@ -108,7 +107,6 @@ public class HabitQuizActivity extends AppCompatActivity {
         }
 
         tvQuestionNumber = findViewById(R.id.tv_question_number);
-        tvTimeLeft = findViewById(R.id.tv_time_left);
         pbQuizProgress = findViewById(R.id.pb_quiz_progress);
         tvQuestionTitle = findViewById(R.id.tv_question_title);
 
@@ -247,12 +245,6 @@ public class HabitQuizActivity extends AppCompatActivity {
 
         if (tvQuestionNumber != null) {
             tvQuestionNumber.setText(String.format(Locale.getDefault(), "Câu %d / %d", currentQuestion + 1, total));
-        }
-        if (tvTimeLeft != null) {
-            // Khoảng 25 giây mỗi câu; sửa 1 câu thì không cần hiện thời gian
-            int minutesLeft = Math.max(1, Math.round((total - currentQuestion) * 0.4f));
-            tvTimeLeft.setVisibility(singleQuestion ? View.INVISIBLE : View.VISIBLE);
-            tvTimeLeft.setText(getString(R.string.quiz_time_left_format, minutesLeft));
         }
         if (pbQuizProgress != null) pbQuizProgress.setProgress(currentQuestion + 1);
         if (tvQuestionTitle != null) {

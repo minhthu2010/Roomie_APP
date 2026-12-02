@@ -97,15 +97,6 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tv_time_left"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:text="@string/quiz_time_left"
-                android:textColor="@color/text_subtitle"
-                android:textSize="12sp" />
-
             <ProgressBar
                 android:id="@+id/pb_quiz_progress"
                 style="?android:attr/progressBarStyleHorizontal"
