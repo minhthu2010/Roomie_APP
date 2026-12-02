@@ -26,6 +26,8 @@ import com.example.roomie.data.accounts.AccountsApi;
 import com.example.roomie.data.remote.ApiCallback;
 import com.example.roomie.data.remote.ApiClient;
 import com.example.roomie.data.remote.SessionManager;
+import com.example.roomie.ui.home.HomeActivity;
+import com.example.roomie.ui.post.PostFlowActivity;
 import com.example.roomie.ui.quiz.QuizIntroActivity;
 
 import java.util.Calendar;
@@ -171,6 +173,11 @@ public class ProfileSetupActivity extends AppCompatActivity {
         selected.setTextColor(getColor(R.color.text_white));
         other.setBackgroundResource(R.drawable.bg_pill_unselected);
         other.setTextColor(getColor(R.color.text_title));
+        // Dòng "Tiếp theo" báo trước màn sẽ mở sau khi lưu (bài test hoặc đăng phòng)
+        TextView nextTitle = findViewById(R.id.tv_next_quiz_title);
+        TextView nextSub = findViewById(R.id.tv_quiz_subtext);
+        if (nextTitle != null) nextTitle.setText(findRoom ? R.string.next_quiz_intro : R.string.next_post_room);
+        if (nextSub != null) nextSub.setText(findRoom ? R.string.quiz_subtext : R.string.next_post_room_sub);
     }
 
     // Điền lại những gì đã lưu (người dùng quay lại màn này lần 2)
@@ -244,12 +251,23 @@ public class ProfileSetupActivity extends AppCompatActivity {
             @Override
             public void onSuccess(AccountModels.Profile profile) {
                 AppNotificationHelper.showSuccess(ProfileSetupActivity.this, "Đã lưu hồ sơ thành công!");
-                new SessionManager(ProfileSetupActivity.this).saveDisplayName(profile.displayName);
+                SessionManager session = new SessionManager(ProfileSetupActivity.this);
+                session.saveDisplayName(profile.displayName);
+                session.saveOnboardingGoal(profile.onboardingGoal);
                 button.setEnabled(true);
-                if (getIntent().getBooleanExtra(EXTRA_FIRST_SETUP, false)) {
+                if (!getIntent().getBooleanExtra(EXTRA_FIRST_SETUP, false)) {
+                    finish();
+                } else if (isFindRoomSelected) {
+                    // Tìm phòng: làm bài test thói quen để app tính độ hợp với từng phòng.
                     // Giữ màn này dưới bài test để nút quay lại ở bước 3 trở về đây
                     startActivity(new Intent(ProfileSetupActivity.this, QuizIntroActivity.class));
                 } else {
+                    // Tìm bạn cùng phòng (đã có phòng): đăng phòng để người tìm phòng phù hợp thấy bạn.
+                    // Home nằm dưới màn đăng bài nên đăng xong / quay lại đều về Home.
+                    Intent home = new Intent(ProfileSetupActivity.this, HomeActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    Intent post = new Intent(ProfileSetupActivity.this, PostFlowActivity.class);
+                    startActivities(new Intent[]{home, post});
                     finish();
                 }
             }

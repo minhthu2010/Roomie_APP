@@ -173,6 +173,8 @@ public final class AccountModels {
         public boolean emailVerified;
         public boolean profileCompleted;
         public String createdAt;
+        /** find_room | find_roommate | both | null */
+        public String onboardingGoal;
     }
 
     public static class Profile extends User {
@@ -195,7 +197,6 @@ public final class AccountModels {
         public Long budgetMax;
         public String moveInDate;
         public String preferredGender;
-        public String onboardingGoal;
         public boolean notificationsEnabled;
     }
 

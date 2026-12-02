@@ -28,6 +28,7 @@ import com.example.roomie.data.accounts.AccountModels;
 import com.example.roomie.data.accounts.AccountsApi;
 import com.example.roomie.data.accounts.PushManager;
 import com.example.roomie.ui.profile.ProfileSubscreenActivity;
+import com.example.roomie.ui.post.PostFlowActivity;
 import com.example.roomie.ui.filter.BoLocActivity;
 import com.example.roomie.ui.search.ProvinceStore;
 import com.example.roomie.ui.search.RoomCardBinder;
@@ -370,12 +371,23 @@ public class HomeActivity extends AppCompatActivity {
         super.onResume();
         showGreeting();
         bindNotificationBell();
+        bindRoommateCta();
         // Tỉnh theo hồ sơ của tài khoản đang đăng nhập (mới thiết lập / vừa sửa hồ sơ / đổi tài khoản)
         ProvinceStore.syncWithProfile(this, () -> {
             // Phường / quận đang tìm thuộc tỉnh cũ -> bỏ
             if (criteria.wardCode != null || criteria.area != null) criteria.clearLocation();
             reload();
         });
+    }
+
+    // Người A: người chọn "Tìm bạn cùng phòng" lúc thiết lập hồ sơ thấy thẻ gợi ý đăng phòng
+    private void bindRoommateCta() {
+        View cta = findViewById(R.id.layout_roommate_cta);
+        if (cta == null) return;
+        boolean show = new SessionManager(this).isLookingForRoommate();
+        cta.setVisibility(show ? View.VISIBLE : View.GONE);
+        findViewById(R.id.btn_roommate_cta).setOnClickListener(v ->
+                startActivity(new Intent(this, PostFlowActivity.class)));
     }
 
     // Chuông thông báo góc phải (người A): mở màn Thông báo, chấm đỏ khi có thông báo chưa đọc

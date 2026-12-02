@@ -386,6 +386,7 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
                 public void onSuccess(AccountModels.Profile profile) {
                     AppNotificationHelper.showSuccess(ProfileSubscreenActivity.this, "Đã lưu thay đổi");
                     new SessionManager(ProfileSubscreenActivity.this).saveDisplayName(profile.displayName);
+                    new SessionManager(ProfileSubscreenActivity.this).saveOnboardingGoal(profile.onboardingGoal);
                     save.setEnabled(true);
                     onBackPressed();
                 }

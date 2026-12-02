@@ -24,7 +24,11 @@ public final class AuthFlow {
     }
 
     public static void openApp(Activity activity, AccountModels.User user) {
-        if (user != null) new SessionManager(activity).saveDisplayName(user.displayName);
+        if (user != null) {
+            SessionManager session = new SessionManager(activity);
+            session.saveDisplayName(user.displayName);
+            session.saveOnboardingGoal(user.onboardingGoal);
+        }
         // Gắn máy này với tài khoản để nhận thông báo đẩy (mỗi lần vào app, phòng khi token đổi)
         PushManager.registerCurrentToken(activity);
         Intent intent;
