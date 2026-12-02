@@ -103,7 +103,7 @@ const IDS = {
          ON CONFLICT DO NOTHING`, [postId, amenities]);
     }
 
-    // Ảnh mẫu (vẽ bằng scripts/sampleImages.js vào uploads/seed). Thêm ảnh vào bài đã duyệt
+    // Ảnh mẫu (ảnh thật trong scripts/assets/rooms, chép vào uploads/seed). Thêm ảnh vào bài đã duyệt
     // sẽ kích hoạt trigger duyệt lại, nên tắt trigger đó trong transaction này.
     const CAPTIONS = ['Không gian phòng', 'Góc cửa sổ', 'Khu bếp & kệ đồ', 'Góc học tập'];
     await c.query('ALTER TABLE post_images DISABLE TRIGGER trg_post_images_material_reapproval');
