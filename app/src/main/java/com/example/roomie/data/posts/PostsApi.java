@@ -89,4 +89,17 @@ public interface PostsApi {
     @PUT("me/room-posts/{postId}/images/order")
     Call<ApiResponse<PostModels.ImagesResult>> reorderImages(@Path("postId") String postId,
                                                              @Body PostModels.ReorderImagesRequest body);
+
+    // ---------- Báo cáo bài đăng ----------
+
+    /**
+     * Tối đa 3 ảnh (field "images", có thể rỗng); description = null thì không gửi, bắt buộc khi lý do là "other".
+     * Đã có báo cáo đang mở cho bài này thì 409 ALREADY_REPORTED; bài của chính mình thì 422.
+     */
+    @Multipart
+    @POST("reports")
+    Call<ApiResponse<PostModels.Report>> createReport(@Part("postId") RequestBody postId,
+                                                      @Part("reasonCode") RequestBody reasonCode,
+                                                      @Part("description") RequestBody description,
+                                                      @Part List<MultipartBody.Part> images);
 }

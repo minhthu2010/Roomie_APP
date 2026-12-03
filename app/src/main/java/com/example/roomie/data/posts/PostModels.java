@@ -140,6 +140,15 @@ public final class PostModels {
         public int savedCount;
     }
 
+    /** Kết quả POST /reports */
+    public static class Report {
+        public String reportId;
+        public String postId;
+        public String reasonCode;          // false_information | scam | inappropriate_content | duplicate | other
+        public String status;              // submitted | under_review | resolved | rejected
+        public String createdAt;           // ISO 8601 UTC
+    }
+
     /**
      * Body của PATCH /me/room-posts/:postId. Trường để null thì không gửi (giữ giá trị cũ);
      * muốn xóa giá trị đã lưu thì gọi {@link #clear(String)}; chuỗi "" cũng là xóa (với ô chữ).
