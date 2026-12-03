@@ -163,6 +163,9 @@ public class ChiTietPhongActivity extends AppCompatActivity {
 
         SaveToggle.bindIcon(findViewById(R.id.img_favorite), room.isSaved);
 
+        // Chủ bài không báo cáo được bài của mình
+        findViewById(R.id.btn_report).setVisibility(room.isOwnPost ? View.GONE : View.VISIBLE);
+
         // Giá, tiêu đề, địa chỉ
         setText(R.id.tv_price, getString(R.string.detail_price_month, RoomFormat.money(room.monthlyRent)));
         setText(R.id.tv_title, room.title);

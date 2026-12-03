@@ -94,18 +94,20 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tv_report_reason"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="@string/status_reason"
+                    tools:text="@string/status_reason"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/tv_report_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="@string/status_timestamp"
+                    tools:text="@string/status_timestamp"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>

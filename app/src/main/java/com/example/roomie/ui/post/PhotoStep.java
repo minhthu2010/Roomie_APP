@@ -2,10 +2,6 @@ package com.example.roomie.ui.post;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Matrix;
-import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -39,19 +35,13 @@ import com.example.roomie.data.remote.ApiCallback;
 import com.example.roomie.data.remote.ApiResponse;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
-import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
 import retrofit2.Call;
@@ -68,11 +58,8 @@ import retrofit2.Call;
 class PhotoStep {
 
     static final int MAX_PHOTOS = 10;
-    private static final int MAX_EDGE = 1600;
-    private static final int JPEG_QUALITY = 80;
     private static final String CACHE_DIR = "post_upload";
     private static final int SPAN = 3;
-    private static final MediaType JPEG = MediaType.get("image/jpeg");
 
     private enum State { QUEUED, COMPRESSING, UPLOADING, FAILED }
 
@@ -107,6 +94,7 @@ class PhotoStep {
     private final Handler main = new Handler(Looper.getMainLooper());
     /** Một luồng nền duy nhất: giải mã/nén lần lượt từng ảnh, tránh hết bộ nhớ. */
     private final ExecutorService compressor = Executors.newSingleThreadExecutor();
+    private final PhotoCompressor photos;
 
     private final TextView tvCount;
     private final PhotoAdapter adapter;
@@ -123,6 +111,7 @@ class PhotoStep {
 
     PhotoStep(AppCompatActivity activity, PostsApi api, Supplier<String> postId, Runnable onRequiresReapproval) {
         this.activity = activity;
+        photos = new PhotoCompressor(activity, CACHE_DIR);
         this.api = api;
         this.postId = postId;
         this.onRequiresReapproval = onRequiresReapproval;
@@ -139,7 +128,7 @@ class PhotoStep {
         pickLauncher = activity.registerForActivityResult(new PickPhotos(), this::onPicked);
 
         // File nén còn sót từ lần trước (app bị đóng giữa chừng)
-        deleteDir(new File(activity.getCacheDir(), CACHE_DIR));
+        photos.clear();
         updateCount();
     }
 
@@ -188,7 +177,7 @@ class PhotoStep {
         main.removeCallbacksAndMessages(null);
         compressor.shutdownNow();
         if (uploadCall != null) uploadCall.cancel();
-        deleteDir(new File(activity.getCacheDir(), CACHE_DIR));
+        photos.clear();
     }
 
     // ---------- Chọn ảnh ----------
@@ -259,7 +248,7 @@ class PhotoStep {
         item.state = State.COMPRESSING;
         refresh(item);
         compressor.execute(() -> {
-            File file = compress(item.uri);
+            File file = photos.compress(item.uri);
             main.post(() -> {
                 if (destroyed) return;
                 if (file == null) {
@@ -272,7 +261,7 @@ class PhotoStep {
                 }
                 item.file = file;
                 if (!items.contains(item)) {          // đã bị bỏ trong lúc nén
-                    deleteQuietly(file);
+                    PhotoCompressor.deleteQuietly(file);
                     working = null;
                     pump();
                     return;
@@ -291,7 +280,7 @@ class PhotoStep {
         item.state = State.UPLOADING;
         refresh(item);
         MultipartBody.Part part = MultipartBody.Part.createFormData(
-                "images", item.file.getName(), RequestBody.create(item.file, JPEG));
+                "images", item.file.getName(), RequestBody.create(item.file, PhotoCompressor.JPEG));
         Call<ApiResponse<PostModels.ImagesResult>> call = api.uploadImages(id, Collections.singletonList(part));
         uploadCall = call;
         call.enqueue(new ApiCallback<PostModels.ImagesResult>(activity) {
@@ -299,7 +288,7 @@ class PhotoStep {
             public void onSuccess(PostModels.ImagesResult data) {
                 uploadCall = null;
                 working = null;
-                deleteQuietly(item.file);
+                PhotoCompressor.deleteQuietly(item.file);
                 items.remove(item);
                 if (data != null) applyResult(data);   // ảnh vừa xong thành ảnh thật, các ô chờ giữ nguyên
                 else adapter.notifyDataSetChanged();
@@ -334,72 +323,9 @@ class PhotoStep {
         int index = items.indexOf(item);
         if (index < 0) return;
         items.remove(index);
-        if (item != working) deleteQuietly(item.file);
+        if (item != working) PhotoCompressor.deleteQuietly(item.file);
         adapter.notifyDataSetChanged();
         updateCount();
-    }
-
-    /** Chạy trên luồng nền. Không đọc được ảnh thì trả null (không crash). */
-    @Nullable
-    private File compress(@Nullable Uri uri) {
-        if (uri == null) return null;
-        Bitmap bitmap = null;
-        try {
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            try (InputStream in = activity.getContentResolver().openInputStream(uri)) {
-                if (in == null) return null;
-                BitmapFactory.decodeStream(in, null, bounds);
-            }
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
-
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inSampleSize = PhotoSizing.sampleSize(bounds.outWidth, bounds.outHeight, MAX_EDGE);
-            try (InputStream in = activity.getContentResolver().openInputStream(uri)) {
-                if (in == null) return null;
-                bitmap = BitmapFactory.decodeStream(in, null, opts);
-            }
-            if (bitmap == null) return null;
-
-            int[] size = PhotoSizing.targetSize(bitmap.getWidth(), bitmap.getHeight(), MAX_EDGE);
-            Matrix matrix = new Matrix();
-            matrix.postScale((float) size[0] / bitmap.getWidth(), (float) size[1] / bitmap.getHeight());
-            int rotation = exifRotation(uri); // ảnh chụp bằng điện thoại hay lưu nằm ngang + thẻ EXIF
-            if (rotation != 0) matrix.postRotate(rotation);
-            if (!matrix.isIdentity()) {
-                Bitmap out = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
-                if (out != bitmap) bitmap.recycle();
-                bitmap = out;
-            }
-
-            File dir = new File(activity.getCacheDir(), CACHE_DIR);
-            if (!dir.isDirectory() && !dir.mkdirs()) return null;
-            File file = new File(dir, UUID.randomUUID() + ".jpg");
-            try (OutputStream out = new FileOutputStream(file)) {
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) {
-                    deleteQuietly(file);
-                    return null;
-                }
-            }
-            return file;
-        } catch (IOException | SecurityException | IllegalArgumentException | OutOfMemoryError e) {
-            return null;
-        } finally {
-            if (bitmap != null) bitmap.recycle();
-        }
-    }
-
-    private int exifRotation(Uri uri) {
-        try (InputStream in = activity.getContentResolver().openInputStream(uri)) {
-            if (in == null) return 0;
-            int o = new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
-            if (o == ExifInterface.ORIENTATION_ROTATE_90) return 90;
-            if (o == ExifInterface.ORIENTATION_ROTATE_180) return 180;
-            if (o == ExifInterface.ORIENTATION_ROTATE_270) return 270;
-        } catch (IOException | RuntimeException ignored) {
-            // không đọc được EXIF thì giữ nguyên hướng
-        }
-        return 0;
     }
 
     // ---------- Ảnh đã lưu: ảnh bìa, xóa, đổi thứ tự ----------
@@ -637,16 +563,5 @@ class PhotoStep {
             itemView.setOnClickListener(failed ? v -> retry(item) : null);
             itemView.setOnLongClickListener(null);
         }
-    }
-
-    // ---------- File tạm ----------
-
-    private static void deleteQuietly(@Nullable File file) {
-        if (file != null && file.exists() && !file.delete()) file.deleteOnExit();
-    }
-
-    private static void deleteDir(File dir) {
-        File[] files = dir.listFiles();
-        if (files != null) for (File f : files) deleteQuietly(f);
     }
 }
