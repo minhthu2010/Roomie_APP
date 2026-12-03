@@ -49,7 +49,8 @@ async function sendPush(userId, { notificationId, type, title, body, payload }) 
     tokens,
     notification: { title, body },
     data: { ...toStringMap(payload), notificationId, type },
-    android: { priority: 'high', notification: { channelId: 'roomie_default' } },
+    // clickAction: bấm thông báo mở NotificationOpenActivity trong app (mở đúng bài theo postId)
+    android: { priority: 'high', notification: { channelId: 'roomie_default', clickAction: 'com.example.roomie.OPEN_NOTIFICATION' } },
   });
 
   // Token đã gỡ app / hết hạn: xóa khỏi DB

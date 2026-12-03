@@ -225,6 +225,19 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Bấm thông báo đẩy: mở đúng bài (server gửi click_action này) -->
+        <activity
+            android:name=".ui.profile.NotificationOpenActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.example.roomie.OPEN_NOTIFICATION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Thông báo đẩy Firebase (người A) -->
         <service
             android:name=".data.accounts.RoomieMessagingService"

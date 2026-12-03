@@ -85,6 +85,31 @@
             android:textColor="@color/roomie_text_primary"
             android:textSize="15sp" />
 
+        <!-- Số điện thoại (người A): bài đăng mới tự điền sẵn số này -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="@string/label_phone"
+            android:textColor="@color/roomie_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/et_edit_phone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:autofillHints="phone"
+            android:background="@drawable/bg_edit_text"
+            android:hint="@string/hint_phone"
+            android:importantForAutofill="no"
+            android:inputType="phone"
+            android:maxLength="20"
+            android:padding="14dp"
+            android:textColor="@color/roomie_text_primary"
+            android:textSize="15sp" />
+
         <!-- Field 2: Nghề nghiệp -->
         <TextView
             android:layout_width="match_parent"

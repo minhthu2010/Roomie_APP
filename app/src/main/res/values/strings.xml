@@ -109,6 +109,8 @@
     <string name="change_avatar_subtext">Ảnh rõ mặt giúp dễ làm quen</string>
     <string name="label_display_name">Tên hiển thị</string>
     <string name="hint_display_name">Nhập tên hiển thị</string>
+    <string name="label_phone">Số điện thoại</string>
+    <string name="hint_phone">Nhập số điện thoại</string>
     <string name="label_occupation">Nghề nghiệp</string>
     <string name="label_location">Khu vực muốn tìm phòng</string>
     <string name="label_bio">Giới thiệu ngắn</string>
