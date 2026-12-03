@@ -223,6 +223,7 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
         View save = root.findViewById(R.id.btn_save_profile_changes);
         if (save == null) return;
         EditText etName = root.findViewById(R.id.et_edit_display_name);
+        EditText etPhone = root.findViewById(R.id.et_edit_phone);
         EditText etOccupation = root.findViewById(R.id.et_edit_occupation);
         EditText etSchool = root.findViewById(R.id.et_edit_school);
         EditText etAbout = root.findViewById(R.id.et_edit_about_me);
@@ -230,7 +231,7 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
         editAvatarView = root.findViewById(R.id.iv_edit_avatar);
 
         // Bỏ chữ mẫu trong layout, chờ dữ liệu thật
-        for (EditText field : new EditText[]{etName, etOccupation, etSchool, etAbout, etArea}) field.setText("");
+        for (EditText field : new EditText[]{etName, etPhone, etOccupation, etSchool, etAbout, etArea}) field.setText("");
 
         editAvatarView.setOnClickListener(ignored -> pickAvatar.launch("image/*"));
 
@@ -321,6 +322,7 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
             public void onSuccess(AccountModels.Profile p) {
                 if (p == null) return;
                 etName.setText(p.displayName);
+                etPhone.setText(p.phoneNumber != null ? p.phoneNumber : "");
                 String occ = ProfileUi.label(ProfileUi.OCCUPATION_LABELS, ProfileUi.OCCUPATION_VALUES, p.occupation);
                 etOccupation.setText(occ != null ? occ : "");
                 etSchool.setText(p.schoolOrWorkplace != null ? p.schoolOrWorkplace : "");
@@ -352,8 +354,15 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
                 AppNotificationHelper.showError(this, "Vui lòng nhập tên hiển thị");
                 return;
             }
+            // Cùng quy tắc với backend: bỏ dấu cách, chấm, gạch rồi phải còn đúng 10 chữ số
+            String phone = etPhone.getText().toString().replaceAll("[\\s.-]", "");
+            if (!phone.isEmpty() && !phone.matches("[0-9]{10}")) {
+                AppNotificationHelper.showError(this, "Số điện thoại không hợp lệ (phải gồm đúng 10 chữ số)");
+                return;
+            }
             AccountModels.UpdateProfileRequest body = new AccountModels.UpdateProfileRequest();
             body.displayName = name;
+            body.phoneNumber = phone;   // "" = xóa số
             body.occupation = ProfileUi.value(ProfileUi.OCCUPATION_LABELS, ProfileUi.OCCUPATION_VALUES,
                     etOccupation.getText().toString());
             body.schoolOrWorkplace = etSchool.getText().toString().trim();

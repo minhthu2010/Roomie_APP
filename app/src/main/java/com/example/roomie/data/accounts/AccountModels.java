@@ -154,6 +154,14 @@ public final class AccountModels {
         public String body;
         public boolean isRead;
         public String createdAt;
+        /** Dữ liệu kèm theo, ví dụ {"postId": "..."} (kiểm duyệt, sắp hết hạn, báo cáo) */
+        public java.util.Map<String, Object> payload;
+
+        /** postId trong payload, null nếu thông báo không gắn với bài nào */
+        public String postId() {
+            Object id = payload != null ? payload.get("postId") : null;
+            return id instanceof String && !((String) id).isEmpty() ? (String) id : null;
+        }
     }
 
     public static class AuthResult {

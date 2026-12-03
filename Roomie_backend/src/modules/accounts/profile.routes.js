@@ -17,7 +17,7 @@ const updateProfileBody = z.object({
   fullName: z.string().trim().min(2).max(150).optional(),
   displayName: z.string().trim().min(1, 'Vui lòng nhập tên hiển thị').max(120).optional(),
   phoneNumber: z.string().trim().transform((v) => v.replace(/[\s.-]/g, ''))
-    .pipe(z.union([z.literal(''), z.string().regex(/^\+?[0-9]{9,15}$/, 'Số điện thoại không hợp lệ')]))
+    .pipe(z.union([z.literal(''), z.string().regex(/^[0-9]{10}$/, 'Số điện thoại phải gồm đúng 10 chữ số')]))
     .transform((v) => (v === '' ? null : v)).nullable().optional(),
   bio: optionalText(500),
   gender: z.enum(['female', 'male', 'other', 'prefer_not_to_say']).nullable().optional(),

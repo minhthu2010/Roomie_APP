@@ -154,7 +154,14 @@ async function updateMyProfile(userId, input) {
     if (input.notificationsEnabled !== undefined) await setNotificationsEnabled(userId, input.notificationsEnabled, c);
     const user = buildSet(input, USER_FIELDS, 1);
     if (user.sets.length) {
-      await c.query(`UPDATE users SET ${user.sets.join(', ')} WHERE user_id = $1`, [userId, ...user.values]);
+      try {
+        await c.query(`UPDATE users SET ${user.sets.join(', ')} WHERE user_id = $1`, [userId, ...user.values]);
+      } catch (err) {
+        if (err.code === '23505' && err.constraint === 'uq_users_phone') {
+          throw AppError.validation([{ field: 'phoneNumber', message: 'Số điện thoại này đã được tài khoản khác sử dụng' }]);
+        }
+        throw err;
+      }
     }
 
     await c.query('INSERT INTO user_profiles (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [userId]);

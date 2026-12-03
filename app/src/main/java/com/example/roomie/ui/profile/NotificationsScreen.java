@@ -1,5 +1,6 @@
 package com.example.roomie.ui.profile;
 
+import android.content.Intent;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -24,7 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
-/** Màn Thông báo (layout_notifications, mở từ chuông ở Home): chạm để đánh dấu đã đọc, nhấn giữ để xóa. */
+/** Màn Thông báo (layout_notifications, mở từ chuông ở Home): chạm để đánh dấu đã đọc và mở bài, nhấn giữ để xóa. */
 final class NotificationsScreen {
 
     private static final int PAGE_SIZE = 20;
@@ -100,12 +101,15 @@ final class NotificationsScreen {
         View dot = card.findViewById(R.id.view_unread_dot);
         dot.setVisibility(n.isRead ? View.GONE : View.VISIBLE);
 
-        // Chạm: đánh dấu đã đọc (chấm đỏ biến mất)
+        // Chạm: đánh dấu đã đọc (chấm đỏ biến mất), có postId thì mở bài
         card.setOnClickListener(v -> {
-            if (n.isRead) return;
-            n.isRead = true;
-            dot.setVisibility(View.GONE);
-            api.markNotificationRead(n.notificationId).enqueue(silent());
+            if (!n.isRead) {
+                n.isRead = true;
+                dot.setVisibility(View.GONE);
+                api.markNotificationRead(n.notificationId).enqueue(silent());
+            }
+            Intent open = NotificationTargets.postIntent(activity, n.type, n.postId());
+            if (open != null) activity.startActivity(open);
         });
 
         // Nhấn giữ: hỏi rồi xóa
