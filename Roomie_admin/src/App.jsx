@@ -9,7 +9,8 @@ import Amenities from './pages/Amenities';
 import Users from './pages/Users';
 import Posts from './pages/Posts';
 import PostDetail from './pages/PostDetail';
-import ComingSoon from './pages/ComingSoon';
+import Reports from './pages/Reports';
+import ReportDetail from './pages/ReportDetail';
 
 export default function App() {
   const { admin, checking } = useAuth();
@@ -26,7 +27,8 @@ export default function App() {
         <Route path="users" element={<Users />} />
         <Route path="posts" element={<Posts />} />
         <Route path="posts/:postId" element={<PostDetail />} />
-        <Route path="reports" element={<ComingSoon title="Báo cáo vi phạm" />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="reports/:reportId" element={<ReportDetail />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

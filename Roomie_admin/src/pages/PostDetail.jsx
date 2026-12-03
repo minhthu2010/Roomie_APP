@@ -5,7 +5,7 @@ import { Empty, Field, formatDate, Modal, Notice, PageHeader, useConfirm, useToa
 import { formatMoney, ModerationBadges, ROOM_TYPES } from './Posts';
 
 // B: duyệt bài đăng (API trong Roomie_backend/src/modules/posts/admin.routes.js)
-const LISTING = { searching: 'Đang tìm người', filled: 'Đã đủ người', hidden: 'Đã ẩn', expired: 'Hết hạn' };
+export const LISTING = { searching: 'Đang tìm người', filled: 'Đã đủ người', hidden: 'Đã ẩn', expired: 'Hết hạn' };
 const GENDERS = { any: 'Không quan trọng', female: 'Nữ', male: 'Nam' };
 const OCCUPATIONS = { any: 'Không quan trọng', student: 'Sinh viên', worker: 'Người đi làm' };
 const ACTIONS = {
@@ -92,6 +92,35 @@ export default function PostDetail() {
     }
   }
 
+  // Hiển thị lại bài bị ẩn do vi phạm: nội dung hiện tại có thể chưa được ai duyệt nên nhắc xem lại
+  async function restore() {
+    const yes = await confirm({
+      title: 'Hiển thị lại bài đăng',
+      message: (
+        <>
+          <p>Bài sẽ hiển thị với nội dung hiện tại. Hãy xem lại nội dung trước khi xác nhận.</p>
+          {post.editedAfterHidden && <Notice tone="warn">Chủ bài đã sửa bài sau khi bị ẩn.</Notice>}
+          {post.hiddenBeforeApproval && (
+            <Notice tone="warn">Bài bị ẩn khi chưa được duyệt, nội dung này chưa từng được kiểm duyệt.</Notice>
+          )}
+        </>
+      ),
+      confirmText: 'Hiển thị lại',
+    });
+    if (!yes) return;
+    setBusy(true);
+    try {
+      const { data } = await api(`/admin/room-posts/${postId}/restore`, {
+        method: 'POST', body: { expectedUpdatedAt: post.updatedAt },
+      });
+      setPost(data);
+      toast('Đã hiển thị lại bài');
+    } catch (err) {
+      if (!(await handleConflict(err))) toast(errorText(err), 'error');
+    }
+    setBusy(false);
+  }
+
   const contact = [post.allowZalo && 'Zalo', post.allowCall && 'Gọi điện'].filter(Boolean).join(', ');
 
   return (
@@ -118,8 +147,20 @@ export default function PostDetail() {
           Bài này đã được đăng từ {formatDay(post.firstPublishedAt)}. Chủ bài vừa sửa nội dung nên bài cần được duyệt lại.
         </Notice>
       )}
-      {post.moderationStatus === 'rejected' && (
+      {post.hiddenByAdmin && (
+        <Notice tone="warn">
+          <strong>Bài đang bị ẩn do vi phạm:</strong> {post.rejectionReason}{' '}
+          <button className="btn btn-sm" onClick={restore} disabled={busy}>Hiển thị lại</button>
+        </Notice>
+      )}
+      {post.moderationStatus === 'rejected' && !post.hiddenByAdmin && (
         <Notice tone="warn"><strong>Lý do từ chối:</strong> {post.rejectionReason}</Notice>
+      )}
+      {post.openReportCount > 0 && (
+        <Notice tone="warn">
+          Có {post.openReportCount} báo cáo đang chờ xử lý.{' '}
+          <Link to={`/reports?postId=${post.postId}`}>Xem báo cáo</Link>
+        </Notice>
       )}
 
       <Section title={`Ảnh (${post.images.length})`}>
@@ -234,7 +275,7 @@ function BackLink({ to }) {
   return <Link to={to} className="back-link">← Danh sách bài đăng</Link>;
 }
 
-function Section({ title, children }) {
+export function Section({ title, children }) {
   return (
     <section className="post-section">
       <h2>{title}</h2>
@@ -244,7 +285,7 @@ function Section({ title, children }) {
 }
 
 // Bảng hai cột nhãn / nội dung; nội dung trống hiện "—"
-function InfoTable({ rows }) {
+export function InfoTable({ rows }) {
   return (
     <div className="table-wrap">
       <table className="table table-compact post-info">
