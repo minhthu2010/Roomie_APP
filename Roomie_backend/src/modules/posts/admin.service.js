@@ -75,7 +75,12 @@ async function getPost(postId, client = db) {
        FROM post_moderation_logs l
        LEFT JOIN users u ON u.user_id = l.actor_id
       WHERE l.post_id = $1 ORDER BY l.created_at DESC, l.moderation_log_id`, [postId]);
+  const { rows: [{ open_reports: openReportCount }] } = await client.query(
+    `SELECT COUNT(*)::int AS open_reports FROM reports
+      WHERE post_id = $1 AND status IN ('submitted', 'under_review')`, [postId]);
 
+  // Bị admin ẩn vì vi phạm (khác bị từ chối khi duyệt): dòng lịch sử mới nhất là hidden_by_admin
+  const hiddenByAdmin = r.moderation_status === 'rejected' && logs[0]?.action === 'hidden_by_admin';
   return {
     ...post,
     amenities: amenities.map((a) => ({ code: a.amenity_code, name: a.amenity_name })),
@@ -84,6 +89,13 @@ async function getPost(postId, client = db) {
     firstPublishedAt: r.first_published_at,
     expiresAt: r.expires_at,
     isResubmission: r.first_published_at !== null,
+    openReportCount,
+    hiddenByAdmin,
+    // Hai cờ cảnh báo trước khi "Hiển thị lại": nội dung hiện tại có thể chưa được ai duyệt.
+    // Lúc ẩn, updated_at và created_at của log cùng là NOW() của transaction nên chỉ lớn hơn khi bài bị sửa sau đó.
+    editedAfterHidden: hiddenByAdmin && r.updated_at > logs[0].created_at,
+    hiddenBeforeApproval: hiddenByAdmin && (r.first_published_at === null
+      || ['submitted', 'material_edit_submitted'].includes(logs[1]?.action)),
     owner: {
       userId: owner.user_id, displayName: owner.display_name, email: owner.email, createdAt: owner.created_at,
     },
@@ -94,25 +106,49 @@ async function getPost(postId, client = db) {
   };
 }
 
-// Khóa bài trong transaction và kiểm tra còn duyệt / từ chối được không
-async function lockPendingPost(postId, expectedUpdatedAt, c) {
+// Khóa bài trong transaction
+async function lockPost(postId, c) {
   const { rows } = await c.query(
     `SELECT rp.post_id, rp.title, rp.moderation_status, rp.updated_at,
             -- Lần duyệt đầu hoặc đã hết hạn thì tính thời hạn mới
             (rp.first_published_at IS NULL OR rp.listing_status = 'expired'
               OR COALESCE(rp.expires_at <= NOW(), FALSE)) AS starts_new_term
        FROM room_posts rp WHERE rp.post_id = $1 AND ${VISIBLE} FOR UPDATE`, [postId]);
-  const post = rows[0];
-  if (!post) throw AppError.notFound('Không tìm thấy bài đăng');
+  if (!rows[0]) throw AppError.notFound('Không tìm thấy bài đăng');
+  return rows[0];
+}
+
+// So theo mili giây: JSON không giữ được phần micro giây của Postgres
+function isStale(expectedUpdatedAt, updatedAt) {
+  return Boolean(expectedUpdatedAt) && new Date(expectedUpdatedAt).getTime() !== updatedAt.getTime();
+}
+
+// Khóa bài và kiểm tra còn duyệt / từ chối được không
+async function lockPendingPost(postId, expectedUpdatedAt, c) {
+  const post = await lockPost(postId, c);
   if (post.moderation_status !== 'pending') {
     throw new AppError(409, 'NOT_PENDING', post.moderation_status === 'approved'
       ? 'Bài này đã được duyệt' : 'Bài này đã bị từ chối');
   }
-  // So theo mili giây: JSON không giữ được phần micro giây của Postgres
-  if (expectedUpdatedAt && new Date(expectedUpdatedAt).getTime() !== post.updated_at.getTime()) {
+  if (isStale(expectedUpdatedAt, post.updated_at)) {
     throw new AppError(409, 'POST_CHANGED', 'Chủ bài vừa sửa bài này, vui lòng xem lại trước khi duyệt');
   }
   return post;
+}
+
+/**
+ * Đưa bài đã khóa (lockPost) về 'approved', dùng cho duyệt và hiển thị lại.
+ * Bài còn hạn: giữ nguyên listing_status và expires_at, để bài đang ẩn / đã đủ người không tự hiện lại
+ * và sửa bài không thành cách gia hạn. Lần đầu hoặc đã hết hạn: searching + thời hạn mới.
+ */
+async function setApproved(c, post, adminId) {
+  await c.query(
+    `UPDATE room_posts
+        SET moderation_status = 'approved', reviewed_by = $2, reviewed_at = NOW(), rejection_reason = NULL,
+            first_published_at = COALESCE(first_published_at, NOW()),
+            listing_status = CASE WHEN $3::boolean THEN 'searching' ELSE listing_status END,
+            expires_at = CASE WHEN $3::boolean THEN NOW() + make_interval(days => $4::int) ELSE expires_at END
+      WHERE post_id = $1`, [post.post_id, adminId, post.starts_new_term, POST_LIFETIME_DAYS]);
 }
 
 async function logModeration(c, postId, adminId, action, note = null) {
@@ -130,21 +166,11 @@ async function notifyOwner(ownerId, title, body, postId) {
   }
 }
 
-/**
- * POST /admin/room-posts/:postId/approve
- * Bài còn hạn mà chủ bài sửa rồi duyệt lại: giữ nguyên listing_status và expires_at, để bài đang ẩn /
- * đã đủ người không tự hiện lại và sửa bài không thành cách gia hạn.
- */
+// POST /admin/room-posts/:postId/approve
 async function approvePost(postId, adminId, { expectedUpdatedAt }) {
   const post = await db.withTransaction(async (c) => {
     const locked = await lockPendingPost(postId, expectedUpdatedAt, c);
-    await c.query(
-      `UPDATE room_posts
-          SET moderation_status = 'approved', reviewed_by = $2, reviewed_at = NOW(), rejection_reason = NULL,
-              first_published_at = COALESCE(first_published_at, NOW()),
-              listing_status = CASE WHEN $3::boolean THEN 'searching' ELSE listing_status END,
-              expires_at = CASE WHEN $3::boolean THEN NOW() + make_interval(days => $4::int) ELSE expires_at END
-        WHERE post_id = $1`, [postId, adminId, locked.starts_new_term, POST_LIFETIME_DAYS]);
+    await setApproved(c, locked, adminId);
     await logModeration(c, postId, adminId, 'approved');
     await logAction(c, adminId, 'post_approve', 'room_post', postId, { title: locked.title });
     return getPost(postId, c);
@@ -172,4 +198,34 @@ async function rejectPost(postId, adminId, { reason, expectedUpdatedAt }) {
   return post;
 }
 
-module.exports = { listPosts, getPost, approvePost, rejectPost };
+// POST /admin/room-posts/:postId/restore: hiển thị lại bài bị ẩn vì báo cáo (reports.admin.service.js).
+// Bài bị từ chối bình thường thì không: chủ bài tự sửa và gửi lại. Báo cáo đã đóng giữ nguyên.
+async function restorePost(postId, adminId, { expectedUpdatedAt }) {
+  const post = await db.withTransaction(async (c) => {
+    const locked = await lockPost(postId, c);
+    const { rows: [lastLog] } = await c.query(
+      `SELECT action FROM post_moderation_logs WHERE post_id = $1
+        ORDER BY created_at DESC, moderation_log_id LIMIT 1`, [postId]);
+    if (locked.moderation_status !== 'rejected' || lastLog?.action !== 'hidden_by_admin') {
+      throw new AppError(409, 'NOT_HIDDEN_BY_ADMIN', 'Bài này không ở trạng thái bị ẩn do vi phạm');
+    }
+    if (isStale(expectedUpdatedAt, locked.updated_at)) {
+      throw new AppError(409, 'POST_CHANGED', 'Chủ bài vừa sửa bài này, vui lòng xem lại trước khi hiển thị lại');
+    }
+    await setApproved(c, locked, adminId);
+    await logModeration(c, postId, adminId, 'restored_by_admin');
+    await logAction(c, adminId, 'post_restore', 'room_post', postId, { title: locked.title });
+    return getPost(postId, c);
+  });
+  await notifyOwner(post.owner.userId, 'Bài đăng đã được hiển thị lại',
+    post.listingStatus === 'searching'
+      ? `"${post.title}" đã hiển thị trên Roomie`
+      : `"${post.title}" không còn bị ẩn do vi phạm`, postId);
+  return post;
+}
+
+module.exports = {
+  listPosts, getPost, approvePost, rejectPost, restorePost,
+  // dùng ở reports.admin.service.js
+  isStale, logModeration, notifyOwner,
+};

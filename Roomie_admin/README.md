@@ -49,4 +49,5 @@ Không cần máy chủ riêng. Mỗi lần sửa web admin thì build lại.
 | Bộ câu hỏi lối sống | `/admin/questionnaire/...` |
 | Tiện ích phòng | `/admin/amenities` |
 | Duyệt bài đăng | `/admin/room-posts...` (`Roomie_backend/src/modules/posts/admin.routes.js`) |
-| Báo cáo vi phạm, Người dùng | Sắp có |
+| Báo cáo vi phạm | `/admin/reports...`, `/admin/room-posts/:postId/restore` (`Roomie_backend/src/modules/posts/admin.routes.js`) |
+| Người dùng | Sắp có |

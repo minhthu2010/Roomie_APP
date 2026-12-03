@@ -314,7 +314,7 @@ textarea { resize: vertical; }
 .login-card { width: min(400px, 100%); background: var(--surface); border-radius: 18px; padding: 32px; box-shadow: 0 10px 40px rgba(80, 21, 43, 0.12); display: grid; gap: 14px; }
 .login-card p { margin: -8px 0 4px; }
 
-/* ---------- Duyệt bài đăng (B) ---------- */
+/* ---------- Kiểm duyệt (B) ---------- */
 .post-cell { display: flex; gap: 12px; align-items: center; min-width: 260px; }
 .post-thumb { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; background: var(--primary-soft); flex-shrink: 0; }
 .post-section { margin-bottom: 24px; }
