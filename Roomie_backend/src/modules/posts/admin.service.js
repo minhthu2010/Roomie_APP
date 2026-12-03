@@ -147,7 +147,9 @@ async function setApproved(c, post, adminId) {
         SET moderation_status = 'approved', reviewed_by = $2, reviewed_at = NOW(), rejection_reason = NULL,
             first_published_at = COALESCE(first_published_at, NOW()),
             listing_status = CASE WHEN $3::boolean THEN 'searching' ELSE listing_status END,
-            expires_at = CASE WHEN $3::boolean THEN NOW() + make_interval(days => $4::int) ELSE expires_at END
+            expires_at = CASE WHEN $3::boolean THEN NOW() + make_interval(days => $4::int) ELSE expires_at END,
+            -- Thời hạn mới thì job (jobs.js) được nhắc lại
+            expiry_reminded_at = CASE WHEN $3::boolean THEN NULL ELSE expiry_reminded_at END
       WHERE post_id = $1`, [post.post_id, adminId, post.starts_new_term, POST_LIFETIME_DAYS]);
 }
 
