@@ -149,8 +149,8 @@ async function listProvinces() {
 }
 
 // Tìm phường/xã không dấu, có thể giới hạn trong 1 tỉnh
-async function searchWards({ q, provinceCode, limit }) {
-  const params = [];
+async function searchWards({ q, provinceCode, limit }, viewerId = null) {
+  const params = [viewerId];
   const where = [];
   if (provinceCode) { params.push(provinceCode); where.push(`w.province_code = $${params.length}`); }
   if (q) {
@@ -161,7 +161,8 @@ async function searchWards({ q, provinceCode, limit }) {
   params.push(limit);
   const { rows } = await db.query(
     `SELECT w.ward_code, w.ward_name, w.province_code, p.province_name,
-            (SELECT COUNT(*) FROM public_room_posts r WHERE r.ward_code = w.ward_code) AS room_count
+            (SELECT COUNT(*) FROM public_room_posts r
+              WHERE r.ward_code = w.ward_code AND r.owner_id IS DISTINCT FROM $1::uuid) AS room_count
        FROM wards w JOIN provinces p ON p.province_code = w.province_code
       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
       ORDER BY room_count DESC, w.ward_name

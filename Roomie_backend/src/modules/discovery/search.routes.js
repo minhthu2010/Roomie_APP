@@ -73,7 +73,7 @@ router.get('/room-posts/search', optionalAuth, validate({ query: searchQuery }),
 });
 
 // Gợi ý trường học (ô tìm kiếm, "Gợi ý trường học")
-router.get('/landmarks/suggest',
+router.get('/landmarks/suggest', optionalAuth,
   validate({
     query: z.object({
       q: z.string().trim().max(100).optional(),
@@ -84,7 +84,7 @@ router.get('/landmarks/suggest',
     }),
   }),
   async (req, res) => {
-    ok(res, await search.suggestLandmarks(req.valid.query));
+    ok(res, await search.suggestLandmarks(req.valid.query, req.user ? req.user.userId : null));
   });
 
 module.exports = router;

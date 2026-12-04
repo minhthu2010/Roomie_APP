@@ -61,6 +61,8 @@ async function searchRooms(userId, f) {
   const where = [];
   const params = [];
   const p = (value) => { params.push(value); return `$${params.length}`; };
+  // Bài của chính mình không hiện ở Khám phá / Tìm kiếm / Bản đồ (xem ở Bài của tôi)
+  if (userId) where.push(`r.owner_id <> ${p(userId)}`);
 
   let landmark = null;
   let distanceSql = 'NULL::float';
@@ -170,8 +172,8 @@ async function searchRooms(userId, f) {
 
 // Gợi ý trường học / địa điểm cho ô tìm kiếm, kèm số phòng trong bán kính.
 // Có tỉnh: chưa gõ thì chỉ gợi ý trong tỉnh; đang gõ thì tìm cả nước, trường trong tỉnh lên trước
-async function suggestLandmarks({ q, type, limit, radiusKm, provinceCode }) {
-  const params = [radiusKm];
+async function suggestLandmarks({ q, type, limit, radiusKm, provinceCode }, viewerId = null) {
+  const params = [radiusKm, viewerId];
   const where = ['l.is_active'];
   let provinceFirst = '';
   if (type) { params.push(type); where.push(`l.landmark_type = $${params.length}`); }
@@ -190,6 +192,7 @@ async function suggestLandmarks({ q, type, limit, radiusKm, provinceCode }) {
     `SELECT l.landmark_id, l.landmark_type, l.name, l.short_name, l.address_text, l.subtitle, l.latitude, l.longitude,
             (SELECT COUNT(*) FROM public_room_posts r
               WHERE r.latitude IS NOT NULL
+                AND r.owner_id IS DISTINCT FROM $2::uuid
                 AND ${HAVERSINE_KM('l.latitude', 'l.longitude', 'r.latitude', 'r.longitude')} <= $1) AS room_count
        FROM landmarks l
       WHERE ${where.join(' AND ')}
