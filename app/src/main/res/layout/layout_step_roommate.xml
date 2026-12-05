@@ -20,7 +20,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
-            android:text="@string/main_heading"
+            android:id="@+id/tv_title_roommate_step"
+            android:text="@string/post_step3_title_roommate"
             android:textColor="@color/roomie_text_primary"
             android:textSize="26sp"
             android:textStyle="bold" />

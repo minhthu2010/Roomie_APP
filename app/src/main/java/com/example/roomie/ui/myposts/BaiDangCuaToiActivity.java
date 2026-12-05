@@ -325,6 +325,7 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
             PostModels.MyPostItem item = items.get(position);
             ImageLoader.load(h.image, item.coverImageUrl, R.drawable.bg_sample_room);
             h.status.setText(MyPostUi.statusLabel(item.moderationStatus, item.listingStatus, item.isExpired));
+            h.kind.setVisibility(PostFormat.isLandlord(item.postKind) ? View.VISIBLE : View.GONE);
             h.title.setText(MyPostUi.orElse(h.itemView.getContext(), item.title, R.string.post_preview_no_title));
             h.price.setText(MyPostUi.price(h.itemView.getContext(), item.monthlyRent));
             h.address.setText(MyPostUi.orElse(h.itemView.getContext(), item.addressText,
@@ -354,12 +355,13 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
         class Holder extends RecyclerView.ViewHolder {
             final ImageView image;
             final TextView status, title, price, address, sub, hide;
-            final View view, edit, manage, delete, menu;
+            final View kind, view, edit, manage, delete, menu;
 
             Holder(View v) {
                 super(v);
                 image = v.findViewById(R.id.img_my_post);
                 status = v.findViewById(R.id.tv_my_post_status);
+                kind = v.findViewById(R.id.tv_my_post_kind);
                 title = v.findViewById(R.id.tv_my_post_title);
                 price = v.findViewById(R.id.tv_my_post_price);
                 address = v.findViewById(R.id.tv_my_post_address);

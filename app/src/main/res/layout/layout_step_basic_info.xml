@@ -32,6 +32,50 @@
             android:textColor="@color/color_text_muted"
             android:textSize="12sp" />
 
+        <!-- Loại bài: người ở ghép / chủ nhà. Khóa khi bài đã gửi duyệt -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/post_kind_label"
+            android:textColor="@color/color_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/card_kind_roommate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_chip_highlight"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp"
+            android:text="@string/post_kind_roommate"
+            android:textColor="@color/color_text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/card_kind_landlord"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_chip_outline"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp"
+            android:text="@string/post_kind_landlord"
+            android:textColor="@color/color_text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tv_kind_locked"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/post_kind_locked"
+            android:textColor="@color/color_text_muted"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <!-- Tiêu đề bài đăng -->
         <TextView
             android:layout_width="wrap_content"
@@ -180,8 +224,9 @@
                 app:chipStrokeWidth="1dp" />
         </com.google.android.material.chip.ChipGroup>
 
-        <!-- Số bạn cùng phòng cần tìm -->
+        <!-- Số bạn cùng phòng cần tìm (chủ nhà: số chỗ / phòng còn trống) -->
         <TextView
+            android:id="@+id/tv_label_roommates"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -224,12 +269,73 @@
                 android:id="@+id/btn_roommate_3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
                 android:background="@drawable/bg_chip_outline"
                 android:paddingHorizontal="18dp"
                 android:paddingVertical="10dp"
                 android:text="@string/post_roommates_3"
                 android:textColor="@color/color_text_primary"
                 android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btn_roommate_other"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_chip_outline"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="10dp"
+                android:text="@string/post_roommates_other"
+                android:textColor="@color/color_text_primary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- "Khác": nhập số (4–10 với ở ghép, 4–100 với chủ nhà) -->
+        <EditText
+            android:id="@+id/et_roommates_other"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card_outline"
+            android:importantForAutofill="no"
+            android:inputType="number"
+            android:maxLength="3"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp"
+            android:textColor="@color/color_text_primary"
+            android:textColorHint="@color/color_text_muted"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <!-- Số người đang ở: chỉ bài người ở ghép, không bắt buộc -->
+        <LinearLayout
+            android:id="@+id/layout_current_occupants"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/post_label_current_occupants"
+                android:textColor="@color/color_text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/et_current_occupants"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_card_outline"
+                android:importantForAutofill="no"
+                android:inputType="number"
+                android:maxLength="2"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="14dp"
+                android:textColor="@color/color_text_primary"
+                android:textColorHint="@color/color_text_muted"
+                android:textSize="14sp" />
         </LinearLayout>
 
         <!-- Ngày chuyển vào -->

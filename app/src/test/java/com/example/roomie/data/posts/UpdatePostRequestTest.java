@@ -36,6 +36,14 @@ public class UpdatePostRequestTest {
     }
 
     @Test
+    public void postKindIsSentWithSlots() throws Exception {
+        PostModels.UpdatePostRequest req = new PostModels.UpdatePostRequest();
+        req.postKind = "landlord";
+        req.seekingRoommates = 50;
+        assertEquals("{\"postKind\":\"landlord\",\"seekingRoommates\":50}", json(req));
+    }
+
+    @Test
     public void setValueWinsOverClear() throws Exception {
         PostModels.UpdatePostRequest req = new PostModels.UpdatePostRequest();
         req.smokingAllowed = false;

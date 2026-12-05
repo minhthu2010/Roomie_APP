@@ -137,4 +137,39 @@ public class PostFormatTest {
         assertEquals("", PostFormat.joinMissing(java.util.Collections.emptyList()));
         assertEquals("", PostFormat.joinMissing(null));
     }
+
+    @Test
+    public void slotLimitsDependOnPostKind() {
+        assertEquals(10, PostFormat.maxSlots("roommate"));
+        assertEquals(100, PostFormat.maxSlots("landlord"));
+        assertEquals(10, PostFormat.maxSlots(null)); // bài cũ chưa có loại = ở ghép
+        assertEquals(6, PostFormat.totalSteps("roommate"));
+        assertEquals(5, PostFormat.totalSteps("landlord"));
+        assertTrue(PostFormat.isLandlord("landlord"));
+        assertFalse(PostFormat.isLandlord(null));
+    }
+
+    @Test
+    public void otherSlotsMustBeWithinRange() {
+        // Ô "Khác": 4–10 với ở ghép, 4–100 với chủ nhà
+        assertEquals(Integer.valueOf(4), PostFormat.parseCount("4", 4, 10));
+        assertEquals(Integer.valueOf(10), PostFormat.parseCount(" 10 ", 4, 10));
+        assertEquals(Integer.valueOf(50), PostFormat.parseCount("50", 4, 100));
+        assertEquals(Integer.valueOf(PostFormat.INVALID_COUNT), PostFormat.parseCount("11", 4, 10));
+        assertEquals(Integer.valueOf(PostFormat.INVALID_COUNT), PostFormat.parseCount("3", 4, 10));
+        assertEquals(Integer.valueOf(PostFormat.INVALID_COUNT), PostFormat.parseCount("101", 4, 100));
+        assertEquals(Integer.valueOf(PostFormat.INVALID_COUNT), PostFormat.parseCount("abc", 4, 10));
+        assertEquals(Integer.valueOf(PostFormat.INVALID_COUNT), PostFormat.parseCount("99999", 4, 100));
+        assertNull(PostFormat.parseCount("", 4, 10));
+        assertNull(PostFormat.parseCount(null, 4, 10));
+    }
+
+    @Test
+    public void currentOccupantsAllowZeroToTen() {
+        assertEquals(Integer.valueOf(0), PostFormat.parseCount("0", 0, PostFormat.MAX_CURRENT_OCCUPANTS));
+        assertEquals(Integer.valueOf(10), PostFormat.parseCount("10", 0, PostFormat.MAX_CURRENT_OCCUPANTS));
+        assertEquals(Integer.valueOf(PostFormat.INVALID_COUNT),
+                PostFormat.parseCount("11", 0, PostFormat.MAX_CURRENT_OCCUPANTS));
+        assertNull(PostFormat.parseCount("  ", 0, PostFormat.MAX_CURRENT_OCCUPANTS));
+    }
 }

@@ -43,16 +43,36 @@
             android:layout_toStartOf="@id/btn_post_menu"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tv_my_post_status"
+            <!-- Nhãn trạng thái + nhãn "Chủ nhà cho thuê" (chỉ bài chủ nhà) -->
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_badge_sage"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="3dp"
-                tools:text="@string/my_post_status_searching"
-                android:textColor="@color/text_primary"
-                android:textSize="10sp" />
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_my_post_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge_sage"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    tools:text="@string/my_post_status_searching"
+                    android:textColor="@color/text_primary"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/tv_my_post_kind"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_chip_highlight"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    android:text="@string/post_kind_badge_landlord"
+                    android:textColor="@color/primary_maroon"
+                    android:textSize="10sp"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tv_my_post_title"

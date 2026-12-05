@@ -84,11 +84,13 @@ public class PreviewStep {
     private final TextView tvTitle;
     private final TextView tvPrice;
     private final TextView tvAddress;
+    private final TextView tvKind;
     private final TextView tvRoommates;
     private final TextView tvMoveIn;
     private final TextView tvRoomType;
     private final ChipGroup chipsAmenities;
     private final TextView tvDescription;
+    private final TextView tvRequirementsTitle;
     private final TextView tvRequirements;
 
     // Màn đăng thành công
@@ -111,11 +113,13 @@ public class PreviewStep {
         tvTitle = activity.findViewById(R.id.tv_preview_title);
         tvPrice = activity.findViewById(R.id.tv_preview_price);
         tvAddress = activity.findViewById(R.id.tv_preview_address);
+        tvKind = activity.findViewById(R.id.tv_preview_badge_kind);
         tvRoommates = activity.findViewById(R.id.tv_preview_badge_roommates);
         tvMoveIn = activity.findViewById(R.id.tv_preview_badge_move_in);
         tvRoomType = activity.findViewById(R.id.tv_preview_badge_room_type);
         chipsAmenities = activity.findViewById(R.id.chip_group_preview_amenities);
         tvDescription = activity.findViewById(R.id.tv_preview_description);
+        tvRequirementsTitle = activity.findViewById(R.id.tv_req_title);
         tvRequirements = activity.findViewById(R.id.tv_preview_requirements);
 
         ivSuccessThumb = activity.findViewById(R.id.iv_success_card_thumb);
@@ -171,8 +175,20 @@ public class PreviewStep {
         tvPrice.setText(priceText(p));
         tvAddress.setText(orElse(p.addressText, R.string.post_preview_no_address));
 
+        boolean landlord = PostFormat.isLandlord(p.postKind);
+        tvKind.setVisibility(landlord ? View.VISIBLE : View.GONE);
         int roommates = p.seekingRoommates != null ? p.seekingRoommates : 1;
-        tvRoommates.setText(activity.getString(R.string.post_preview_roommates, roommates));
+        int occupants = p.currentOccupants != null ? p.currentOccupants : 0;
+        if (landlord) {
+            tvRoommates.setText(activity.getString(R.string.post_preview_slots, roommates));
+        } else if (occupants > 0) {
+            // Giống màn chi tiết phòng: chỉ nêu số người đang ở khi > 0
+            tvRoommates.setText(activity.getString(R.string.post_preview_roommates_with_current, roommates, occupants));
+        } else {
+            tvRoommates.setText(activity.getString(R.string.post_preview_roommates, roommates));
+        }
+        tvRequirementsTitle.setText(landlord ? R.string.section_tenant_requirements
+                : R.string.section_roommate_requirements);
         tvMoveIn.setText(p.availableFrom != null
                 ? activity.getString(R.string.post_preview_move_in, PostFormat.displayDate(p.availableFrom))
                 : activity.getString(R.string.post_preview_move_in_now));

@@ -127,6 +127,45 @@ public final class PostFormat {
         return normalized != null && VN_PHONE.matcher(normalized).matches();
     }
 
+    // ---------- Loại bài, số người ----------
+
+    public static final String KIND_ROOMMATE = "roommate";
+    public static final String KIND_LANDLORD = "landlord";
+    /** Ô "Khác" của số người cần tìm: các số 1–3 đã có nút riêng */
+    static final int MIN_OTHER_SLOTS = 4;
+    static final int MAX_ROOMMATE_SLOTS = 10;
+    static final int MAX_LANDLORD_SLOTS = 100;
+    static final int MAX_CURRENT_OCCUPANTS = 10;
+    /** Kết quả của {@link #parseCount}: không phải số hoặc ngoài khoảng */
+    static final int INVALID_COUNT = -1;
+
+    /** Bài "Chủ nhà cho thuê"; null / giá trị khác = bài người ở ghép (mặc định của server). */
+    public static boolean isLandlord(@Nullable String postKind) {
+        return KIND_LANDLORD.equals(postKind);
+    }
+
+    /** Số người cần tìm tối đa theo loại bài (khớp CHECK của server). */
+    static int maxSlots(@Nullable String postKind) {
+        return isLandlord(postKind) ? MAX_LANDLORD_SLOTS : MAX_ROOMMATE_SLOTS;
+    }
+
+    /** Số bước của luồng đăng bài: bài chủ nhà không có bước 6 (bài test). */
+    public static int totalSteps(@Nullable String postKind) {
+        return isLandlord(postKind) ? 5 : 6;
+    }
+
+    /**
+     * Ô nhập số người: "" => null (để trống); không phải số nguyên hoặc ngoài [min, max] => {@link #INVALID_COUNT}.
+     */
+    @Nullable
+    static Integer parseCount(@Nullable String text, int min, int max) {
+        String v = text == null ? "" : text.trim();
+        if (v.isEmpty()) return null;
+        if (!v.matches("\\d{1,4}")) return INVALID_COUNT;
+        int n = Integer.parseInt(v);
+        return n < min || n > max ? INVALID_COUNT : n;
+    }
+
     // ---------- Nhắc còn thiếu ----------
 
     /** ["tiêu đề", "mô tả"] => "tiêu đề, mô tả"; rỗng => "". */
