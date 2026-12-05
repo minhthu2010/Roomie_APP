@@ -200,7 +200,7 @@ public class ThuVienAnhPhongActivity extends AppCompatActivity {
         // Đi vòng: qua mục cuối thì về mục đầu
         current = ((index % total) + total) % total;
         Media item = items.get(current);
-        ImageLoader.load(mainPhoto, item.displayUrl(), R.drawable.img_detail_room);
+        ImageLoader.loadFit(mainPhoto, item.displayUrl(), R.drawable.img_detail_room);
         pageIndicator.setText(getString(R.string.gallery_page, current + 1, total));
         btnPlay.setVisibility(item.isVideo() ? View.VISIBLE : View.GONE);
         tvVideoDuration.setVisibility(item.isVideo() ? View.VISIBLE : View.GONE);
