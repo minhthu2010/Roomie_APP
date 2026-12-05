@@ -5,9 +5,10 @@ const { ok, getPaging, paged } = require('../../common/response');
 const { requireAuth } = require('../../middleware/auth');
 const posts = require('./posts.service');
 const images = require('./images.service');
+const videos = require('./videos.service');
 const { VN_PHONE, normalizePhone } = require('./phone');
 const { OCCUPATION_CODES } = require('./occupations');
-const { uploadImages } = require('../../common/upload');
+const { uploadImages, uploadVideo } = require('../../common/upload');
 
 // Chữ: cắt khoảng trắng, chuỗi rỗng => null (app gửi "" để xóa nội dung ô)
 const text = (max, label) => z.string().trim()
@@ -168,6 +169,50 @@ router.delete('/me/room-posts/:postId/images/:imageId', requireAuth,
   async (req, res) => {
     const { postId, imageId } = req.valid.params;
     ok(res, await images.deleteImage(postId, req.user.userId, imageId));
+  });
+
+// ---------- B6: video (tối đa 3 video / bài, ≤ 120 giây, ≤ 200MB, MP4) ----------
+
+// Multipart: video (MP4), thumbnail (ảnh JPG/PNG/WEBP), durationSec (tùy chọn, chỉ để đối chiếu: server tự đọc
+// thời lượng từ file). Kiểm tra bài + số video TRƯỚC khi nhận body để không phải chờ tải hết rồi mới báo 409.
+// validate xóa req.valid mỗi lần gọi nên lần sau multer validate lại cả params.
+router.post('/me/room-posts/:postId/videos', requireAuth, validate({ params: postIdParams }),
+  async (req, res, next) => {
+    await videos.checkCanAddVideo(req.valid.params.postId, req.user.userId);
+    next();
+  },
+  uploadVideo(),
+  validate({
+    params: postIdParams,
+    body: z.object({
+      durationSec: z.coerce.number({ error: 'durationSec phải là số giây' }).positive('durationSec phải lớn hơn 0')
+        .max(100000, 'durationSec không hợp lệ').optional(),
+    }).default({}),
+  }),
+  async (req, res) => {
+    ok(res, await videos.addVideo(req.valid.params.postId, req.user.userId, {
+      video: req.video, thumbnail: req.thumbnail, durationSec: req.valid.body.durationSec,
+    }), 201);
+  });
+
+// Đổi thứ tự: videoIds đủ và đúng tập video của bài (không bắt duyệt lại)
+router.put('/me/room-posts/:postId/videos/order', requireAuth,
+  validate({
+    params: postIdParams,
+    body: z.object({
+      videoIds: z.array(z.guid('Mã video không hợp lệ'), { error: 'videoIds phải là danh sách mã video' })
+        .max(videos.MAX_VIDEOS, `Tối đa ${videos.MAX_VIDEOS} video`),
+    }, { error: 'Thiếu danh sách video' }),
+  }),
+  async (req, res) => {
+    ok(res, await videos.reorderVideos(req.valid.params.postId, req.user.userId, req.valid.body));
+  });
+
+router.delete('/me/room-posts/:postId/videos/:videoId', requireAuth,
+  validate({ params: postIdParams.extend({ videoId: z.guid('Mã video không hợp lệ') }) }),
+  async (req, res) => {
+    const { postId, videoId } = req.valid.params;
+    ok(res, await videos.deleteVideo(postId, req.user.userId, videoId));
   });
 
 // "Bỏ bản nháp" / "Xóa bài đăng"

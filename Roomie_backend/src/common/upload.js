@@ -100,4 +100,151 @@ async function removeUploadedFiles(urls) {
   }
 }
 
-module.exports = { uploadImages, saveImages, removeUploadedFiles, UPLOAD_ROOT };
+// ---------- B6: video ----------
+
+// File tạm nằm NGOÀI uploads/ (express.static vẫn phục vụ file trong thư mục bắt đầu bằng dấu chấm),
+// cùng ổ đĩa với uploads/ để chuyển vào chỗ lưu bằng rename.
+const UPLOAD_TMP_ROOT = path.join(__dirname, '..', '..', '.upload_tmp');
+const VIDEO_MIME = 'video/mp4';
+
+async function readHead(filePath, length) {
+  const fh = await fs.open(filePath, 'r');
+  try {
+    const buf = Buffer.alloc(length);
+    const { bytesRead } = await fh.read(buf, 0, length, 0);
+    return buf.subarray(0, bytesRead);
+  } finally {
+    await fh.close();
+  }
+}
+
+// MP4 / ISO BMFF: box đầu tiên là ftyp, tức byte 4..7 là 'ftyp'
+function looksLikeMp4(buf) {
+  return Boolean(buf) && buf.length >= 12 && buf.subarray(4, 8).toString('latin1') === 'ftyp';
+}
+
+/**
+ * Middleware nhận 1 video MP4 (field "video") + 1 ảnh thumbnail (field "thumbnail") bằng multer.diskStorage:
+ * không đọc video vào RAM. Kết quả: req.video, req.thumbnail (file multer: path, size, mimetype, originalname).
+ * Mỗi request ghi vào một thư mục tạm riêng và thư mục đó LUÔN bị xóa khi request kết thúc
+ * (thành công, bị từ chối, vượt dung lượng, client ngắt giữa chừng). Service phải chuyển file đi bằng
+ * saveUploadedFile() trước khi trả kết quả. Đặt validate body SAU middleware này (body multipart là chuỗi).
+ */
+function uploadVideo({ videoField = 'video', thumbnailField = 'thumbnail', maxSizeMB = 200, maxThumbnailMB = 5 } = {}) {
+  const storage = multer.diskStorage({
+    destination: (req, file, cb) => cb(null, req.uploadTmpDir),
+    filename: (req, file, cb) => cb(null, crypto.randomUUID()),
+  });
+  const upload = multer({
+    storage,
+    limits: { fileSize: maxSizeMB * 1024 * 1024, files: 2, fields: 10 },
+    fileFilter: (req, file, cb) => {
+      if (file.fieldname === videoField) {
+        if (file.mimetype === VIDEO_MIME) return cb(null, true);
+        return cb(new AppError(422, 'INVALID_FILE', 'Chỉ nhận video MP4'));
+      }
+      if (file.fieldname === thumbnailField) {
+        if (MIME_EXT[file.mimetype]) return cb(null, true);
+        return cb(new AppError(422, 'INVALID_FILE', 'Ảnh thumbnail phải là JPG, PNG hoặc WEBP'));
+      }
+      cb(new AppError(422, 'INVALID_FILE', `Gửi video trong field "${videoField}" và ảnh trong field "${thumbnailField}"`));
+    },
+  }).fields([{ name: videoField, maxCount: 1 }, { name: thumbnailField, maxCount: 1 }]);
+
+  const invalid = (message) => new AppError(422, 'INVALID_FILE', message);
+
+  return async (req, res, next) => {
+    const dir = path.join(UPLOAD_TMP_ROOT, crypto.randomUUID());
+    try {
+      await fs.mkdir(dir, { recursive: true });
+    } catch (err) {
+      return next(err);
+    }
+    req.uploadTmpDir = dir;
+    // Dọn thư mục tạm khi request xong: 'close' luôn phát (kể cả khi client ngắt). Nếu multer còn đang ghi file
+    // thì chờ multer xong mới xóa (file đang mở thì Windows không xóa được). File đã chuyển đi thì không còn ở đây.
+    let multerDone = false;
+    let closed = false;
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      fs.rm(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => {});
+    };
+    res.on('close', () => {
+      closed = true;
+      if (multerDone) cleanup();
+    });
+
+    upload(req, res, async (err) => {
+      multerDone = true;
+      if (closed) {
+        cleanup(); // client đã ngắt: không xử lý tiếp
+        return;
+      }
+      try {
+        if (err instanceof multer.MulterError) {
+          const messages = {
+            LIMIT_FILE_SIZE: `Video tối đa ${maxSizeMB}MB`,
+            LIMIT_FILE_COUNT: 'Mỗi lần chỉ gửi 1 video và 1 ảnh thumbnail',
+            LIMIT_UNEXPECTED_FILE: `Gửi video trong field "${videoField}" và ảnh trong field "${thumbnailField}", mỗi field 1 file`,
+          };
+          throw invalid(messages[err.code] || 'File tải lên không hợp lệ');
+        }
+        if (err) throw err;
+
+        const video = req.files && req.files[videoField] && req.files[videoField][0];
+        const thumbnail = req.files && req.files[thumbnailField] && req.files[thumbnailField][0];
+        if (!video) throw invalid(`Vui lòng chọn video (field "${videoField}")`);
+        if (!thumbnail) throw invalid(`Thiếu ảnh thumbnail (field "${thumbnailField}")`);
+        if (thumbnail.size > maxThumbnailMB * 1024 * 1024) throw invalid(`Ảnh thumbnail tối đa ${maxThumbnailMB}MB`);
+        if (!looksLikeImage(await readHead(thumbnail.path, 12), thumbnail.mimetype)) {
+          throw invalid('Ảnh thumbnail không hợp lệ');
+        }
+        if (!looksLikeMp4(await readHead(video.path, 12))) throw invalid('File không phải video MP4 hợp lệ');
+        req.video = video;
+        req.thumbnail = thumbnail;
+        next();
+      } catch (e) {
+        next(e); // file tạm được xóa khi request kết thúc
+      }
+    });
+  };
+}
+
+/**
+ * Chuyển một file tạm của uploadVideo() vào uploads/<subdir>/<uuid><ext>, trả URL tương đối
+ * ('/uploads/posts/<postId>/videos/....mp4'). ext null: lấy theo mimetype ảnh.
+ */
+async function saveUploadedFile(file, subdir, ext = null) {
+  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*$/i.test(subdir)) throw new Error(`subdir không hợp lệ: ${subdir}`);
+  const extension = ext || MIME_EXT[file.mimetype];
+  if (!extension) throw new Error(`Không biết đuôi file cho ${file.mimetype}`);
+  const dir = path.join(UPLOAD_ROOT, subdir);
+  await fs.mkdir(dir, { recursive: true });
+  const fileName = `${crypto.randomUUID()}${extension}`;
+  const target = path.join(dir, fileName);
+  try {
+    await fs.rename(file.path, target);
+  } catch (err) {
+    if (err.code !== 'EXDEV') throw err;
+    // Thư mục tạm khác ổ đĩa: chép rồi xóa bản tạm
+    await fs.copyFile(file.path, target);
+    await fs.unlink(file.path).catch(() => {});
+  }
+  return `/uploads/${subdir}/${fileName}`;
+}
+
+/** Xóa cả thư mục uploads/<subdir> (vd. posts/<postId>/videos). Không bao giờ throw; bỏ qua seed và "../". */
+async function removeUploadDir(subdir) {
+  if (typeof subdir !== 'string' || !/^[a-z0-9-]+(\/[a-z0-9-]+)*$/i.test(subdir)) return;
+  const dir = path.resolve(UPLOAD_ROOT, subdir);
+  if (!dir.startsWith(UPLOAD_ROOT + path.sep)) return;
+  if (dir === path.join(UPLOAD_ROOT, 'seed') || dir.startsWith(path.join(UPLOAD_ROOT, 'seed') + path.sep)) return;
+  await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+}
+
+module.exports = {
+  uploadImages, saveImages, removeUploadedFiles, UPLOAD_ROOT,
+  uploadVideo, saveUploadedFile, removeUploadDir, UPLOAD_TMP_ROOT, // B6
+};

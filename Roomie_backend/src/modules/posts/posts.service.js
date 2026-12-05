@@ -1,6 +1,6 @@
 const db = require('../../db');
 const AppError = require('../../common/AppError');
-const { removeUploadedFiles } = require('../../common/upload');
+const { removeUploadedFiles, removeUploadDir } = require('../../common/upload');
 const { normalizePhone, isValidPhone } = require('./phone');
 const { normalizeOccupations, legacyOccupation, fromLegacyOccupation } = require('./occupations');
 const { getRatingSummary } = require('./reviews.service');
@@ -136,6 +136,7 @@ async function buildPostDetail(r, client = db) {
        JOIN amenities a ON a.amenity_id = rpa.amenity_id
       WHERE rpa.post_id = $1 ORDER BY a.display_order, a.amenity_id`, [postId]);
   const images = await listImages(postId, client);
+  const videos = await listVideos(postId, client); // B6
 
   return {
     postId: r.post_id,
@@ -175,6 +176,7 @@ async function buildPostDetail(r, client = db) {
     landmarkId: r.landmark_id, // chỉ đọc, app không gửi
     // bước 5
     images,
+    videos, // B6: [{ videoId, videoUrl, thumbnailUrl, durationSec, displayOrder }]
     // trạng thái
     draftStep: r.draft_step,
     moderationStatus: r.moderation_status,
@@ -193,6 +195,17 @@ async function listImages(postId, client = db) {
   return rows.map((i) => ({
     imageId: i.image_id, imageUrl: i.image_url, displayOrder: i.display_order,
     isCover: i.is_cover, caption: i.caption,
+  }));
+}
+
+// B6: video của bài theo thứ tự hiển thị
+async function listVideos(postId, client = db) {
+  const { rows } = await client.query(
+    `SELECT video_id, video_url, thumbnail_url, duration_sec, display_order FROM post_videos
+      WHERE post_id = $1 ORDER BY display_order`, [postId]);
+  return rows.map((v) => ({
+    videoId: v.video_id, videoUrl: v.video_url, thumbnailUrl: v.thumbnail_url,
+    durationSec: v.duration_sec, displayOrder: v.display_order,
   }));
 }
 
@@ -542,24 +555,29 @@ async function submitPost(postId, userId) {
 // DELETE /me/room-posts/:postId. Bản nháp: xóa hẳn vì chưa từng hiển thị. Bài đã gửi duyệt / đã đăng: xóa mềm
 // (còn báo cáo, lịch sử duyệt trỏ tới), nhưng ảnh thì xóa thật.
 async function deleteMyPost(postId, userId) {
-  const imageUrls = await db.withTransaction(async (c) => {
+  const fileUrls = await db.withTransaction(async (c) => {
     const post = await getOwnPostRow(postId, userId, c, true);
     const { rows } = await c.query('SELECT image_url FROM post_images WHERE post_id = $1', [postId]);
+    const { rows: videos } = await c.query(
+      'SELECT video_url, thumbnail_url FROM post_videos WHERE post_id = $1', [postId]);
     if (post.moderation_status === 'draft') {
-      // post_images, room_post_amenities, post_lifestyle_answers tự xóa theo (ON DELETE CASCADE)
+      // post_images, post_videos, room_post_amenities, post_lifestyle_answers tự xóa theo (ON DELETE CASCADE)
       await c.query('DELETE FROM room_posts WHERE post_id = $1', [postId]);
     } else {
-      // deleted_at trước, ảnh sau: trigger duyệt lại bỏ qua bài đã xóa
+      // deleted_at trước, ảnh / video sau: trigger duyệt lại bỏ qua bài đã xóa
       await c.query('UPDATE room_posts SET deleted_at = NOW() WHERE post_id = $1', [postId]);
       await c.query('DELETE FROM post_images WHERE post_id = $1', [postId]);
+      await c.query('DELETE FROM post_videos WHERE post_id = $1', [postId]);
     }
-    return rows.map((r) => r.image_url);
+    return [...rows.map((r) => r.image_url), ...videos.flatMap((v) => [v.video_url, v.thumbnail_url])];
   });
-  await removeUploadedFiles(imageUrls); // xóa file sau khi DB đã xóa xong
+  // Xóa file sau khi DB đã xóa xong; B6: xóa luôn thư mục video của bài
+  await removeUploadedFiles(fileUrls);
+  await removeUploadDir(`posts/${postId}/videos`);
 }
 
 module.exports = {
-  createDraft, getMyPost, updateMyPost, listMyPosts, deleteMyPost, getOwnPostRow, listImages, submitPost,
+  createDraft, getMyPost, updateMyPost, listMyPosts, deleteMyPost, getOwnPostRow, listImages, listVideos, submitPost,
   getMyStats, setListingStatus, renewPost, logIfSentBack,
   POST_DETAIL_SELECT, buildPostDetail, POST_LIFETIME_DAYS,
 };
