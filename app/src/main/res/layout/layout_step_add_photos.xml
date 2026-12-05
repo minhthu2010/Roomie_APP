@@ -2,6 +2,7 @@
 <!--
   Bước 5: ảnh phòng. Không dùng ScrollView: lưới ảnh (RecyclerView) tự cuộn, kéo thả đổi thứ tự mới mượt.
   Ô cuối là nút "Thêm ảnh" (item_add_photo), ẩn khi đủ 10 ảnh.
+  B6: dưới lưới ảnh là mục Video (tối đa 3, không bắt buộc), do VideoStep dựng.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/layout_add_photos_root"
@@ -62,5 +63,45 @@
         android:clipToPadding="false"
         android:overScrollMode="never"
         android:paddingBottom="16dp" />
+
+    <!-- B6: video (không bắt buộc, tối đa 3): VideoStep -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/section_room_videos"
+            android:textColor="@color/roomie_text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_video_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/roomie_text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="8dp"
+        android:text="@string/post_video_hint"
+        android:textColor="@color/roomie_text_secondary"
+        android:textSize="12sp" />
+
+    <LinearLayout
+        android:id="@+id/ll_post_videos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:orientation="horizontal" />
 
 </LinearLayout>

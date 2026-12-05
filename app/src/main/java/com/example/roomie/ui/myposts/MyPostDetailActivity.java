@@ -40,6 +40,7 @@ import com.example.roomie.data.remote.ApiClient;
 import com.example.roomie.ui.post.PostFlowActivity;
 import com.example.roomie.ui.post.PostFormat;
 import com.example.roomie.ui.post.PreviewStep;
+import com.example.roomie.ui.media.VideoThumbs;
 import com.example.roomie.ui.review.DanhGiaPhongActivity;
 import com.example.roomie.ui.review.ReviewFormat;
 import com.google.android.material.imageview.ShapeableImageView;
@@ -292,6 +293,8 @@ public class MyPostDetailActivity extends AppCompatActivity {
                 : getString(R.string.my_post_created_on, PostFormat.dayOf(p.createdAt)));
         setText(R.id.tv_my_post_detail_description,
                 MyPostUi.orElse(this, p.description, R.string.post_preview_no_description));
+        VideoThumbs.bind(this, findViewById(R.id.ll_my_post_videos), findViewById(R.id.layout_my_post_videos),
+                p.videos); // B6
         String occupations = Occupations.join(this, Occupations.fromApi(p.preferredOccupations, p.preferredOccupation));
         TextView tvOccupations = findViewById(R.id.tv_my_post_detail_occupations);
         tvOccupations.setText(getString(R.string.my_post_occupations, occupations));

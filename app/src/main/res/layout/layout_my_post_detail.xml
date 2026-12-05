@@ -157,6 +157,37 @@
                 android:textColor="@color/roomie_text_secondary"
                 android:textSize="14sp" />
 
+            <!-- B6: video (ẩn khi bài không có video); VideoThumbs dựng hàng thumbnail -->
+            <LinearLayout
+                android:id="@+id/layout_my_post_videos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/section_room_videos"
+                    android:textColor="@color/roomie_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/ll_my_post_videos"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+            </LinearLayout>
+
             <!-- B4: Giá 12 tháng qua (ẩn khi chưa đủ 2 mốc giá) -->
             <LinearLayout
                 android:id="@+id/card_price_history"

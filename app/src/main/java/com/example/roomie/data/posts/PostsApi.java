@@ -94,6 +94,28 @@ public interface PostsApi {
     Call<ApiResponse<PostModels.ImagesResult>> reorderImages(@Path("postId") String postId,
                                                              @Body PostModels.ReorderImagesRequest body);
 
+    // ---------- B6: video (tối đa 3 / bài, ≤ 120 giây, ≤ 200MB, MP4) ----------
+
+    /**
+     * Multipart: video (video/mp4, tên .mp4), thumbnail (image/jpeg), durationSec (chỉ để server đối chiếu: server tự
+     * đọc thời lượng từ file). 409 TOO_MANY_VIDEOS khi đã đủ 3; 422 INVALID_FILE khi file không hợp lệ / quá 120 giây.
+     */
+    @Multipart
+    @POST("me/room-posts/{postId}/videos")
+    Call<ApiResponse<PostModels.VideosResult>> uploadVideo(@Path("postId") String postId,
+                                                           @Part MultipartBody.Part video,
+                                                           @Part MultipartBody.Part thumbnail,
+                                                           @Part("durationSec") RequestBody durationSec);
+
+    @DELETE("me/room-posts/{postId}/videos/{videoId}")
+    Call<ApiResponse<PostModels.VideosResult>> deleteVideo(@Path("postId") String postId,
+                                                           @Path("videoId") String videoId);
+
+    /** videoIds phải đúng bằng tập video của bài. Đổi thứ tự không bắt duyệt lại. (App chưa dùng.) */
+    @PUT("me/room-posts/{postId}/videos/order")
+    Call<ApiResponse<PostModels.VideosResult>> reorderVideos(@Path("postId") String postId,
+                                                             @Body PostModels.ReorderVideosRequest body);
+
     // ---------- B5: đánh giá ----------
 
     /** Có token thì mỗi mục có isMine đúng; chủ bài xem được cả khi bài chưa duyệt. */
