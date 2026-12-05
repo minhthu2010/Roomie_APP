@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- B5: một dòng phân bố sao: "5 ★ ▓▓▓░░ 7" -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="2dp">
+
+    <TextView
+        android:id="@+id/tv_bar_star"
+        android:layout_width="32dp"
+        android:layout_height="wrap_content"
+        android:textColor="@color/roomie_text_secondary"
+        android:textSize="12sp"
+        tools:text="5 ★" />
+
+    <ProgressBar
+        android:id="@+id/progress_bar_star"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="0dp"
+        android:layout_height="8dp"
+        android:layout_weight="1"
+        android:max="100"
+        android:progressTint="@color/review_star"
+        tools:progress="60" />
+
+    <TextView
+        android:id="@+id/tv_bar_count"
+        android:layout_width="32dp"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:textColor="@color/roomie_text_secondary"
+        android:textSize="12sp"
+        tools:text="7" />
+</LinearLayout>

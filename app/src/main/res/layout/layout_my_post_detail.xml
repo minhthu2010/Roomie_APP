@@ -74,6 +74,23 @@
                     android:textSize="13sp" />
             </RelativeLayout>
 
+            <!-- B5: điểm đánh giá; chỉ hiện khi bài đã duyệt, bấm mở DanhGiaPhongActivity -->
+            <TextView
+                android:id="@+id/tv_my_post_rating"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-6dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_chip_outline"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                tools:text="★ 4,5 (12 đánh giá)"
+                android:textColor="@color/roomie_text_primary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <!-- Post Title -->
             <TextView
                 android:id="@+id/tv_my_post_detail_title"

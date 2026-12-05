@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- B5: đầu danh sách đánh giá: điểm trung bình + phân bố 5→1 sao (dòng 1 của RecyclerView) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_card_outline"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:gravity="center_horizontal"
+            android:minWidth="96dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_review_average"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="–"
+                android:textColor="@color/roomie_text_primary"
+                android:textSize="36sp"
+                android:textStyle="bold"
+                tools:ignore="HardcodedText"
+                tools:text="4,5" />
+
+            <RatingBar
+                android:id="@+id/rb_review_average"
+                style="?android:attr/ratingBarStyleSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:isIndicator="true"
+                android:numStars="5"
+                android:progressTint="@color/review_star"
+                android:stepSize="0.1" />
+
+            <TextView
+                android:id="@+id/tv_review_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/roomie_text_secondary"
+                android:textSize="12sp"
+                tools:text="12 đánh giá" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layout_rating_bars"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_reviews_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingVertical="32dp"
+        android:text="@string/reviews_empty"
+        android:textColor="@color/roomie_text_secondary"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</LinearLayout>
