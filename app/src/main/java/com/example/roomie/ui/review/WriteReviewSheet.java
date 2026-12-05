@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -117,9 +118,31 @@ public class WriteReviewSheet extends BottomSheetDialogFragment {
         ratingBar.setOnRatingBarChangeListener((bar, rating, fromUser) -> {
             if (rating >= 1) tvRatingError.setVisibility(View.GONE);
         });
+        ratingBar.setOnTouchListener(this::onRatingTouch);
         btnSubmit.setOnClickListener(v -> submit());
         btnDelete.setVisibility(existing ? View.VISIBLE : View.GONE);
         btnDelete.setOnClickListener(v -> confirmDelete());
+    }
+
+    /**
+     * RatingBar mặc định cộng thêm 0.6 vào vị trí chạm rồi làm tròn, nên chạm mép phải một sao
+     * bị tính thành sao kế tiếp (lệch tùy máy theo mật độ màn hình / cảm biến). Tự tính: chạm vào
+     * vùng của sao thứ i thì ra đúng i sao. Chỉ chốt khi nhấc tay; TalkBack/bàn phím vẫn dùng cơ chế gốc.
+     */
+    private boolean onRatingTouch(View v, MotionEvent event) {
+        RatingBar bar = (RatingBar) v;
+        if (bar.isIndicator()) return true;
+        if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+            int stars = bar.getNumStars();
+            float usable = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight();
+            if (usable > 0 && stars > 0) {
+                float x = event.getX() - bar.getPaddingLeft();
+                int picked = (int) Math.floor(x / (usable / stars)) + 1;
+                bar.setRating(Math.max(1, Math.min(stars, picked)));
+            }
+            v.performClick();
+        }
+        return true;
     }
 
     @Override
