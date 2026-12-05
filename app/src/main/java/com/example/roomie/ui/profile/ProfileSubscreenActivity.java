@@ -249,6 +249,7 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
         TextView tvGender = root.findViewById(R.id.tv_edit_gender);
         TextView tvBirthYear = root.findViewById(R.id.tv_edit_birth_year);
         EditText etBudget = root.findViewById(R.id.et_edit_budget);
+        ProfileUi.setupBudgetField(etBudget);
         TextView tvMoveIn = root.findViewById(R.id.tv_edit_move_in_date);
         TextView pillFindRoom = root.findViewById(R.id.btn_edit_pill_find_room);
         TextView pillFindRoommate = root.findViewById(R.id.btn_edit_pill_find_roommate);
@@ -335,7 +336,7 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
                 tvGender.setText(ProfileUi.label(ProfileUi.GENDER_LABELS, ProfileUi.GENDER_VALUES, p.gender));
                 birthYear[0] = p.birthYear;
                 tvBirthYear.setText(p.birthYear != null ? String.valueOf(p.birthYear) : null);
-                String budget = ProfileUi.formatBudget(p.budgetMin, p.budgetMax);
+                String budget = ProfileUi.formatBudget(p.budgetMax);
                 etBudget.setText(budget != null ? budget : "");
                 tvMoveIn.setText(ProfileUi.toUiDate(p.moveInDate));
                 goal[0] = p.onboardingGoal;
@@ -378,15 +379,15 @@ public class ProfileSubscreenActivity extends AppCompatActivity {
             body.moveInDate = ProfileUi.toApiDate(tvMoveIn.getText().toString());
 
             // Ô ngân sách để trống: giữ nguyên giá trị cũ
-            String budgetText = etBudget.getText().toString().trim();
+            String budgetText = ProfileUi.budgetDigits(etBudget.getText().toString());
             if (!budgetText.isEmpty()) {
-                long[] budget = ProfileUi.parseBudget(budgetText);
+                Long budget = ProfileUi.parseBudget(budgetText);
                 if (budget == null) {
-                    AppNotificationHelper.showError(this, "Ngân sách chưa đúng, ví dụ: 2–4 triệu");
+                    AppNotificationHelper.showError(this, "Ngân sách tối đa 1.000.000.000 đ");
                     return;
                 }
-                body.budgetMin = budget[0];
-                body.budgetMax = budget[1];
+                body.budgetMin = 0L; // chỉ còn một mức ngân sách
+                body.budgetMax = budget;
             }
 
             save.setEnabled(false);

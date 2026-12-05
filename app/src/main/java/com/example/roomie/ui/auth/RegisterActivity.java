@@ -52,6 +52,9 @@ public class RegisterActivity extends AppCompatActivity {
         TextView tvTerms = findViewById(R.id.tv_terms_text);
         AppCompatButton btnRegister = findViewById(R.id.btn_register);
         TextView tvLoginNow = findViewById(R.id.tv_login_now);
+        View btnGoogle = findViewById(R.id.btn_google_register);
+        PolicyLinks.bind(findViewById(R.id.tv_google_policy_notice));
+        btnGoogle.setOnClickListener(v -> GoogleSignIn.continueToRoomie(this, btnGoogle));
 
         if (btnBack != null) {
             btnBack.setOnClickListener(v -> finish());

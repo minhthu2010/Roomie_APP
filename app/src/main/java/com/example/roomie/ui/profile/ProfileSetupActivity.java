@@ -48,6 +48,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
     private AccountsApi api;
     private ImageView imgAvatar;
     private EditText etDisplayName;
+    private EditText etPhone;
     private TextView tvValOcc;
     private TextView tvValLoc;
     private TextView tvValGender;
@@ -83,6 +84,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
         imgAvatar = findViewById(R.id.img_avatar);
         TextView tvChangeAvatarBtn = findViewById(R.id.tv_change_avatar_btn);
         etDisplayName = findViewById(R.id.et_display_name);
+        etPhone = findViewById(R.id.et_phone);
         RelativeLayout layoutSpinnerOcc = findViewById(R.id.layout_spinner_occupation);
         tvValOcc = findViewById(R.id.tv_val_occupation);
         RelativeLayout layoutSpinnerLoc = findViewById(R.id.layout_spinner_location);
@@ -93,6 +95,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
         tvValBirthYear = findViewById(R.id.tv_val_birth_year);
         etBio = findViewById(R.id.et_bio);
         etBudget = findViewById(R.id.et_budget);
+        ProfileUi.setupBudgetField(etBudget);
         etMoveInDate = findViewById(R.id.et_move_in_date);
         btnPillFindRoom = findViewById(R.id.btn_pill_find_room);
         btnPillFindRoommate = findViewById(R.id.btn_pill_find_roommate);
@@ -190,6 +193,9 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 if (p.displayName != null && etDisplayName.getText().toString().trim().isEmpty()) {
                     etDisplayName.setText(p.displayName);
                 }
+                if (p.phoneNumber != null && etPhone.getText().toString().trim().isEmpty()) {
+                    etPhone.setText(p.phoneNumber);
+                }
                 occupation = p.occupation;
                 String occLabel = ProfileUi.label(ProfileUi.OCCUPATION_LABELS, ProfileUi.OCCUPATION_VALUES, p.occupation);
                 if (occLabel != null) tvValOcc.setText(occLabel);
@@ -201,7 +207,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 birthYear = p.birthYear;
                 if (p.birthYear != null) tvValBirthYear.setText(String.valueOf(p.birthYear));
                 if (p.bio != null) etBio.setText(p.bio);
-                String budget = ProfileUi.formatBudget(p.budgetMin, p.budgetMax);
+                String budget = ProfileUi.formatBudget(p.budgetMax);
                 if (budget != null) etBudget.setText(budget);
                 String moveIn = ProfileUi.toUiDate(p.moveInDate);
                 if (moveIn != null) etMoveInDate.setText(moveIn);
@@ -221,15 +227,22 @@ public class ProfileSetupActivity extends AppCompatActivity {
             AppNotificationHelper.showError(this, "Vui lòng nhập tên hiển thị");
             return;
         }
-        String budgetText = etBudget.getText().toString().trim();
-        long[] budget = ProfileUi.parseBudget(budgetText);
+        String budgetText = ProfileUi.budgetDigits(etBudget.getText().toString());
+        Long budget = ProfileUi.parseBudget(budgetText);
         if (!budgetText.isEmpty() && budget == null) {
-            AppNotificationHelper.showError(this, "Ngân sách chưa đúng, ví dụ: 2–4 triệu");
+            AppNotificationHelper.showError(this, "Ngân sách tối đa 1.000.000.000 đ");
+            return;
+        }
+        // Không bắt buộc; nếu nhập thì phải đúng 10 chữ số (cùng quy tắc với backend)
+        String phone = etPhone.getText().toString().replaceAll("[\\s.-]", "");
+        if (!phone.isEmpty() && !phone.matches("[0-9]{10}")) {
+            AppNotificationHelper.showError(this, "Số điện thoại không hợp lệ (phải gồm đúng 10 chữ số)");
             return;
         }
 
         AccountModels.UpdateProfileRequest body = new AccountModels.UpdateProfileRequest();
         body.displayName = displayName;
+        body.phoneNumber = phone; // "" = không lưu số
         body.occupation = occupation;
         body.gender = gender;
         body.birthYear = birthYear;
@@ -239,8 +252,8 @@ public class ProfileSetupActivity extends AppCompatActivity {
         }
         body.bio = etBio.getText().toString().trim();
         if (budget != null) {
-            body.budgetMin = budget[0];
-            body.budgetMax = budget[1];
+            body.budgetMin = 0L; // chỉ còn một mức ngân sách
+            body.budgetMax = budget;
         }
         body.moveInDate = ProfileUi.toApiDate(etMoveInDate.getText().toString());
         body.onboardingGoal = isFindRoomSelected ? "find_room" : "find_roommate";

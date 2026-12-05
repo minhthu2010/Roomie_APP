@@ -2,6 +2,7 @@ package com.example.roomie.ui.auth;
 
 import android.app.Activity;
 import android.os.CancellationSignal;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -16,6 +17,11 @@ import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.NoCredentialException;
 
 import com.example.roomie.BuildConfig;
+import com.example.roomie.common.AppNotificationHelper;
+import com.example.roomie.data.accounts.AccountModels;
+import com.example.roomie.data.accounts.AccountsApi;
+import com.example.roomie.data.remote.ApiCallback;
+import com.example.roomie.data.remote.ApiClient;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
@@ -71,5 +77,43 @@ final class GoogleSignIn {
                         }
                     }
                 });
+    }
+
+    /**
+     * Nút "Tiếp tục với Google" ở màn Đăng nhập và Đăng ký: chọn tài khoản Google trên máy -> gửi idToken
+     * cho backend. Email chưa có tài khoản thì backend tự tạo (vào thiết lập hồ sơ), có rồi thì đăng nhập.
+     */
+    static void continueToRoomie(Activity activity, View button) {
+        if (!GoogleSignIn.isConfigured()) {
+            AppNotificationHelper.showError(activity, "Chưa cấu hình roomie.googleWebClientId trong local.properties");
+            return;
+        }
+        button.setEnabled(false);
+        start(activity, new GoogleSignIn.Listener() {
+            @Override
+            public void onIdToken(String idToken) {
+                ApiClient.create(activity, AccountsApi.class)
+                        .loginWithGoogle(new AccountModels.GoogleLoginRequest(idToken))
+                        .enqueue(new ApiCallback<AccountModels.AuthResult>(activity) {
+                            @Override
+                            public void onSuccess(AccountModels.AuthResult result) {
+                                AppNotificationHelper.showSuccess(activity, "Đăng nhập thành công!");
+                                AuthFlow.onAuthenticated(activity, result);
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                button.setEnabled(true);
+                                AppNotificationHelper.showError(activity, message);
+                            }
+                        });
+            }
+
+            @Override
+            public void onError(String message) {
+                button.setEnabled(true);
+                if (message != null) AppNotificationHelper.showError(activity, message);
+            }
+        });
     }
 }
