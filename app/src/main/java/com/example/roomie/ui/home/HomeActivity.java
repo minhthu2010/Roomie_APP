@@ -30,6 +30,9 @@ import com.example.roomie.data.accounts.AccountsApi;
 import com.example.roomie.data.accounts.PushManager;
 import com.example.roomie.ui.profile.ProfileSubscreenActivity;
 import com.example.roomie.ui.post.PostFlowActivity;
+import com.example.roomie.ui.post.PostFormat;
+import com.example.roomie.data.posts.PostModels;
+import com.example.roomie.data.posts.PostsApi;
 import com.example.roomie.ui.filter.BoLocActivity;
 import com.example.roomie.ui.search.ProvinceStore;
 import com.example.roomie.ui.search.RoomCardBinder;
@@ -384,14 +387,71 @@ public class HomeActivity extends AppCompatActivity {
         });
     }
 
-    // Người A: người chọn "Tìm bạn cùng phòng" lúc thiết lập hồ sơ thấy thẻ gợi ý đăng phòng
+    // Người A: người chọn "Tìm bạn cùng phòng" lúc thiết lập hồ sơ thấy thẻ gợi ý đăng phòng.
+    // Ẩn khi đã có bài còn hiệu lực (chờ duyệt, hoặc đã duyệt + Đang tìm + chưa hết hạn);
+    // chỉ có bản nháp thì nút thành "Tiếp tục đăng" và mở đúng bản nháp đó.
     private void bindRoommateCta() {
         View cta = findViewById(R.id.layout_roommate_cta);
         if (cta == null) return;
-        boolean show = new SessionManager(this).isLookingForRoommate();
-        cta.setVisibility(show ? View.VISIBLE : View.GONE);
-        findViewById(R.id.btn_roommate_cta).setOnClickListener(v ->
-                startActivity(new Intent(this, PostFlowActivity.class)));
+        if (!new SessionManager(this).isLookingForRoommate()) {
+            cta.setVisibility(View.GONE);
+            return;
+        }
+        PostsApi postsApi = ApiClient.create(this, PostsApi.class);
+        postsApi.listActivePosts(1, 50).enqueue(new ApiCallback<List<PostModels.MyPostItem>>(this) {
+            @Override
+            public void onSuccess(List<PostModels.MyPostItem> posts) {
+                if (posts != null) {
+                    for (PostModels.MyPostItem p : posts) {
+                        if (isLivePost(p)) {
+                            cta.setVisibility(View.GONE);
+                            return;
+                        }
+                    }
+                }
+                postsApi.listMyPosts(PostsApi.STATUS_DRAFT, 1, 1)
+                        .enqueue(new ApiCallback<List<PostModels.MyPostItem>>(HomeActivity.this) {
+                            @Override
+                            public void onSuccess(List<PostModels.MyPostItem> drafts) {
+                                showRoommateCta(cta, drafts == null || drafts.isEmpty() ? null : drafts.get(0));
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                showRoommateCta(cta, null);
+                            }
+                        });
+            }
+
+            @Override
+            public void onError(String message) {
+                // Không biết đã có bài hay chưa: thà không mời còn hơn làm người dùng đăng trùng
+                cta.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    /** Bài đang chờ duyệt, hoặc đã duyệt mà vẫn "Đang tìm" và chưa hết hạn. */
+    private static boolean isLivePost(PostModels.MyPostItem p) {
+        if ("pending".equals(p.moderationStatus)) return true;
+        return "approved".equals(p.moderationStatus) && "searching".equals(p.listingStatus) && !p.isExpired;
+    }
+
+    /** draft != null: nút "Tiếp tục đăng" mở bản nháp sửa gần nhất ở đúng bước đang soạn. */
+    private void showRoommateCta(View cta, PostModels.MyPostItem draft) {
+        TextView button = findViewById(R.id.btn_roommate_cta);
+        button.setText(draft != null ? R.string.roommate_cta_button_continue : R.string.roommate_cta_button);
+        button.setOnClickListener(v -> {
+            Intent intent = new Intent(this, PostFlowActivity.class);
+            if (draft != null) {
+                int step = draft.draftStep == null ? 1 : draft.draftStep;
+                intent.putExtra(PostFlowActivity.EXTRA_POST_ID, draft.postId);
+                intent.putExtra(PostFlowActivity.EXTRA_STEP,
+                        Math.max(1, Math.min(step, PostFormat.totalSteps(draft.postKind))));
+            }
+            startActivity(intent);
+        });
+        cta.setVisibility(View.VISIBLE);
     }
 
     // Chuông thông báo góc phải (người A): mở màn Thông báo, chấm đỏ khi có thông báo chưa đọc
