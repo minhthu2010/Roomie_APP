@@ -3,6 +3,7 @@ const AppError = require('../../common/AppError');
 const { removeUploadedFiles } = require('../../common/upload');
 const { normalizePhone, isValidPhone } = require('./phone');
 const { normalizeOccupations, legacyOccupation, fromLegacyOccupation } = require('./occupations');
+const { getRatingSummary } = require('./reviews.service');
 
 const MAX_DRAFTS = 10;
 // Thời hạn hiển thị của bài khi duyệt / gia hạn (bước 8, 9, 13 dùng chung)
@@ -110,6 +111,7 @@ async function getMyPost(postId, userId, client = db) {
   const post = await buildPostDetail(rows[0], client);
   const { rows: [stats] } = await client.query(
     'SELECT interested_count, saved_count FROM my_post_stats WHERE post_id = $1', [postId]);
+  const rating = await getRatingSummary(postId, client);
   return {
     ...post,
     firstPublishedAt: rows[0].first_published_at,
@@ -118,6 +120,9 @@ async function getMyPost(postId, userId, client = db) {
     canRenew: rows[0].can_renew,
     interestedCount: stats.interested_count,
     savedCount: stats.saved_count,
+    // B5: điểm đánh giá (không tính đánh giá đã xóa / bị ẩn); chưa có thì averageRating = null
+    averageRating: rating.averageRating,
+    ratingCount: rating.ratingCount,
   };
 }
 
