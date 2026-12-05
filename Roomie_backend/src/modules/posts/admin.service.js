@@ -3,6 +3,7 @@ const AppError = require('../../common/AppError');
 const { notify } = require('../../common/notify');
 const { logAction } = require('../admin/audit');
 const { POST_DETAIL_SELECT, buildPostDetail, POST_LIFETIME_DAYS } = require('./posts.service');
+const { recordApprovedPrice, listPoints } = require('./priceHistory.service');
 
 // Admin không xem bản nháp: bài chưa gửi duyệt là của riêng chủ bài
 const VISIBLE = `rp.deleted_at IS NULL AND rp.moderation_status <> 'draft'`;
@@ -86,6 +87,7 @@ async function getPost(postId, client = db) {
 
   // Bị admin ẩn vì vi phạm (khác bị từ chối khi duyệt): dòng lịch sử mới nhất là hidden_by_admin
   const hiddenByAdmin = r.moderation_status === 'rejected' && logs[0]?.action === 'hidden_by_admin';
+  const priceHistory = await listPoints(postId, null, client); // toàn bộ, cũ -> mới
   return {
     ...post,
     amenities: amenities.map((a) => ({ code: a.amenity_code, name: a.amenity_name })),
@@ -95,6 +97,7 @@ async function getPost(postId, client = db) {
     expiresAt: r.expires_at,
     isResubmission: r.first_published_at !== null,
     openReportCount,
+    priceHistory,
     hiddenByAdmin,
     // Hai cờ cảnh báo trước khi "Hiển thị lại": nội dung hiện tại có thể chưa được ai duyệt.
     // Lúc ẩn, updated_at và created_at của log cùng là NOW() của transaction nên chỉ lớn hơn khi bài bị sửa sau đó.
@@ -156,6 +159,8 @@ async function setApproved(c, post, adminId) {
             -- Thời hạn mới thì job (jobs.js) được nhắc lại
             expiry_reminded_at = CASE WHEN $3::boolean THEN NULL ELSE expiry_reminded_at END
       WHERE post_id = $1`, [post.post_id, adminId, post.starts_new_term, POST_LIFETIME_DAYS]);
+  // B4: giá người xem thấy từ lúc này; chỉ thêm dòng khi khác giá mới nhất trong lịch sử
+  await recordApprovedPrice(c, post.post_id);
 }
 
 async function logModeration(c, postId, adminId, action, note = null) {

@@ -55,6 +55,10 @@ public interface PostsApi {
     @GET("me/room-posts/{postId}")
     Call<ApiResponse<PostModels.MyPost>> getMyPost(@Path("postId") String postId);
 
+    /** B4: lịch sử giá của bài mình (mốc cũ -> mới, cộng mốc đang áp dụng lúc đầu khoảng). */
+    @GET("me/room-posts/{postId}/price-history")
+    Call<PostModels.PriceHistory> getMyPriceHistory(@Path("postId") String postId, @Query("months") int months);
+
     /**
      * Body tạo bằng {@link PostModels.UpdatePostRequest#toBody()} để gửi được null thật
      * (Gson mặc định của ApiClient bỏ mọi giá trị null).

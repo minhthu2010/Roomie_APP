@@ -244,6 +244,32 @@ export default function PostDetail() {
         ]} />
       </Section>
 
+      <Section title="Lịch sử giá">
+        {/* Chỉ ghi khi admin duyệt và giá khác lần trước; mới nhất lên đầu */}
+        {!post.priceHistory || post.priceHistory.length === 0 ? <Empty>Chưa có (bài chưa từng được duyệt).</Empty> : (
+          <div className="table-wrap">
+            <table className="table table-compact">
+              <thead>
+                <tr><th>Áp dụng từ</th><th>Giá thuê</th><th>Thay đổi</th></tr>
+              </thead>
+              <tbody>
+                {post.priceHistory.map((h, i, all) => {
+                  const diff = i === 0 ? null : h.monthlyRent - all[i - 1].monthlyRent;
+                  return { ...h, diff };
+                }).reverse().map((h) => (
+                  <tr key={`${h.effectiveFrom}-${h.monthlyRent}`}>
+                    <td>{formatDate(h.effectiveFrom)}</td>
+                    <td>{formatMoney(h.monthlyRent)}/tháng</td>
+                    <td>{h.diff === null ? 'Giá đầu tiên'
+                      : `${h.diff > 0 ? '↑' : '↓'} ${formatMoney(Math.abs(h.diff))}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+
       <Section title="Lịch sử kiểm duyệt">
         {post.moderationLogs.length === 0 ? <Empty>Chưa có lịch sử.</Empty> : (
           <div className="table-wrap">

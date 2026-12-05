@@ -23,6 +23,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -31,6 +32,7 @@ import com.example.roomie.R;
 import com.example.roomie.common.Occupations;
 import com.example.roomie.common.AppNotificationHelper;
 import com.example.roomie.common.ImageLoader;
+import com.example.roomie.common.PriceLineView;
 import com.example.roomie.data.posts.PostModels;
 import com.example.roomie.data.posts.PostsApi;
 import com.example.roomie.data.remote.ApiCallback;
@@ -45,6 +47,10 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 /**
  * Quản lý một bài đã gửi duyệt / đã đăng: chi tiết, sửa nhanh, trạng thái, xóa.
@@ -160,6 +166,7 @@ public class MyPostDetailActivity extends AppCompatActivity {
                 progress.setVisibility(View.GONE);
                 boolean first = post == null;
                 bind(data);
+                loadPriceHistory(myLoad);
                 if (!first) return;
                 flipper.setVisibility(View.VISIBLE);
                 if (firstScreen == SCREEN_EDIT) openEdit();
@@ -179,6 +186,81 @@ public class MyPostDetailActivity extends AppCompatActivity {
                 AppNotificationHelper.showError(MyPostDetailActivity.this, message);
             }
         });
+    }
+
+    // ---------- B4: Giá 12 tháng qua ----------
+
+    private static final int PRICE_HISTORY_MONTHS = 12;
+
+    /** Lỗi hoặc chưa đủ 2 mốc thì ẩn thẻ, không báo lỗi (chỉ là thông tin thêm). */
+    private void loadPriceHistory(int myLoad) {
+        api.getMyPriceHistory(postId, PRICE_HISTORY_MONTHS).enqueue(new Callback<PostModels.PriceHistory>() {
+            @Override
+            public void onResponse(@NonNull Call<PostModels.PriceHistory> call,
+                                   @NonNull Response<PostModels.PriceHistory> response) {
+                if (isFinishing() || isDestroyed() || myLoad != loadNo) return;
+                bindPriceHistory(response.isSuccessful() ? response.body() : null);
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<PostModels.PriceHistory> call, @NonNull Throwable t) {
+                if (isFinishing() || isDestroyed() || myLoad != loadNo) return;
+                bindPriceHistory(null);
+            }
+        });
+    }
+
+    private void bindPriceHistory(@Nullable PostModels.PriceHistory history) {
+        View card = findViewById(R.id.card_price_history);
+        List<PostModels.PricePoint> points = history == null ? null : history.data;
+        if (points == null || points.size() < 2) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+        card.setVisibility(View.VISIBLE);
+
+        // Tóm tắt: giá hiện tại (mốc cuối) so với mốc đầu trong khoảng
+        PostModels.PricePoint first = points.get(0);
+        String since = PostFormat.vnMonth(first.effectiveFrom);
+        String direction = history.meta != null ? history.meta.direction : null;
+        Double percent = history.meta != null ? history.meta.changePercent : null;
+        TextView tvSummary = findViewById(R.id.tv_price_history_summary);
+        if ("up".equals(direction) || "down".equals(direction)) {
+            boolean up = "up".equals(direction);
+            String pct = percent == null ? "" : PostFormat.formatPercent(percent);
+            tvSummary.setText(getString(up ? R.string.price_history_up : R.string.price_history_down, pct, since));
+            tvSummary.setTextColor(ContextCompat.getColor(this,
+                    up ? R.color.maroon_primary : R.color.roomie_text_dark_green));
+        } else {
+            tvSummary.setText(getString(R.string.price_history_same, since));
+            tvSummary.setTextColor(ContextCompat.getColor(this, R.color.roomie_text_secondary));
+        }
+
+        long[] prices = new long[points.size()];
+        for (int i = 0; i < prices.length; i++) prices[i] = points.get(i).monthlyRent;
+        ((PriceLineView) findViewById(R.id.price_line)).setPrices(prices);
+
+        // Danh sách mốc, mới nhất lên đầu, kèm mũi tên so với mốc trước
+        LinearLayout list = findViewById(R.id.layout_price_points);
+        list.removeAllViews();
+        for (int i = points.size() - 1; i >= 0; i--) {
+            PostModels.PricePoint p = points.get(i);
+            int trend = i == 0 ? 0 : PostFormat.priceTrend(points.get(i - 1).monthlyRent, p.monthlyRent);
+            String text = getString(R.string.price_history_row, PostFormat.vnDay(p.effectiveFrom),
+                    MyPostUi.price(this, p.monthlyRent));
+            if (trend != 0) text += trend > 0 ? "  ↑" : "  ↓";
+            TextView row = new TextView(this);
+            row.setText(text);
+            row.setTextSize(13);
+            row.setPadding(0, dp(3), 0, dp(3));
+            row.setTextColor(ContextCompat.getColor(this, trend > 0 ? R.color.maroon_primary
+                    : trend < 0 ? R.color.roomie_text_dark_green : R.color.roomie_text_secondary));
+            list.addView(row);
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void bind(PostModels.MyPost data) {
