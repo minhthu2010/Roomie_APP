@@ -19,6 +19,7 @@ const CAN_RENEW = `(rp.moderation_status = 'approved' AND (rp.listing_status = '
 // provinceCode/wardCode/addressText do resolveLocation xử lý riêng (phải kiểm tra cùng nhau).
 // Tên cột chỉ lấy từ object này (không lấy từ input) nên ghép vào câu UPDATE vẫn an toàn.
 const POST_FIELDS = {
+  postKind: 'post_kind',
   title: 'title',
   description: 'description',
   roomType: 'room_type',
@@ -42,13 +43,17 @@ const POST_FIELDS = {
   longitude: 'longitude',
 };
 
-// Trường bắt buộc khi bài không còn là nháp (khớp CHECK trong DB) -> tên hiển thị.
+// Trường không được xóa trống khi bài không còn là nháp -> tên hiển thị.
+// Gồm các cột trong CHECK chk_room_posts_complete_when_submitted, cộng phường và vị trí ghim (DB không kiểm tra).
 const REQUIRED_WHEN_SUBMITTED = {
   title: 'Tiêu đề',
   description: 'Mô tả',
   contactPhone: 'Số điện thoại liên hệ',
   provinceCode: 'Tỉnh/thành',
+  wardCode: 'Phường/xã',
   streetAddress: 'Số nhà, tên đường',
+  latitude: 'Vị trí ghim trên bản đồ',
+  longitude: 'Vị trí ghim trên bản đồ',
 };
 
 // Lấy bài của chính mình (chưa xóa). Không phải chủ thì báo 404, không lộ bài người khác.
@@ -56,7 +61,8 @@ const REQUIRED_WHEN_SUBMITTED = {
 async function getOwnPostRow(postId, userId, client = db, forUpdate = false) {
   const { rows } = await client.query(
     `SELECT post_id, moderation_status, allow_zalo, allow_call, contact_phone,
-            province_code, ward_code, street_address FROM room_posts
+            province_code, ward_code, street_address,
+            post_kind, seeking_roommates, current_occupants FROM room_posts
       WHERE post_id = $1 AND owner_id = $2 AND deleted_at IS NULL
       ${forUpdate ? 'FOR UPDATE' : ''}`, [postId, userId]);
   if (!rows[0]) throw AppError.notFound('Không tìm thấy bài đăng');
@@ -128,6 +134,7 @@ async function buildPostDetail(r, client = db) {
 
   return {
     postId: r.post_id,
+    postKind: r.post_kind, // 'roommate' | 'landlord'
     // bước 1
     title: r.title,
     description: r.description,
@@ -195,6 +202,22 @@ async function updateMyPost(postId, userId, input) {
       throw AppError.validation([{ field: 'allowCall', message: 'Cần bật ít nhất một cách liên hệ (Zalo hoặc gọi điện)' }]);
     }
 
+    // Loại bài và số người: gộp giá trị mới với giá trị đang lưu rồi kiểm tra theo loại bài
+    const postKind = input.postKind ?? post.post_kind;
+    const kindErrors = [];
+    if (input.postKind !== undefined && input.postKind !== post.post_kind && post.moderation_status !== 'draft') {
+      kindErrors.push({ field: 'postKind', message: 'Chỉ đổi được loại bài khi bài còn là bản nháp' });
+    }
+    const seekingRoommates = input.seekingRoommates ?? post.seeking_roommates;
+    if (postKind === 'roommate' && seekingRoommates > 10) {
+      kindErrors.push({ field: 'seekingRoommates', message: 'Bài người ở ghép tối đa 10 người' });
+    }
+    // Chỉ kiểm tra khi có gửi: bài cũ có số lớn vẫn sửa được các trường khác
+    if (postKind === 'roommate' && input.currentOccupants != null && input.currentOccupants > 10) {
+      kindErrors.push({ field: 'currentOccupants', message: 'Bài người ở ghép tối đa 10 người đang ở' });
+    }
+    if (kindErrors.length) throw AppError.validation(kindErrors);
+
     // Bài đã gửi duyệt/đã duyệt phải đủ thông tin (CHECK chk_room_posts_complete_when_submitted):
     // chặn trước việc xóa trống các trường bắt buộc để trả thông báo dễ hiểu thay vì lỗi CHECK của DB
     if (post.moderation_status !== 'draft') {
@@ -218,8 +241,11 @@ async function updateMyPost(postId, userId, input) {
       && input.contactPhone === normalizePhone(post.contact_phone);
     for (const [key, column] of Object.entries(POST_FIELDS)) {
       if (key === 'contactPhone' && samePhone) continue;
+      // Bài chủ nhà không dùng "Số người đang ở": bỏ qua giá trị app gửi lên
+      if (key === 'currentOccupants' && postKind === 'landlord') continue;
       if (input[key] !== undefined) setColumn(column, input[key]);
     }
+    if (postKind === 'landlord' && post.current_occupants !== null) setColumn('current_occupants', null);
     const location = await resolveLocation(post, input, c);
     if (location) {
       setColumn('province_code', location.provinceCode);
@@ -279,6 +305,11 @@ async function resolveLocation(post, input, c) {
     // Đổi sang tỉnh khác mà không gửi phường: phường cũ không còn đúng
     wardCode = provinceCode === post.province_code ? post.ward_code : null;
   }
+  // Bài đã gửi duyệt / đã đăng không được mất phường (kể cả khi đổi tỉnh mà không gửi phường mới).
+  // Chỉ chặn khi đang có phường: bài cũ chưa có phường vẫn sửa được số nhà.
+  if (wardCode === null && post.ward_code !== null && post.moderation_status !== 'draft') {
+    throw AppError.validation([{ field: 'wardCode', message: 'Phường/xã không được để trống với bài đã gửi duyệt' }]);
+  }
   const street = inStreet !== undefined ? inStreet : post.street_address;
 
   let provinceName = null;
@@ -336,7 +367,7 @@ async function listMyPosts(userId, { moderationStatus, group }, { limit, offset 
 
   const [{ rows }, { rows: [{ total }] }] = await Promise.all([
     db.query(
-      `SELECT rp.post_id, rp.title, rp.monthly_rent, rp.address_text, rp.draft_step,
+      `SELECT rp.post_id, rp.post_kind, rp.title, rp.monthly_rent, rp.address_text, rp.draft_step,
               rp.moderation_status, rp.listing_status, rp.updated_at,
               rp.first_published_at, rp.expires_at, rp.rejection_reason,
               ${IS_EXPIRED} AS is_expired, ${CAN_RENEW} AS can_renew,
@@ -351,6 +382,7 @@ async function listMyPosts(userId, { moderationStatus, group }, { limit, offset 
 
   const items = rows.map((r) => ({
     postId: r.post_id,
+    postKind: r.post_kind,       // 'landlord' -> nhãn "Chủ nhà cho thuê"
     title: r.title,              // null -> app hiện "Bài đăng chưa đặt tiêu đề"
     monthlyRent: r.monthly_rent,
     addressText: r.address_text, // null -> app hiện "Chưa chọn khu vực"
@@ -475,8 +507,10 @@ async function submitPost(postId, userId) {
     need(p.latitude != null && p.longitude != null, 'location', 4, 'Chưa ghim vị trí trên bản đồ');
     // bước 5
     need(p.image_count > 0, 'images', 5, 'Cần ít nhất 1 ảnh');
-    // bước 6
-    need(await isPostTestComplete(postId, c), 'roomTest', 6, 'Chưa làm xong bài test của phòng');
+    // bước 6: chỉ bài người ở ghép (bài chủ nhà không có bài test nếp sinh hoạt)
+    if (p.post_kind !== 'landlord') {
+      need(await isPostTestComplete(postId, c), 'roomTest', 6, 'Chưa làm xong bài test của phòng');
+    }
     if (issues.length) throw new AppError(422, 'POST_INCOMPLETE', 'Bài đăng còn thiếu thông tin', issues);
 
     await c.query(

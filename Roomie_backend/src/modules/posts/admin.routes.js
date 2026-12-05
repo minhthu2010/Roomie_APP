@@ -15,12 +15,13 @@ const postIdParams = z.object({ postId: z.guid('Mã bài đăng không hợp l�
 const expectedUpdatedAt = z.iso.datetime({ offset: true, error: 'expectedUpdatedAt phải là thời gian dạng ISO' })
   .optional();
 
-// ?moderationStatus=pending|approved|rejected|all&q=tiêu đề, địa chỉ, tên / email chủ bài
+// ?moderationStatus=pending|approved|rejected|all&postKind=roommate|landlord&q=tiêu đề, địa chỉ, tên / email chủ bài
 router.get('/admin/room-posts',
   validate({
     query: z.object({
       moderationStatus: z.enum(['pending', 'approved', 'rejected', 'all'], { error: 'Trạng thái không hợp lệ' })
         .default('pending'),
+      postKind: z.enum(['roommate', 'landlord'], { error: 'Loại bài không hợp lệ' }).optional(),
       q: z.string().trim().max(100, 'Từ khóa tối đa 100 ký tự').optional(),
       page: z.coerce.number().int().min(1).optional(),
       limit: z.coerce.number().int().min(1).max(50).optional(),

@@ -29,19 +29,24 @@ const postIdParams = z.object({ postId: z.guid('Mã bài đăng không hợp l�
 
 // Các trường bước 1-4. Trường nào không gửi thì giữ nguyên giá trị cũ.
 const updatePostBody = z.object({
+  // loại bài; chỉ đổi được khi bài còn là bản nháp (service kiểm tra)
+  postKind: z.enum(['roommate', 'landlord'], { error: 'Loại bài không hợp lệ' }).optional(),
   // bước 1: thông tin cơ bản
   title: text(80, 'Tiêu đề'),
   description: text(3000, 'Mô tả'),
   roomType: z.enum(['shared_room', 'private_room', 'apartment', 'whole_house', 'studio'],
     { error: 'Loại phòng không hợp lệ' }).optional(),
-  seekingRoommates: z.number().int().min(1, 'Cần tìm ít nhất 1 người').max(10, 'Tối đa 10 người').optional(),
+  // 1..100; bài người ở ghép tối đa 10 (service kiểm tra theo loại bài)
+  seekingRoommates: z.number().int().min(1, 'Cần tìm ít nhất 1 người').max(100, 'Tối đa 100 người').optional(),
   availableFrom: z.iso.date('Ngày chuyển vào phải có dạng YYYY-MM-DD').nullable().optional(),
   // bước 2: giá & tiện ích
   monthlyRent: money('Giá thuê').optional(),
   depositAmount: money('Tiền cọc').nullable().optional(),
   areaM2: z.number().positive('Diện tích phải lớn hơn 0').max(1000, 'Diện tích quá lớn').nullable().optional(),
   utilityCostNote: text(500, 'Ghi chú chi phí'),
-  currentOccupants: z.number().int().min(0).max(20).nullable().optional(),
+  // 0..100; bài người ở ghép tối đa 10, bài chủ nhà bỏ qua trường này (service xử lý)
+  currentOccupants: z.number().int().min(0, 'Số người đang ở không được âm').max(100, 'Tối đa 100 người')
+    .nullable().optional(),
   amenityCodes: z.array(z.string().min(1).max(50)).max(30).optional(),
   // bước 3: bạn cùng phòng & liên hệ
   preferredGender: z.enum(['any', 'female', 'male']).optional(),

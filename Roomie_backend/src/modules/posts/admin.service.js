@@ -8,12 +8,16 @@ const { POST_DETAIL_SELECT, buildPostDetail, POST_LIFETIME_DAYS } = require('./p
 const VISIBLE = `rp.deleted_at IS NULL AND rp.moderation_status <> 'draft'`;
 
 // GET /admin/room-posts: bài chờ duyệt xếp cũ nhất lên đầu, các bộ lọc khác xếp mới sửa lên đầu
-async function listPosts({ moderationStatus, q }, { limit, offset }) {
+async function listPosts({ moderationStatus, postKind, q }, { limit, offset }) {
   const params = [];
   const conds = [VISIBLE];
   if (moderationStatus !== 'all') {
     params.push(moderationStatus);
     conds.push(`rp.moderation_status = $${params.length}`);
+  }
+  if (postKind) {
+    params.push(postKind);
+    conds.push(`rp.post_kind = $${params.length}`);
   }
   if (q) {
     // Tìm không dấu; % và _ người dùng gõ được hiểu là ký tự thường
@@ -26,7 +30,7 @@ async function listPosts({ moderationStatus, q }, { limit, offset }) {
 
   const [{ rows }, { rows: [{ total }] }] = await Promise.all([
     db.query(
-      `SELECT rp.post_id, rp.title, rp.monthly_rent, rp.address_text, rp.room_type, rp.moderation_status,
+      `SELECT rp.post_id, rp.post_kind, rp.title, rp.monthly_rent, rp.address_text, rp.room_type, rp.moderation_status,
               rp.listing_status, rp.submitted_at, rp.reviewed_at, rp.first_published_at,
               u.user_id, u.email, COALESCE(u.display_name, u.full_name) AS display_name,
               (SELECT image_url FROM post_images pi WHERE pi.post_id = rp.post_id
@@ -39,6 +43,7 @@ async function listPosts({ moderationStatus, q }, { limit, offset }) {
 
   const items = rows.map((r) => ({
     postId: r.post_id,
+    postKind: r.post_kind,
     title: r.title,
     coverImageUrl: r.cover_image_url,
     monthlyRent: r.monthly_rent,
