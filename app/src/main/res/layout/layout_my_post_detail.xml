@@ -117,6 +117,18 @@
                 android:textColor="@color/text_muted"
                 android:textSize="12sp" />
 
+            <!-- Đối tượng người thuê (B3): ẩn khi "Không yêu cầu" -->
+            <TextView
+                android:id="@+id/tv_my_post_detail_occupations"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-8dp"
+                android:layout_marginBottom="16dp"
+                tools:text="Đối tượng: Sinh viên · Người đi làm"
+                android:textColor="@color/roomie_text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <!-- Description -->
             <TextView
                 android:id="@+id/tv_my_post_detail_description"

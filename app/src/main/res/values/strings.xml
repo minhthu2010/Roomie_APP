@@ -1043,6 +1043,14 @@
     <string name="post_preview_move_in_now">Vào ở ngay</string>
     <string name="post_preview_req_gender">Giới tính: %1$s</string>
     <string name="post_preview_req_occupation">Đối tượng: %1$s</string>
+    <!-- B3: đối tượng người thuê (chọn nhiều), dùng qua common/Occupations -->
+    <string name="post_occupation_student">Sinh viên</string>
+    <string name="post_occupation_worker">Người đi làm</string>
+    <string name="post_occupation_freelancer">Làm tự do / làm việc tại nhà</string>
+    <string name="post_occupation_couple">Cặp đôi</string>
+    <string name="post_occupation_family">Gia đình nhỏ</string>
+    <string name="post_occupation_elderly">Người cao tuổi</string>
+    <string name="my_post_occupations">Đối tượng: %1$s</string>
     <string name="post_preview_req_none">Không có yêu cầu đặc biệt</string>
     <string name="post_submit_save_failed">Chưa lưu được thay đổi, thử lại</string>
     <string name="post_submit_incomplete_title">Bài đăng còn thiếu thông tin</string>

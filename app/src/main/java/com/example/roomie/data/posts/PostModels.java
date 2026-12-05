@@ -50,7 +50,8 @@ public final class PostModels {
         public List<String> amenityCodes;
         // bước 3
         public String preferredGender;     // any | female | male
-        public String preferredOccupation; // any | student | worker
+        public List<String> preferredOccupations; // B3; null = backend cũ chưa trả (đọc qua Occupations.fromApi)
+        public String preferredOccupation; // cũ: any | student | worker
         public Boolean smokingAllowed;
         public Boolean petsAllowed;
         public String roommateExpectations;
@@ -173,7 +174,7 @@ public final class PostModels {
         public List<String> amenityCodes;
         // bước 3
         public String preferredGender;
-        public String preferredOccupation;
+        public List<String> preferredOccupations; // rỗng = "Không yêu cầu"; backend tự ghi cột cũ
         public Boolean smokingAllowed;
         public Boolean petsAllowed;
         public String roommateExpectations;
