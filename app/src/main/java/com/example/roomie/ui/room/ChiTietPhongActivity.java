@@ -199,8 +199,13 @@ public class ChiTietPhongActivity extends AppCompatActivity {
         TextView tvPhotoCount = findViewById(R.id.tv_photo_count);
         tvPhotoCount.setVisibility(photoCount > 0 ? View.VISIBLE : View.GONE);
         tvPhotoCount.setText(getString(R.string.detail_photo_count, 1, photoCount));
-        ((TextView) findViewById(R.id.tv_view_all_photos)).setText(photoCount > 0
-                ? getString(R.string.detail_view_all_photos, photoCount) : getString(R.string.gallery_empty));
+        // C6: video xem chung trong Thư viện ảnh (sau các ảnh)
+        int videoCount = room.videos != null ? room.videos.size() : 0;
+        ((TextView) findViewById(R.id.tv_view_all_photos)).setText(
+                photoCount > 0 && videoCount > 0 ? getString(R.string.detail_view_all_media, photoCount, videoCount)
+                        : photoCount > 0 ? getString(R.string.detail_view_all_photos, photoCount)
+                        : videoCount > 0 ? getString(R.string.detail_view_all_videos, videoCount)
+                        : getString(R.string.gallery_empty));
 
         SaveToggle.bindIcon(findViewById(R.id.img_favorite), room.isSaved);
 

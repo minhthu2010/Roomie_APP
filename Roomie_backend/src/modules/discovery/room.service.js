@@ -1,6 +1,7 @@
 const db = require('../../db');
 const AppError = require('../../common/AppError');
 const { normalizeOccupations } = require('../posts/occupations');
+const { listVideos } = require('../posts/posts.service');
 const { scorePosts, compareUsers } = require('./matching.service');
 const { toRoomCard, ratingColumns, approxLocation, HAVERSINE_KM } = require('./search.service');
 
@@ -41,8 +42,9 @@ async function listImages(postId) {
 // GET /room-posts/:postId - chi tiết phòng
 async function getRoomDetail(viewerId, postId) {
   const r = await loadPostRow(postId, viewerId);
-  const [images, amenities, saved, scores] = await Promise.all([
+  const [images, videos, amenities, saved, scores] = await Promise.all([
     listImages(postId),
+    listVideos(postId),
     db.query(
       `SELECT a.amenity_code, a.amenity_name, a.icon_key FROM room_post_amenities ra
          JOIN amenities a ON a.amenity_id = ra.amenity_id
@@ -90,6 +92,8 @@ async function getRoomDetail(viewerId, postId) {
     firstPublishedAt: r.first_published_at,
     amenities: amenities.rows.map((a) => ({ code: a.amenity_code, name: a.amenity_name, iconKey: a.icon_key })),
     images,
+    // C6: video của bài (B6), xem trong thư viện ảnh; ảnh bìa vẫn là ảnh
+    videos,
     matchPercent: score ? score.match : null,
     isSaved: Boolean(saved.rows[0].is_saved),
     savedCount: saved.rows[0].saved_count,
@@ -117,7 +121,8 @@ async function getRoomDetail(viewerId, postId) {
 async function getRoomImages(viewerId, postId) {
   const r = await loadPostRow(postId, viewerId);
   const area = [r.street_address, r.district_legacy || r.ward_name].filter(Boolean).join(', ');
-  return { postId, title: r.title, addressText: area, ownerName: r.owner_name, images: await listImages(postId) };
+  const [images, videos] = await Promise.all([listImages(postId), listVideos(postId)]);
+  return { postId, title: r.title, addressText: area, ownerName: r.owner_name, images, videos };
 }
 
 // GET /room-posts/:postId/nearby - màn Vị trí phòng: tọa độ gần đúng + địa điểm lân cận
