@@ -1051,6 +1051,12 @@
     <string name="post_occupation_family">Gia đình nhỏ</string>
     <string name="post_occupation_elderly">Người cao tuổi</string>
     <string name="my_post_occupations">Đối tượng: %1$s</string>
+    <!-- B4: lịch sử giá -->
+    <string name="price_history_title">Giá 12 tháng qua</string>
+    <string name="price_history_up">↑ Tăng %1$s%% so với %2$s</string>
+    <string name="price_history_down">↓ Giảm %1$s%% so với %2$s</string>
+    <string name="price_history_same">Giá không đổi so với %1$s</string>
+    <string name="price_history_row">%1$s · %2$s</string>
     <string name="post_preview_req_none">Không có yêu cầu đặc biệt</string>
     <string name="post_submit_save_failed">Chưa lưu được thay đổi, thử lại</string>
     <string name="post_submit_incomplete_title">Bài đăng còn thiếu thông tin</string>

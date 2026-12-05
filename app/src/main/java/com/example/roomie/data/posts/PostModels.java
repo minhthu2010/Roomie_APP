@@ -17,6 +17,25 @@ public final class PostModels {
 
     private PostModels() {}
 
+    /**
+     * B4: GET .../price-history trả { data: [...], meta: { changePercent, direction } }.
+     * Không dùng ApiResponse vì meta ở đây khác meta phân trang.
+     */
+    public static class PriceHistory {
+        public List<PricePoint> data;
+        public PriceMeta meta;
+    }
+
+    public static class PricePoint {
+        public long monthlyRent;
+        public String effectiveFrom; // ISO UTC; hiển thị theo giờ Việt Nam (PostFormat.vnDay)
+    }
+
+    public static class PriceMeta {
+        public Double changePercent; // null khi chưa có mốc hoặc giá đầu = 0
+        public String direction;     // up | down | same
+    }
+
     public static class Amenity {
         public int amenityId;
         public String code;

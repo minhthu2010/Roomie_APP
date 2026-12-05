@@ -140,6 +140,49 @@
                 android:textColor="@color/roomie_text_secondary"
                 android:textSize="14sp" />
 
+            <!-- B4: Giá 12 tháng qua (ẩn khi chưa đủ 2 mốc giá) -->
+            <LinearLayout
+                android:id="@+id/card_price_history"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/bg_card_outline"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/price_history_title"
+                    android:textColor="@color/roomie_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_price_history_summary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    tools:text="↓ Giảm 5,3% so với 12/2025"
+                    android:textSize="13sp" />
+
+                <com.example.roomie.common.PriceLineView
+                    android:id="@+id/price_line"
+                    android:layout_width="match_parent"
+                    android:layout_height="90dp"
+                    android:layout_marginTop="10dp"
+                    android:paddingVertical="4dp" />
+
+                <!-- Các mốc "dd/MM/yyyy · 3.800.000 đ/tháng ↑", thêm bằng code -->
+                <LinearLayout
+                    android:id="@+id/layout_price_points"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
             <!-- Owner Notice Card using RelativeLayout -->
             <RelativeLayout
                 android:layout_width="match_parent"
