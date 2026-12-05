@@ -109,7 +109,7 @@ SELECT q.*,
 // GET /room-posts/:postId/compatibility
 async function getCompatibility(seekerId, postId) {
   const { rows: posts } = await db.query(
-    `SELECT rp.post_id, rp.owner_id, rp.title, rp.address_text, rp.moderation_status,
+    `SELECT rp.post_id, rp.owner_id, rp.title, rp.address_text, rp.moderation_status, rp.post_kind,
             COALESCE(u.display_name, u.full_name) AS owner_name, u.avatar_url AS owner_avatar,
             (SELECT pi.image_url FROM post_images pi WHERE pi.post_id = rp.post_id
               ORDER BY pi.is_cover DESC, pi.display_order LIMIT 1) AS cover_image_url
@@ -129,6 +129,8 @@ async function getCompatibility(seekerId, postId) {
     post: { title: post.title, addressText: post.address_text, coverImageUrl: post.cover_image_url },
     owner: { userId: post.owner_id, displayName: post.owner_name, avatarUrl: post.owner_avatar },
     isOwnPost: post.owner_id === seekerId,
+    // Bài chủ nhà cho thuê không có bài test phòng: app ẩn % tương thích
+    postKind: post.post_kind,
     totalQuestions: rows.length,
     seekerAnsweredCount: seekerAnswered,
     room: compare(rows, 'room'),
@@ -138,6 +140,7 @@ async function getCompatibility(seekerId, postId) {
 
 // Điểm % cho nhiều phòng một lúc (thẻ phòng ở Home / Tìm kiếm / Bản đồ / Đã lưu).
 // Trả về Map<postId, { room, host, match }>; match = điểm với phòng, chưa có thì lấy điểm với chủ phòng.
+// Bài chủ nhà cho thuê (landlord) không có bài test -> mọi điểm null (app không hiện %).
 async function scorePosts(seekerId, postIds, client = db) {
   const result = new Map();
   if (!seekerId || !postIds.length) return result;
@@ -176,6 +179,7 @@ async function scorePosts(seekerId, postIds, client = db) {
        GROUP BY rp.post_id)
     SELECT p.id AS post_id, ROUND(room.sim * 100) AS room, ROUND(host.sim * 100) AS host
       FROM unnest($2::uuid[]) AS p(id)
+      JOIN room_posts rp ON rp.post_id = p.id AND rp.post_kind <> 'landlord'
       LEFT JOIN room ON room.post_id = p.id
       LEFT JOIN host ON host.post_id = p.id`, [seekerId, postIds]);
   for (const r of rows) {

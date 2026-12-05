@@ -1,7 +1,8 @@
 const db = require('../../db');
 const AppError = require('../../common/AppError');
+const { normalizeOccupations } = require('../posts/occupations');
 const { scorePosts, compareUsers } = require('./matching.service');
-const { toRoomCard, approxLocation, HAVERSINE_KM } = require('./search.service');
+const { toRoomCard, ratingColumns, approxLocation, HAVERSINE_KM } = require('./search.service');
 
 // Bài xem được: đã duyệt và chưa xóa; chủ bài luôn xem được bài của mình
 async function loadPostRow(postId, viewerId) {
@@ -12,6 +13,7 @@ async function loadPostRow(postId, viewerId) {
             u.created_at AS owner_since, up.occupation AS owner_occupation, up.birth_year AS owner_birth_year,
             up.school_or_workplace AS owner_school,
             COALESCE(us.show_contact_on_posts, TRUE) AS owner_show_contact,
+            ${ratingColumns('rp.post_id')},
             (rp.moderation_status = 'approved' AND rp.listing_status = 'searching'
               AND (rp.expires_at IS NULL OR rp.expires_at > NOW())) AS can_contact
        FROM room_posts rp
@@ -67,10 +69,14 @@ async function getRoomDetail(viewerId, postId) {
     areaM2: r.area_m2,
     utilityCostNote: r.utility_cost_note,
     availableFrom: r.available_from_text,
-    currentOccupants: r.current_occupants,
-    seekingRoommates: r.seeking_roommates,
+    postKind: r.post_kind,                       // 'roommate' | 'landlord'
+    currentOccupants: r.current_occupants,       // bài chủ nhà: null
+    seekingRoommates: r.seeking_roommates,       // bài chủ nhà: số chỗ còn trống
     preferredGender: r.preferred_gender,
     preferredOccupation: r.preferred_occupation,
+    preferredOccupations: normalizeOccupations(r.preferred_occupations || []),  // rỗng = không giới hạn
+    averageRating: r.average_rating == null ? null : Number(r.average_rating),
+    ratingCount: r.rating_count,
     smokingAllowed: r.smoking_allowed,
     petsAllowed: r.pets_allowed,
     roommateExpectations: r.roommate_expectations,
@@ -176,7 +182,8 @@ async function listSaved(userId, { limit, offset }) {
     `SELECT s.post_id, s.saved_at, s.listing_status, s.can_contact,
             rp.title, rp.monthly_rent, rp.address_text, rp.street_address, rp.district_legacy,
             w.ward_name, rp.room_type, rp.preferred_gender, rp.latitude, rp.longitude,
-            l.name AS landmark_name,
+            rp.post_kind, rp.seeking_roommates, rp.preferred_occupations,
+            l.name AS landmark_name, ${ratingColumns('s.post_id')},
             (SELECT pi.image_url FROM post_images pi WHERE pi.post_id = s.post_id
               ORDER BY pi.is_cover DESC, pi.display_order LIMIT 1) AS cover_image_url,
             COUNT(*) OVER () AS total
@@ -240,7 +247,7 @@ async function getPublicProfile(viewerId, userId) {
         ORDER BY q.weight DESC, q.display_order
         LIMIT 4`, [userId]),
     db.query(
-      `SELECT r.*, NULL::float AS distance_km FROM public_room_posts r
+      `SELECT r.*, ${ratingColumns('r.post_id')}, NULL::float AS distance_km FROM public_room_posts r
         WHERE r.owner_id = $1 ORDER BY r.first_published_at DESC LIMIT 10`, [userId]),
     viewerId && viewerId !== userId ? compareUsers(viewerId, userId) : Promise.resolve(null),
   ]);

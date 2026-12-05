@@ -5,6 +5,8 @@ const { ok, paged, getPaging } = require('../../common/response');
 const { requireAuth } = require('../../middleware/auth');
 const search = require('./search.service');
 
+const { OCCUPATION_CODES } = require('../posts/occupations');
+
 const ROOM_TYPES = ['shared_room', 'private_room', 'apartment', 'whole_house', 'studio'];
 
 // "a,b,c" -> ['a','b','c']
@@ -38,8 +40,10 @@ const filters = {
   minArea: z.coerce.number().min(0).max(1000).optional(),
   maxDeposit: z.coerce.number().int().min(0).optional(),
   // Số người cần ở cùng lúc (đi cùng bạn bè): phòng phải còn tìm ít nhất ngần ấy người
-  minSlots: z.coerce.number().int().min(1).max(10).optional(),
-  occupation: z.enum(['student', 'worker']).optional(),
+  // Bài chủ nhà cho thuê có thể còn nhiều chỗ (tối đa 100)
+  minSlots: z.coerce.number().int().min(1).max(100).optional(),
+  occupation: z.enum(OCCUPATION_CODES).optional(),
+  postKind: z.enum(['roommate', 'landlord']).optional(),
   sort: z.enum(['match', 'newest', 'price_asc', 'price_desc', 'distance']).default('match'),
   minMatch: z.coerce.number().int().min(0).max(100).optional(),
   page: z.string().optional(),
