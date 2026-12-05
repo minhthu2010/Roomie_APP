@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import okhttp3.MediaType;
@@ -17,11 +18,103 @@ public final class PostModels {
 
     private PostModels() {}
 
+    /**
+     * B4: GET .../price-history trả { data: [...], meta: { changePercent, direction } }.
+     * Không dùng ApiResponse vì meta ở đây khác meta phân trang.
+     */
+    public static class PriceHistory {
+        public List<PricePoint> data;
+        public PriceMeta meta;
+    }
+
+    public static class PricePoint {
+        public long monthlyRent;
+        public String effectiveFrom; // ISO UTC; hiển thị theo giờ Việt Nam (PostFormat.vnDay)
+    }
+
+    public static class PriceMeta {
+        public Double changePercent; // null khi chưa có mốc hoặc giá đầu = 0
+        public String direction;     // up | down | same
+    }
+
+    // ---------- B5: đánh giá ----------
+
+    /**
+     * GET /room-posts/:postId/reviews trả { data: [...], meta: { page, limit, total, averageRating, ratingCount,
+     * distribution } }. Không dùng ApiResponse vì meta có thêm phần tóm tắt sao.
+     */
+    public static class ReviewList {
+        public List<Review> data;
+        public ReviewMeta meta;
+    }
+
+    public static class ReviewMeta {
+        public int page;
+        public int limit;
+        public int total;
+        public Double averageRating;               // null khi chưa có đánh giá
+        public int ratingCount;
+        public Map<String, Integer> distribution;  // khóa "1".."5"
+    }
+
+    public static class Review {
+        public String reviewId;
+        public int rating;                          // 1..5
+        public String comment;                      // có thể null
+        public Reviewer reviewer;
+        public String createdAt;                    // ISO UTC; hiển thị theo giờ Việt Nam
+        public String updatedAt;
+        public boolean isMine;
+        /** Chỉ có ở GET /reviews/me và kết quả PUT: đánh giá đã bị admin ẩn. */
+        public boolean isHidden;
+    }
+
+    public static class Reviewer {
+        public String displayName;
+        public String avatarUrl;
+    }
+
+    /** Body PUT /room-posts/:postId/reviews/me. comment = null thì Gson không gửi (server hiểu là không có nhận xét). */
+    public static class ReviewRequest {
+        public final int rating;
+        public final String comment;
+
+        public ReviewRequest(int rating, String comment) {
+            this.rating = rating;
+            this.comment = comment;
+        }
+    }
+
     public static class Amenity {
         public int amenityId;
         public String code;
         public String name;
         public String iconKey;
+    }
+
+    /** B6: video của bài (theo thứ tự tải lên). URL tương đối /uploads/..., mở bằng ImageLoader.resolveUrl. */
+    public static class PostVideo {
+        public String videoId;
+        public String videoUrl;
+        public String thumbnailUrl;
+        public int durationSec;
+        public int displayOrder;
+    }
+
+    /** B6: kết quả các API video: danh sách mới nhất + trạng thái duyệt (thêm/xóa video bài đã duyệt => pending) */
+    public static class VideosResult {
+        public List<PostVideo> videos;
+        public String moderationStatus;
+        public Boolean requiresReapproval;
+    }
+
+    /** B6: body PUT /me/room-posts/:postId/videos/order */
+    public static class ReorderVideosRequest {
+        public final List<String> videoIds;
+
+        public ReorderVideosRequest(List<String> videoIds) {
+            this.videoIds = videoIds;
+        }
     }
 
     public static class PostImage {
@@ -51,7 +144,8 @@ public final class PostModels {
         public List<String> amenityCodes;
         // bước 3
         public String preferredGender;     // any | female | male
-        public String preferredOccupation; // any | student | worker
+        public List<String> preferredOccupations; // B3; null = backend cũ chưa trả (đọc qua Occupations.fromApi)
+        public String preferredOccupation; // cũ: any | student | worker
         public Boolean smokingAllowed;
         public Boolean petsAllowed;
         public String roommateExpectations;
@@ -70,6 +164,7 @@ public final class PostModels {
         public Integer landmarkId;          // chỉ đọc
         // bước 5
         public List<PostImage> images;
+        public List<PostVideo> videos;      // B6; null = backend cũ chưa trả
         // trạng thái
         public Integer draftStep;
         public String moderationStatus;
@@ -83,6 +178,9 @@ public final class PostModels {
         public boolean canRenew;
         public int interestedCount;
         public int savedCount;
+        // B5: điểm đánh giá (không tính đánh giá đã xóa / bị ẩn)
+        public Double averageRating;        // null khi chưa có đánh giá
+        public int ratingCount;
         /** Chỉ có ở kết quả PATCH: lần sửa này làm bài đã duyệt phải duyệt lại. */
         public Boolean requiresReapproval;
     }
@@ -176,7 +274,7 @@ public final class PostModels {
         public List<String> amenityCodes;
         // bước 3
         public String preferredGender;
-        public String preferredOccupation;
+        public List<String> preferredOccupations; // rỗng = "Không yêu cầu"; backend tự ghi cột cũ
         public Boolean smokingAllowed;
         public Boolean petsAllowed;
         public String roommateExpectations;

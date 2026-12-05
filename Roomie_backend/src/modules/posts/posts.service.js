@@ -1,7 +1,9 @@
 const db = require('../../db');
 const AppError = require('../../common/AppError');
-const { removeUploadedFiles } = require('../../common/upload');
+const { removeUploadedFiles, removeUploadDir } = require('../../common/upload');
 const { normalizePhone, isValidPhone } = require('./phone');
+const { normalizeOccupations, legacyOccupation, fromLegacyOccupation } = require('./occupations');
+const { getRatingSummary } = require('./reviews.service');
 
 const MAX_DRAFTS = 10;
 // Thời hạn hiển thị của bài khi duyệt / gia hạn (bước 8, 9, 13 dùng chung)
@@ -31,7 +33,6 @@ const POST_FIELDS = {
   currentOccupants: 'current_occupants',
   seekingRoommates: 'seeking_roommates',
   preferredGender: 'preferred_gender',
-  preferredOccupation: 'preferred_occupation',
   smokingAllowed: 'smoking_allowed',
   petsAllowed: 'pets_allowed',
   roommateExpectations: 'roommate_expectations',
@@ -110,6 +111,7 @@ async function getMyPost(postId, userId, client = db) {
   const post = await buildPostDetail(rows[0], client);
   const { rows: [stats] } = await client.query(
     'SELECT interested_count, saved_count FROM my_post_stats WHERE post_id = $1', [postId]);
+  const rating = await getRatingSummary(postId, client);
   return {
     ...post,
     firstPublishedAt: rows[0].first_published_at,
@@ -118,6 +120,9 @@ async function getMyPost(postId, userId, client = db) {
     canRenew: rows[0].can_renew,
     interestedCount: stats.interested_count,
     savedCount: stats.saved_count,
+    // B5: điểm đánh giá (không tính đánh giá đã xóa / bị ẩn); chưa có thì averageRating = null
+    averageRating: rating.averageRating,
+    ratingCount: rating.ratingCount,
   };
 }
 
@@ -131,6 +136,7 @@ async function buildPostDetail(r, client = db) {
        JOIN amenities a ON a.amenity_id = rpa.amenity_id
       WHERE rpa.post_id = $1 ORDER BY a.display_order, a.amenity_id`, [postId]);
   const images = await listImages(postId, client);
+  const videos = await listVideos(postId, client); // B6
 
   return {
     postId: r.post_id,
@@ -150,7 +156,8 @@ async function buildPostDetail(r, client = db) {
     amenityCodes: amenities.rows.map((a) => a.amenity_code),
     // bước 3
     preferredGender: r.preferred_gender,
-    preferredOccupation: r.preferred_occupation,
+    preferredOccupations: normalizeOccupations(r.preferred_occupations || []), // thứ tự cố định
+    preferredOccupation: r.preferred_occupation, // cũ, giữ cho tới khi C chuyển xong
     smokingAllowed: r.smoking_allowed,
     petsAllowed: r.pets_allowed,
     roommateExpectations: r.roommate_expectations,
@@ -169,6 +176,7 @@ async function buildPostDetail(r, client = db) {
     landmarkId: r.landmark_id, // chỉ đọc, app không gửi
     // bước 5
     images,
+    videos, // B6: [{ videoId, videoUrl, thumbnailUrl, durationSec, displayOrder }]
     // trạng thái
     draftStep: r.draft_step,
     moderationStatus: r.moderation_status,
@@ -187,6 +195,17 @@ async function listImages(postId, client = db) {
   return rows.map((i) => ({
     imageId: i.image_id, imageUrl: i.image_url, displayOrder: i.display_order,
     isCover: i.is_cover, caption: i.caption,
+  }));
+}
+
+// B6: video của bài theo thứ tự hiển thị
+async function listVideos(postId, client = db) {
+  const { rows } = await client.query(
+    `SELECT video_id, video_url, thumbnail_url, duration_sec, display_order FROM post_videos
+      WHERE post_id = $1 ORDER BY display_order`, [postId]);
+  return rows.map((v) => ({
+    videoId: v.video_id, videoUrl: v.video_url, thumbnailUrl: v.thumbnail_url,
+    durationSec: v.duration_sec, displayOrder: v.display_order,
   }));
 }
 
@@ -246,6 +265,14 @@ async function updateMyPost(postId, userId, input) {
       if (input[key] !== undefined) setColumn(column, input[key]);
     }
     if (postKind === 'landlord' && post.current_occupants !== null) setColumn('current_occupants', null);
+    // Đối tượng: ghi mảng (đã bỏ trùng, sắp thứ tự) và cột cũ cùng lúc
+    const occupations = input.preferredOccupations !== undefined
+      ? normalizeOccupations(input.preferredOccupations)
+      : input.preferredOccupation !== undefined ? fromLegacyOccupation(input.preferredOccupation) : undefined;
+    if (occupations !== undefined) {
+      setColumn('preferred_occupations', occupations);
+      setColumn('preferred_occupation', legacyOccupation(occupations));
+    }
     const location = await resolveLocation(post, input, c);
     if (location) {
       setColumn('province_code', location.provinceCode);
@@ -528,24 +555,29 @@ async function submitPost(postId, userId) {
 // DELETE /me/room-posts/:postId. Bản nháp: xóa hẳn vì chưa từng hiển thị. Bài đã gửi duyệt / đã đăng: xóa mềm
 // (còn báo cáo, lịch sử duyệt trỏ tới), nhưng ảnh thì xóa thật.
 async function deleteMyPost(postId, userId) {
-  const imageUrls = await db.withTransaction(async (c) => {
+  const fileUrls = await db.withTransaction(async (c) => {
     const post = await getOwnPostRow(postId, userId, c, true);
     const { rows } = await c.query('SELECT image_url FROM post_images WHERE post_id = $1', [postId]);
+    const { rows: videos } = await c.query(
+      'SELECT video_url, thumbnail_url FROM post_videos WHERE post_id = $1', [postId]);
     if (post.moderation_status === 'draft') {
-      // post_images, room_post_amenities, post_lifestyle_answers tự xóa theo (ON DELETE CASCADE)
+      // post_images, post_videos, room_post_amenities, post_lifestyle_answers tự xóa theo (ON DELETE CASCADE)
       await c.query('DELETE FROM room_posts WHERE post_id = $1', [postId]);
     } else {
-      // deleted_at trước, ảnh sau: trigger duyệt lại bỏ qua bài đã xóa
+      // deleted_at trước, ảnh / video sau: trigger duyệt lại bỏ qua bài đã xóa
       await c.query('UPDATE room_posts SET deleted_at = NOW() WHERE post_id = $1', [postId]);
       await c.query('DELETE FROM post_images WHERE post_id = $1', [postId]);
+      await c.query('DELETE FROM post_videos WHERE post_id = $1', [postId]);
     }
-    return rows.map((r) => r.image_url);
+    return [...rows.map((r) => r.image_url), ...videos.flatMap((v) => [v.video_url, v.thumbnail_url])];
   });
-  await removeUploadedFiles(imageUrls); // xóa file sau khi DB đã xóa xong
+  // Xóa file sau khi DB đã xóa xong; B6: xóa luôn thư mục video của bài
+  await removeUploadedFiles(fileUrls);
+  await removeUploadDir(`posts/${postId}/videos`);
 }
 
 module.exports = {
-  createDraft, getMyPost, updateMyPost, listMyPosts, deleteMyPost, getOwnPostRow, listImages, submitPost,
+  createDraft, getMyPost, updateMyPost, listMyPosts, deleteMyPost, getOwnPostRow, listImages, listVideos, submitPost,
   getMyStats, setListingStatus, renewPost, logIfSentBack,
   POST_DETAIL_SELECT, buildPostDetail, POST_LIFETIME_DAYS,
 };

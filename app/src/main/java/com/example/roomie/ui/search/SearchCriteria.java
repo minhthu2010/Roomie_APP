@@ -56,8 +56,10 @@ public class SearchCriteria implements Serializable {
     public Long maxDeposit;
     /** Số người cần ở cùng lúc (đi cùng bạn bè) */
     public Integer minSlots;
-    /** student | worker | null */
+    /** Một mã đối tượng (Occupations.CODES) | null */
     public String occupation;
+    /** roommate | landlord | null (tất cả) */
+    public String postKind;
 
     public String sort = SORT_MATCH;
 
@@ -84,6 +86,7 @@ public class SearchCriteria implements Serializable {
         c.maxDeposit = maxDeposit;
         c.minSlots = minSlots;
         c.occupation = occupation;
+        c.postKind = postKind;
         c.sort = sort;
         return c;
     }
@@ -113,6 +116,7 @@ public class SearchCriteria implements Serializable {
         maxDeposit = null;
         minSlots = null;
         occupation = null;
+        postKind = null;
         radiusKm = null;
     }
 
@@ -122,7 +126,8 @@ public class SearchCriteria implements Serializable {
 
     public boolean hasFilters() {
         return minRent != null || maxRent != null || !roomTypes.isEmpty() || gender != null || !amenities.isEmpty()
-                || moveInDays != null || minArea != null || maxDeposit != null || minSlots != null || occupation != null;
+                || moveInDays != null || minArea != null || maxDeposit != null || minSlots != null || occupation != null
+                || postKind != null;
     }
 
     /** Số nhóm bộ lọc đang bật ngoài giá (loại phòng, giới tính, tiện ích, ngày chuyển vào...) */
@@ -136,6 +141,7 @@ public class SearchCriteria implements Serializable {
         if (maxDeposit != null) n++;
         if (minSlots != null) n++;
         if (occupation != null) n++;
+        if (postKind != null) n++;
         return n;
     }
 
@@ -184,6 +190,7 @@ public class SearchCriteria implements Serializable {
         if (maxDeposit != null) m.put("maxDeposit", String.valueOf(maxDeposit));
         if (minSlots != null) m.put("minSlots", String.valueOf(minSlots));
         if (occupation != null) m.put("occupation", occupation);
+        if (postKind != null) m.put("postKind", postKind);
         m.put("sort", sort);
         m.put("page", String.valueOf(page));
         m.put("limit", String.valueOf(limit));

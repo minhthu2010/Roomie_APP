@@ -2,6 +2,7 @@ package com.example.roomie.ui.quiz;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
@@ -36,7 +37,6 @@ public class QuizSuccessActivity extends AppCompatActivity {
             return insets;
         });
 
-        // TODO: lấy tên hiển thị từ API hồ sơ khi A làm xong
         String userName = getIntent().getStringExtra("USER_NAME");
         if (userName == null || userName.isEmpty()) {
             userName = new SessionManager(this).getGreetingName();
@@ -51,6 +51,11 @@ public class QuizSuccessActivity extends AppCompatActivity {
 
         if (tvSuccessHeading != null) {
             tvSuccessHeading.setText(getString(R.string.quiz_success_heading, userName));
+        }
+
+        if (!getIntent().getBooleanExtra(QuizIntroActivity.EXTRA_ONBOARDING, false)) {
+            findViewById(R.id.layout_step_indicator).setVisibility(View.GONE);
+            ((TextView) findViewById(R.id.tv_header_subtitle)).setText(R.string.quiz_retake_subtitle);
         }
 
         int total = getIntent().getIntExtra(EXTRA_TOTAL, 0);

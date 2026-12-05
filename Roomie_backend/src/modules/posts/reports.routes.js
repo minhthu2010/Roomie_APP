@@ -9,6 +9,9 @@ const reports = require('./reports.service');
 // Multipart: mọi giá trị là chuỗi, req.body là undefined nếu request không phải multipart/JSON
 const createReportBody = z.object({
   postId: z.guid('Mã bài đăng không hợp lệ'),
+  // B5: có reviewId = báo cáo một đánh giá trong bài postId. Chuỗi rỗng (multipart) = không có.
+  reviewId: z.string({ error: 'Mã đánh giá không hợp lệ' }).trim().transform((v) => v || undefined)
+    .pipe(z.guid('Mã đánh giá không hợp lệ').optional()).optional(),
   reasonCode: z.enum(['false_information', 'scam', 'inappropriate_content', 'duplicate', 'other'],
     { error: 'Vui lòng chọn lý do báo cáo' }),
   description: z.string({ error: 'Mô tả không hợp lệ' }).trim().max(1000, 'Mô tả tối đa 1000 ký tự')
@@ -22,7 +25,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional(),
 });
 
-// Báo cáo bài đăng (multipart, field "images" 0..3 ảnh). validate đặt sau multer vì body có sau khi multer đọc xong.
+// Báo cáo bài đăng hoặc đánh giá (multipart, field "images" 0..3 ảnh). validate đặt sau multer vì body có sau khi multer đọc xong.
 router.post('/reports', requireAuth,
   uploadImages({ field: 'images', maxFiles: reports.MAX_ATTACHMENTS, required: false }),
   validate({ body: createReportBody }),

@@ -14,10 +14,12 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.roomie.R;
+import com.example.roomie.common.Occupations;
 import com.example.roomie.common.ImageLoader;
 import com.example.roomie.data.posts.PostModels;
 import com.example.roomie.data.posts.PostsApi;
 import com.example.roomie.data.remote.ApiCallback;
+import com.example.roomie.ui.media.VideoThumbs;
 import com.example.roomie.data.remote.ApiResponse;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -197,6 +199,8 @@ public class PreviewStep {
         tvRoomType.setVisibility(roomType == null ? View.GONE : View.VISIBLE);
 
         bindAmenities(p);
+        VideoThumbs.bind(activity, activity.findViewById(R.id.ll_preview_videos),
+                activity.findViewById(R.id.layout_preview_videos), p.videos); // B6
         tvDescription.setText(orElse(p.description, R.string.post_preview_no_description));
         tvRequirements.setText(requirementsText(p));
     }
@@ -232,10 +236,10 @@ public class PreviewStep {
         } else if ("male".equals(p.preferredGender)) {
             parts.add(activity.getString(R.string.post_preview_req_gender, activity.getString(R.string.chip_male)));
         }
-        if ("student".equals(p.preferredOccupation)) {
-            parts.add(activity.getString(R.string.post_preview_req_occupation, activity.getString(R.string.chip_student)));
-        } else if ("worker".equals(p.preferredOccupation)) {
-            parts.add(activity.getString(R.string.post_preview_req_occupation, activity.getString(R.string.chip_worker)));
+        String occupations = Occupations.join(activity,
+                Occupations.fromApi(p.preferredOccupations, p.preferredOccupation));
+        if (!occupations.isEmpty()) {
+            parts.add(activity.getString(R.string.post_preview_req_occupation, occupations));
         }
         if (Boolean.FALSE.equals(p.smokingAllowed)) parts.add(activity.getString(R.string.chip_no_smoking));
 

@@ -89,6 +89,23 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
+            <!-- B5: điểm đánh giá; chỉ hiện khi bài đã duyệt, bấm mở DanhGiaPhongActivity -->
+            <TextView
+                android:id="@+id/tv_my_post_rating"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-6dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_chip_outline"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                tools:text="★ 4,5 (12 đánh giá)"
+                android:textColor="@color/roomie_text_primary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <!-- Post Title -->
             <TextView
                 android:id="@+id/tv_my_post_detail_title"
@@ -132,6 +149,18 @@
                 android:textColor="@color/text_muted"
                 android:textSize="12sp" />
 
+            <!-- Đối tượng người thuê (B3): ẩn khi "Không yêu cầu" -->
+            <TextView
+                android:id="@+id/tv_my_post_detail_occupations"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-8dp"
+                android:layout_marginBottom="16dp"
+                tools:text="Đối tượng: Sinh viên · Người đi làm"
+                android:textColor="@color/roomie_text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <!-- Description -->
             <TextView
                 android:id="@+id/tv_my_post_detail_description"
@@ -142,6 +171,80 @@
                 tools:text="@string/desc_my_post_sample"
                 android:textColor="@color/roomie_text_secondary"
                 android:textSize="14sp" />
+
+            <!-- B6: video (ẩn khi bài không có video); VideoThumbs dựng hàng thumbnail -->
+            <LinearLayout
+                android:id="@+id/layout_my_post_videos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/section_room_videos"
+                    android:textColor="@color/roomie_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/ll_my_post_videos"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+            </LinearLayout>
+
+            <!-- B4: Giá 12 tháng qua (ẩn khi chưa đủ 2 mốc giá) -->
+            <LinearLayout
+                android:id="@+id/card_price_history"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/bg_card_outline"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/price_history_title"
+                    android:textColor="@color/roomie_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_price_history_summary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    tools:text="↓ Giảm 5,3% so với 12/2025"
+                    android:textSize="13sp" />
+
+                <com.example.roomie.common.PriceLineView
+                    android:id="@+id/price_line"
+                    android:layout_width="match_parent"
+                    android:layout_height="90dp"
+                    android:layout_marginTop="10dp"
+                    android:paddingVertical="4dp" />
+
+                <!-- Các mốc "dd/MM/yyyy · 3.800.000 đ/tháng ↑", thêm bằng code -->
+                <LinearLayout
+                    android:id="@+id/layout_price_points"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
 
             <!-- Owner Notice Card using RelativeLayout -->
             <RelativeLayout

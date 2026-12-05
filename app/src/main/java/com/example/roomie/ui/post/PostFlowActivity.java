@@ -85,6 +85,7 @@ public class PostFlowActivity extends AppCompatActivity {
     private PostForm form;
     private LocationStep locationStep;
     private PhotoStep photoStep;
+    private VideoStep videoStep; // B6
     private RoomTestStep roomTestStep;
     private PreviewStep previewStep;
     private String postId;
@@ -146,6 +147,7 @@ public class PostFlowActivity extends AppCompatActivity {
         // Các bước có launcher (quyền vị trí, chọn ảnh, bài test) phải tạo ngay trong onCreate
         locationStep = new LocationStep(this);
         photoStep = new PhotoStep(this, postsApi, () -> postId, () -> requiresReapproval = true);
+        videoStep = new VideoStep(this, postsApi, () -> postId, () -> requiresReapproval = true);
         roomTestStep = new RoomTestStep(this, () -> postId, this::onRoomTestCompleted);
         previewStep = new PreviewStep(this, postsApi, () -> postId, this::jumpToStep);
         form = new PostForm(this, locationStep);
@@ -204,6 +206,7 @@ public class PostFlowActivity extends AppCompatActivity {
     protected void onDestroy() {
         locationStep.onDestroy();
         photoStep.onDestroy();
+        videoStep.onDestroy();
         super.onDestroy();
     }
 
@@ -244,6 +247,7 @@ public class PostFlowActivity extends AppCompatActivity {
                 rejectedPost = "rejected".equals(data.moderationStatus);
                 form.fill(data);
                 photoStep.fill(data.images);
+                videoStep.fill(data.videos);
                 rememberSavedState();
                 String at = formatSavedAt(data.updatedAt);
                 if (at != null) {
@@ -665,12 +669,12 @@ public class PostFlowActivity extends AppCompatActivity {
 
     /**
      * ✕ (và back ở bước 1): lưu rồi về màn đã mở luồng này (Bài của tôi hoặc Bản nháp).
-     * Còn ảnh đang tải / tải lỗi thì hỏi trước; mở lại bản nháp sẽ hiện đúng ảnh server đang có.
+     * Còn ảnh / video đang tải / tải lỗi thì hỏi trước; mở lại bản nháp sẽ hiện đúng ảnh, video server đang có.
      */
     private void exitFlow() {
-        if (photoStep.hasUnsaved()) {
+        if (photoStep.hasUnsaved() || videoStep.hasUnsaved()) {
             new AlertDialog.Builder(this)
-                    .setTitle(R.string.post_photo_exit_title)
+                    .setTitle(photoStep.hasUnsaved() ? R.string.post_photo_exit_title : R.string.post_video_exit_title)
                     .setNegativeButton(R.string.post_exit_stay, null)
                     .setPositiveButton(R.string.post_photo_exit_confirm, (d, w) -> exitAfterPhotos())
                     .show();
@@ -835,6 +839,7 @@ public class PostFlowActivity extends AppCompatActivity {
                 case STEP_PHOTOS:
                     // Ảnh đã lưu ngay khi thêm/xóa/đổi thứ tự; ở đây chỉ kiểm tra rồi PATCH draftStep = 6
                     if (!photoStep.validateForNext()) break;
+                    if (!videoStep.validateForNext()) break; // B6: video không bắt buộc, chỉ chặn khi đang xử lý
                     if (editMode && photoStep.isMissing()) {
                         // Bài đã gửi duyệt / đã đăng: vẫn cần ít nhất 1 ảnh như trước
                         AppNotificationHelper.showError(this, getString(R.string.post_photo_required));

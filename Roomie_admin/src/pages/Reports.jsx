@@ -18,6 +18,13 @@ export const REPORT_REASONS = {
   duplicate: 'Bài trùng lặp', other: 'Lý do khác',
 };
 
+// B5: báo cáo bài đăng hoặc báo cáo một đánh giá trong bài
+export const REPORT_TARGETS = { post: 'Bài đăng', review: 'Đánh giá' };
+
+export function Stars({ rating }) {
+  return <span title={`${rating}/5 sao`}>{'★'.repeat(rating)}{'☆'.repeat(5 - rating)}</span>;
+}
+
 export function ReportBadge({ status }) {
   return <Badge tone={REPORT_STATUS[status].tone}>{REPORT_STATUS[status].label}</Badge>;
 }
@@ -30,6 +37,7 @@ export default function Reports() {
     status: params.get('status') in REPORT_STATUS || params.get('status') === 'all' ? params.get('status') : 'open',
     reasonCode: params.get('reason') in REPORT_REASONS ? params.get('reason') : '',
     postId: params.get('postId') || '', // mở từ trang chi tiết bài
+    target: params.get('target') in REPORT_TARGETS ? params.get('target') : '',
   }));
   const [query, setQuery] = useState(filters);
   const [page, setPage] = useState(() => Math.max(1, parseInt(params.get('page'), 10) || 1));
@@ -54,6 +62,7 @@ export default function Reports() {
     if (query.status !== 'open') next.status = query.status;
     if (query.reasonCode) next.reason = query.reasonCode;
     if (query.postId) next.postId = query.postId;
+    if (query.target) next.target = query.target;
     if (page > 1) next.page = String(page);
     setParams(next, { replace: true });
     return () => { stale = true; };
@@ -63,16 +72,17 @@ export default function Reports() {
   const total = result ? result.meta.total : 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const search = params.toString();
-  const unfiltered = query.status === 'open' && !query.q.trim() && !query.reasonCode && !query.postId && page === 1;
+  const unfiltered = query.status === 'open' && !query.q.trim() && !query.reasonCode && !query.postId && !query.target
+    && page === 1;
 
   return (
     <>
       <PageHeader
         title="Báo cáo vi phạm"
-        subtitle="Xem báo cáo của người dùng về bài đăng. Báo cáo chưa xử lý xếp theo thời gian gửi, cũ nhất lên đầu."
+        subtitle="Xem báo cáo của người dùng về bài đăng và đánh giá. Báo cáo chưa xử lý xếp theo thời gian gửi, cũ nhất lên đầu."
       />
       <div className="filters">
-        <input type="search" placeholder="Tìm theo tiêu đề bài, tên hoặc email người báo cáo, chủ bài…" value={filters.q}
+        <input type="search" placeholder="Tìm theo tiêu đề bài, tên hoặc email người báo cáo, chủ bài, người viết đánh giá…" value={filters.q}
           maxLength={100} onChange={(e) => set('q', e.target.value)} aria-label="Tìm báo cáo" />
         <select value={filters.status} onChange={(e) => set('status', e.target.value)} aria-label="Trạng thái">
           <option value="open">Chưa xử lý</option>
@@ -82,6 +92,10 @@ export default function Reports() {
         <select value={filters.reasonCode} onChange={(e) => set('reasonCode', e.target.value)} aria-label="Lý do">
           <option value="">Tất cả</option>
           {Object.entries(REPORT_REASONS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select>
+        <select value={filters.target} onChange={(e) => set('target', e.target.value)} aria-label="Loại báo cáo">
+          <option value="">Bài đăng và đánh giá</option>
+          {Object.entries(REPORT_TARGETS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
         </select>
       </div>
       {filters.postId && (
@@ -102,7 +116,7 @@ export default function Reports() {
             <table className="table">
               <thead>
                 <tr>
-                  <th>Bài bị báo cáo</th>
+                  <th>Bị báo cáo</th>
                   <th>Lý do</th>
                   <th>Người báo cáo</th>
                   <th>Trạng thái</th>
@@ -119,7 +133,20 @@ export default function Reports() {
                           ? <img className="post-thumb" src={r.post.coverImageUrl} alt="" loading="lazy" />
                           : <span className="post-thumb" />}
                         <div>
-                          <div className="strong">{r.post ? r.post.title : '(bài không còn)'}</div>
+                          <div className="strong">
+                            {r.targetType === 'review' && <><Badge tone="info">Đánh giá</Badge>{' '}</>}
+                            {r.post ? r.post.title : '(bài không còn)'}
+                          </div>
+                          {r.review && (
+                            <div className="small post-text">
+                              <Stars rating={r.review.rating} />
+                              {' '}{r.review.comment || <span className="muted">(không có nhận xét)</span>}
+                              <span className="muted">
+                                {' · '}{r.review.reviewer ? (r.review.reviewer.displayName || r.review.reviewer.email) : '?'}
+                                {r.review.isHidden && ' · Đã ẩn'}{r.review.isDeleted && ' · Người viết đã xóa'}
+                              </span>
+                            </div>
+                          )}
                           <div className="muted small">
                             {[r.owner && (r.owner.displayName || r.owner.email), r.post && r.post.isDeleted && 'Đã xóa']
                               .filter(Boolean).join(' · ')}
@@ -142,7 +169,8 @@ export default function Reports() {
                       {r.openReportsOnPost >= 2 && (
                         <>
                           {' '}
-                          <span title="Số báo cáo chưa xử lý của bài này">
+                          <span title={r.targetType === 'review'
+                            ? 'Số báo cáo chưa xử lý của đánh giá này' : 'Số báo cáo chưa xử lý của bài này'}>
                             <Badge tone="warn">{r.openReportsOnPost} báo cáo</Badge>
                           </span>
                         </>

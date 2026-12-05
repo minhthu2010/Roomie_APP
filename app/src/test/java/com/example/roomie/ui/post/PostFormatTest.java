@@ -172,4 +172,23 @@ public class PostFormatTest {
                 PostFormat.parseCount("11", 0, PostFormat.MAX_CURRENT_OCCUPANTS));
         assertNull(PostFormat.parseCount("  ", 0, PostFormat.MAX_CURRENT_OCCUPANTS));
     }
+
+    @Test
+    public void priceHistoryDatesUseVietnamTime() {
+        // 17:30 UTC ngày 31/12 = 00:30 ngày 01/01 giờ Việt Nam
+        assertEquals("01/01/2027", PostFormat.vnDay("2026-12-31T17:30:00.000Z"));
+        assertEquals("01/2027", PostFormat.vnMonth("2026-12-31T17:30:00Z"));
+        assertEquals("31/12/2026", PostFormat.vnDay("2026-12-31T16:59:59.000Z"));
+        assertEquals("", PostFormat.vnDay(null));
+    }
+
+    @Test
+    public void priceTrendAndPercent() {
+        assertEquals(1, PostFormat.priceTrend(3_600_000, 3_800_000));
+        assertEquals(-1, PostFormat.priceTrend(3_800_000, 3_600_000));
+        assertEquals(0, PostFormat.priceTrend(3_800_000, 3_800_000));
+        assertEquals("5,3", PostFormat.formatPercent(-5.3));
+        assertEquals("12", PostFormat.formatPercent(12.0));
+        assertEquals("0,5", PostFormat.formatPercent(0.46));
+    }
 }

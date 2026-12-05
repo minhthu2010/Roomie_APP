@@ -2,6 +2,7 @@ package com.example.roomie.ui.quiz;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
@@ -20,6 +21,10 @@ import com.example.roomie.data.remote.ApiClient;
 import com.example.roomie.ui.home.HomeActivity;
 
 public class QuizIntroActivity extends AppCompatActivity {
+
+    // true khi mở từ bước thiết lập hồ sơ lần đầu: hiện số bước và nút "Để sau".
+    // Mở từ Hồ sơ hay màn tương thích thì đây là làm lại bài, không có bước.
+    public static final String EXTRA_ONBOARDING = "ONBOARDING";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,13 +51,23 @@ public class QuizIntroActivity extends AppCompatActivity {
             finish();
         };
 
+        boolean onboarding = getIntent().getBooleanExtra(EXTRA_ONBOARDING, false);
+        if (!onboarding) {
+            findViewById(R.id.layout_step_indicator).setVisibility(View.GONE);
+            ((TextView) findViewById(R.id.tv_header_subtitle)).setText(R.string.quiz_retake_subtitle);
+            if (tvSkipQuiz != null) tvSkipQuiz.setVisibility(View.GONE);
+        }
+
         if (btnBack != null) btnBack.setOnClickListener(v -> finish());
-        if (btnClose != null) btnClose.setOnClickListener(v -> goToHome.run());
+        if (btnClose != null) btnClose.setOnClickListener(v -> {
+            if (onboarding) goToHome.run(); else finish();
+        });
         if (tvSkipQuiz != null) tvSkipQuiz.setOnClickListener(v -> goToHome.run());
 
         if (btnStartQuiz != null) {
             btnStartQuiz.setOnClickListener(v -> {
-                Intent intent = new Intent(QuizIntroActivity.this, HabitQuizActivity.class);
+                Intent intent = new Intent(QuizIntroActivity.this, HabitQuizActivity.class)
+                        .putExtra(EXTRA_ONBOARDING, onboarding);
                 startActivity(intent);
             });
         }

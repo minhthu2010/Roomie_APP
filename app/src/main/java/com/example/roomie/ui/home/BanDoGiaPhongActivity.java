@@ -41,6 +41,7 @@ import com.example.roomie.ui.room.ChiTietPhongActivity;
 import com.example.roomie.ui.room.ContactActions;
 import com.example.roomie.ui.saved.SaveToggle;
 import com.example.roomie.ui.search.ProvinceStore;
+import com.example.roomie.ui.search.RoomCardExtras;
 import com.example.roomie.ui.search.RoomFormat;
 import com.example.roomie.ui.search.SearchActivity;
 import com.example.roomie.ui.search.SearchCriteria;
@@ -551,8 +552,11 @@ public class BanDoGiaPhongActivity extends AppCompatActivity {
 
         ImageLoader.load(findViewById(R.id.img_room_thumb), selected.coverImageUrl, R.drawable.img_room1);
         TextView match = findViewById(R.id.tv_sel_match);
-        match.setVisibility(selected.matchPercent != null ? View.VISIBLE : View.GONE);
-        if (selected.matchPercent != null) match.setText(getString(R.string.feed_match_badge, selected.matchPercent));
+        boolean showMatch = selected.matchPercent != null && !RoomCardExtras.isLandlord(selected.postKind);
+        match.setVisibility(showMatch ? View.VISIBLE : View.GONE);
+        if (showMatch) match.setText(getString(R.string.feed_match_badge, selected.matchPercent));
+        RoomCardExtras.bindKind(findViewById(R.id.tv_kind_badge), selected.postKind);
+        RoomCardExtras.bindRating(findViewById(R.id.tv_room_rating), selected.averageRating, selected.ratingCount);
         ((TextView) findViewById(R.id.tv_sel_title)).setText(selected.title);
         ((TextView) findViewById(R.id.tv_sel_address)).setText(selected.addressText);
         ((TextView) findViewById(R.id.tv_sel_price))

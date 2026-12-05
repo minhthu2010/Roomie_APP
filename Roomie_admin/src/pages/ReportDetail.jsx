@@ -4,7 +4,7 @@ import { api, errorText } from '../api';
 import { Badge, Empty, Field, formatDate, Modal, Notice, PageHeader, useToast } from '../components/ui';
 import { InfoTable, LISTING, Section } from './PostDetail';
 import { formatMoney, ModerationBadges } from './Posts';
-import { REPORT_REASONS, ReportBadge } from './Reports';
+import { REPORT_REASONS, ReportBadge, Stars } from './Reports';
 
 // B: xử lý báo cáo (API trong Roomie_backend/src/modules/posts/admin.routes.js)
 const HIDE_REASONS = [
@@ -14,16 +14,18 @@ const NOTE_MIN = 5;
 const NOTE_MAX = 500;
 const INTERNAL_NOTE = 'Ghi chú nội bộ (người báo cáo không thấy)';
 
-// Ba cách đóng báo cáo, dùng chung một hộp thoại
+// Các cách đóng báo cáo, dùng chung một hộp thoại (hideReview: B5, chỉ với báo cáo đánh giá)
 const CLOSE_MODES = {
   reject: {
     title: 'Bác bỏ báo cáo', confirmText: 'Bác bỏ', button: 'btn-primary', status: 'rejected', label: INTERNAL_NOTE,
     message: 'Báo cáo không có cơ sở? Bài đăng giữ nguyên, người báo cáo được báo là báo cáo đã được xem xét.',
+    reviewMessage: 'Báo cáo không có cơ sở? Đánh giá giữ nguyên, người báo cáo được báo là báo cáo đã được xem xét.',
     done: 'Đã bác bỏ báo cáo',
   },
   resolve: {
     title: 'Đánh dấu đã xử lý', confirmText: 'Đã xử lý', button: 'btn-primary', status: 'resolved', label: INTERNAL_NOTE,
     message: 'Đóng báo cáo mà không ẩn bài đăng? Người báo cáo được báo là báo cáo đã được xử lý.',
+    reviewMessage: 'Đóng báo cáo mà không ẩn đánh giá? Người báo cáo được báo là báo cáo đã được xử lý.',
     done: 'Đã xử lý báo cáo',
   },
   hide: {
@@ -32,6 +34,13 @@ const CLOSE_MODES = {
     hint: 'Chủ bài sẽ thấy lý do này. Không ghi tên hay thông tin của người báo cáo.',
     message: 'Bài sẽ không hiển thị cho người tìm phòng. Mọi báo cáo đang mở của bài này cũng được đóng.',
     done: 'Đã ẩn bài đăng',
+  },
+  hideReview: {
+    title: 'Ẩn đánh giá', confirmText: 'Ẩn đánh giá', button: 'btn-danger', status: 'resolved', hideReview: true,
+    label: INTERNAL_NOTE,
+    message: 'Đánh giá sẽ không còn hiển thị và không được tính vào điểm trung bình. Người viết không thể sửa, '
+      + 'xóa hay viết lại đánh giá trên bài này. Mọi báo cáo đang mở của đánh giá này cũng được đóng.',
+    done: 'Đã ẩn đánh giá',
   },
 };
 
@@ -75,9 +84,11 @@ export default function ReportDetail() {
   }
   if (!report) return <Empty>Đang tải…</Empty>;
 
-  const { post, owner, reporter } = report;
+  const { post, owner, reporter, review } = report;
+  const isReview = report.targetType === 'review';
   const isOpen = report.status === 'submitted' || report.status === 'under_review';
-  const canHide = post && !post.isDeleted && ['approved', 'pending'].includes(post.moderationStatus);
+  const canHide = !isReview && post && !post.isDeleted && ['approved', 'pending'].includes(post.moderationStatus);
+  const canHideReview = isReview && review && !review.isHidden;
 
   const update = (body) => api(`/admin/reports/${reportId}`, {
     method: 'PATCH', body: { ...body, expectedUpdatedAt: report.updatedAt },
@@ -111,7 +122,8 @@ export default function ReportDetail() {
 
   function onClosed(data) {
     toast(CLOSE_MODES[mode].done
-      + (data.alsoClosedCount > 0 ? `, đóng kèm ${data.alsoClosedCount} báo cáo khác về bài này` : ''));
+      + (data.alsoClosedCount > 0
+        ? `, đóng kèm ${data.alsoClosedCount} báo cáo khác về ${isReview ? 'đánh giá' : 'bài'} này` : ''));
     navigate(listUrl);
   }
 
@@ -119,7 +131,7 @@ export default function ReportDetail() {
     <>
       <BackLink to={listUrl} />
       <PageHeader
-        title={REPORT_REASONS[report.reasonCode]}
+        title={`${isReview ? 'Báo cáo đánh giá: ' : ''}${REPORT_REASONS[report.reasonCode]}`}
         subtitle={<><ReportBadge status={report.status} /> gửi lúc {formatDate(report.createdAt)}</>}
         actions={isOpen && (
           <>
@@ -130,6 +142,9 @@ export default function ReportDetail() {
             <button className="btn" onClick={() => setMode('resolve')} disabled={busy}>Đã xử lý</button>
             {canHide && (
               <button className="btn btn-danger" onClick={() => setMode('hide')} disabled={busy}>Ẩn bài đăng</button>
+            )}
+            {canHideReview && (
+              <button className="btn btn-danger" onClick={() => setMode('hideReview')} disabled={busy}>Ẩn đánh giá</button>
             )}
           </>
         )}
@@ -166,7 +181,27 @@ export default function ReportDetail() {
         )}
       </Section>
 
-      <Section title="Bài bị báo cáo">
+      {isReview && (
+        <Section title="Đánh giá bị báo cáo">
+          {!review ? <Empty>Đánh giá không còn tồn tại.</Empty> : (
+            <InfoTable rows={[
+              ['Số sao', <Stars rating={review.rating} />],
+              ['Nhận xét', review.comment || '(không có nhận xét)'],
+              ['Người viết', review.reviewer
+                && `${review.reviewer.displayName || '(chưa đặt tên)'} · ${review.reviewer.email}`],
+              ['Viết lúc', formatDate(review.createdAt)],
+              ['Trạng thái', (
+                <>
+                  {review.isHidden ? <Badge tone="warn">Đã ẩn</Badge> : <Badge tone="ok">Đang hiển thị</Badge>}
+                  {review.isDeleted && <>{' '}<Badge>Người viết đã xóa</Badge></>}
+                </>
+              )],
+            ]} />
+          )}
+        </Section>
+      )}
+
+      <Section title={isReview ? 'Bài chứa đánh giá' : 'Bài bị báo cáo'}>
         {!post ? <Empty>Bài đăng không còn tồn tại.</Empty> : (
           <>
             <div className="post-cell list-count">
@@ -197,7 +232,7 @@ export default function ReportDetail() {
       </Section>
 
       {report.otherReports.length > 0 && (
-        <Section title={`Các báo cáo khác về bài này (${report.otherReports.length})`}>
+        <Section title={`Các báo cáo khác về ${isReview ? 'đánh giá' : 'bài'} này (${report.otherReports.length})`}>
           <div className="table-wrap">
             <table className="table table-compact">
               <thead>
@@ -229,6 +264,7 @@ export default function ReportDetail() {
       {mode && (
         <CloseModal
           config={CLOSE_MODES[mode]}
+          isReview={isReview}
           note={notes[mode] || ''}
           setNote={(text) => setNotes((n) => ({ ...n, [mode]: text }))}
           update={update}
@@ -246,7 +282,7 @@ function BackLink({ to }) {
 }
 
 // Bác bỏ / Đã xử lý: ghi chú nội bộ tùy chọn. Ẩn bài đăng: lý do bắt buộc, chủ bài thấy trong app và thông báo.
-function CloseModal({ config, note, setNote, update, onClose, onConflict, onClosed }) {
+function CloseModal({ config, isReview, note, setNote, update, onClose, onConflict, onClosed }) {
   const [fieldError, setFieldError] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -266,6 +302,7 @@ function CloseModal({ config, note, setNote, update, onClose, onConflict, onClos
       const { data } = await update({
         status: config.status,
         hidePost: Boolean(config.hidePost),
+        hideReview: Boolean(config.hideReview),
         ...(length ? { resolutionNote: note.trim() } : {}),
       });
       onClosed(data);
@@ -288,7 +325,7 @@ function CloseModal({ config, note, setNote, update, onClose, onConflict, onClos
       )}
     >
       <form id="close-report-form" className="form" onSubmit={submit}>
-        <p className="confirm-text">{config.message}</p>
+        <p className="confirm-text">{(isReview && config.reviewMessage) || config.message}</p>
         {config.hidePost && (
           <div className="page-actions">
             {HIDE_REASONS.map((r) => (

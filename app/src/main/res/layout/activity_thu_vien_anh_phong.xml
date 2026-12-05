@@ -93,6 +93,30 @@
                 android:scaleType="centerCrop"
                 android:src="@drawable/img_detail_room" />
 
+            <!-- C6: đang xem video -> nút ▶ (mở màn phát) và thời lượng -->
+            <ImageView
+                android:id="@+id/btn_play_video"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:layout_gravity="center"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/gallery_play_video"
+                android:src="@drawable/ic_play_circle"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_main_video_duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="12dp"
+                android:background="@drawable/bg_video_duration"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:textColor="@android:color/white"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <ImageButton
                 android:id="@+id/btn_prev_photo"
                 android:layout_width="40dp"

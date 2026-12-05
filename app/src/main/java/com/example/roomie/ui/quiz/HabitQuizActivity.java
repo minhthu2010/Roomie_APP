@@ -63,7 +63,6 @@ public class HabitQuizActivity extends AppCompatActivity {
     private boolean saving = false;
 
     private TextView tvQuestionNumber;
-    private TextView tvTimeLeft;
     private ProgressBar pbQuizProgress;
     private TextView tvQuestionTitle;
 
@@ -96,8 +95,18 @@ public class HabitQuizActivity extends AppCompatActivity {
         ImageButton btnBack = findViewById(R.id.btn_back);
         ImageButton btnClose = findViewById(R.id.btn_close);
 
+        // Tiêu đề theo ngữ cảnh: bài test của phòng (bước 6 đăng bài), thiết lập lần đầu, hay làm lại từ Hồ sơ
+        boolean onboarding = getIntent().getBooleanExtra(QuizIntroActivity.EXTRA_ONBOARDING, false);
+        TextView tvHeaderSubtitle = findViewById(R.id.tv_header_subtitle);
+        TextView tvHeaderTitle = findViewById(R.id.tv_header_title);
+        if (DiscoveryApi.MODE_ROOM.equals(mode)) {
+            tvHeaderSubtitle.setText(R.string.quiz_room_subtitle);
+            tvHeaderTitle.setText(R.string.quiz_room_title);
+        } else if (!onboarding) {
+            tvHeaderSubtitle.setText(R.string.quiz_retake_subtitle);
+        }
+
         tvQuestionNumber = findViewById(R.id.tv_question_number);
-        tvTimeLeft = findViewById(R.id.tv_time_left);
         pbQuizProgress = findViewById(R.id.pb_quiz_progress);
         tvQuestionTitle = findViewById(R.id.tv_question_title);
 
@@ -237,12 +246,6 @@ public class HabitQuizActivity extends AppCompatActivity {
         if (tvQuestionNumber != null) {
             tvQuestionNumber.setText(String.format(Locale.getDefault(), "Câu %d / %d", currentQuestion + 1, total));
         }
-        if (tvTimeLeft != null) {
-            // Khoảng 25 giây mỗi câu; sửa 1 câu thì không cần hiện thời gian
-            int minutesLeft = Math.max(1, Math.round((total - currentQuestion) * 0.4f));
-            tvTimeLeft.setVisibility(singleQuestion ? View.INVISIBLE : View.VISIBLE);
-            tvTimeLeft.setText(getString(R.string.quiz_time_left_format, minutesLeft));
-        }
         if (pbQuizProgress != null) pbQuizProgress.setProgress(currentQuestion + 1);
         if (tvQuestionTitle != null) {
             tvQuestionTitle.setText(q.text);
@@ -369,6 +372,8 @@ public class HabitQuizActivity extends AppCompatActivity {
         Intent intent = new Intent(HabitQuizActivity.this, QuizSuccessActivity.class);
         intent.putExtra(QuizSuccessActivity.EXTRA_ANSWERED, data != null ? data.answeredCount : questions.size());
         intent.putExtra(QuizSuccessActivity.EXTRA_TOTAL, questions.size());
+        intent.putExtra(QuizIntroActivity.EXTRA_ONBOARDING,
+                getIntent().getBooleanExtra(QuizIntroActivity.EXTRA_ONBOARDING, false));
         intent.putExtra(QuizSuccessActivity.EXTRA_DURATION_SEC,
                 (SystemClock.elapsedRealtime() - startedAtMs) / 1000);
         startActivity(intent);

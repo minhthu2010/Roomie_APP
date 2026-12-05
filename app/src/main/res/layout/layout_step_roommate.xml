@@ -93,7 +93,7 @@
                 app:chipStrokeWidth="1dp" />
         </com.google.android.material.chip.ChipGroup>
 
-        <!-- Đối tượng: chọn 1, "Không quan trọng" = any -->
+        <!-- Đối tượng: chọn nhiều, "Không yêu cầu" = danh sách rỗng -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -109,15 +109,17 @@
             android:layout_marginBottom="4dp"
             app:chipSpacingHorizontal="8dp"
             app:chipSpacingVertical="8dp"
-            app:singleSelection="true"
-            app:selectionRequired="true">
+            app:singleSelection="false">
+
+            <!-- Chọn nhiều; "Không yêu cầu" loại trừ các chip khác (PostForm + common/Occupations) -->
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_student"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/chip_student"
+                android:tag="student"
+                android:text="@string/post_occupation_student"
                 android:textColor="@color/chip_text_selector"
                 app:checkedIconVisible="false"
                 app:chipBackgroundColor="@color/chip_background_selector"
@@ -129,7 +131,60 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/chip_worker"
+                android:tag="worker"
+                android:text="@string/post_occupation_worker"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_freelancer"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="freelancer"
+                android:text="@string/post_occupation_freelancer"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_couple"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="couple"
+                android:text="@string/post_occupation_couple"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_family"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="family"
+                android:text="@string/post_occupation_family"
+                android:textColor="@color/chip_text_selector"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_background_selector"
+                app:chipCornerRadius="20dp"
+                app:chipStrokeColor="@color/chip_stroke_selector"
+                app:chipStrokeWidth="1dp" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_elderly"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="elderly"
+                android:text="@string/post_occupation_elderly"
                 android:textColor="@color/chip_text_selector"
                 app:checkedIconVisible="false"
                 app:chipBackgroundColor="@color/chip_background_selector"

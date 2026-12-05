@@ -131,9 +131,8 @@
     <!-- Quiz Intro Strings -->
     <string name="quiz_intro_step">BƯỚC 3 · TƯƠNG THÍCH</string>
     <string name="quiz_intro_title">Hiểu nhau trước khi ở chung</string>
-    <string name="quiz_intro_banner_text">8 câu hỏi · khoảng 3 phút</string>
+    <string name="quiz_intro_banner_text">Bài kiểm tra thói quen sống</string>
     <string name="quiz_intro_banner_format">%1$d câu hỏi · khoảng %2$d phút</string>
-    <string name="quiz_intro_banner_sub">Không có đáp án đúng hay sai — chỉ cần chọn điều giống bạn nhất.</string>
     <string name="quiz_intro_heading">Tìm người có nhịp sống hợp với bạn</string>
     <string name="quiz_intro_desc">Câu trả lời giúp Roomie tính mức phù hợp về giờ giấc, việc nhà, hút thuốc &amp; thú cưng, chi tiêu chung và giao tiếp.</string>
     <string name="quiz_retest_title">Có thể làm lại bất cứ lúc nào</string>
@@ -144,8 +143,9 @@
     <!-- Quiz Question Header Strings -->
     <string name="quiz_header_subtitle">THIẾT LẬP HỒ SƠ MỚI</string>
     <string name="quiz_header_title">Phong cách sống</string>
-    <string name="quiz_time_left">Còn khoảng 3 phút</string>
-    <string name="quiz_time_left_format">Còn khoảng %1$d phút</string>
+    <string name="quiz_retake_subtitle">HỒ SƠ THÓI QUEN</string>
+    <string name="quiz_room_subtitle">BÀI ĐĂNG PHÒNG</string>
+    <string name="quiz_room_title">Nếp sống ở phòng</string>
     <string name="quiz_instruction">Chọn điều giống bạn nhất khi sống chung.</string>
     <string name="btn_next">Tiếp tục →</string>
     <string name="btn_finish">Hoàn tất</string>
@@ -155,10 +155,10 @@
     <string name="quiz_success_title">Hoàn tất bài kiểm tra</string>
     <string name="quiz_success_heading">Xong rồi, %1$s!</string>
     <string name="quiz_success_subtext">Hồ sơ thói quen đã sẵn sàng để tìm phòng và người ở cùng phù hợp.</string>
-    <string name="stat_questions_answered">8/8</string>
+    <string name="stat_questions_answered">—</string>
     <string name="stat_questions_label">câu đã trả lời</string>
-    <string name="stat_time_taken">2:34</string>
-    <string name="stat_time_label">thời gian hoàn tất</string>
+    <string name="stat_time_taken">—</string>
+    <string name="stat_time_label">thời gian làm bài</string>
     <string name="stat_saved_status">Đã lưu</string>
     <string name="stat_saved_label">vào hồ sơ</string>
     <string name="quiz_next_steps_title">Roomie sẽ làm gì tiếp theo?</string>
@@ -778,8 +778,6 @@
     <string name="filter_radius_note_on">Quanh %1$s</string>
     <string name="filter_radius_km">%1$d km</string>
     <string name="filter_occupation_title">Phòng nhận</string>
-    <string name="filter_occupation_student">Sinh viên</string>
-    <string name="filter_occupation_worker">Người đi làm</string>
     <string name="filter_any">Bất kỳ</string>
     <string name="filter_move_in_title">Ngày chuyển vào</string>
     <string name="filter_move_in_now">Ở được ngay</string>
@@ -1063,6 +1061,20 @@
     <string name="post_preview_move_in_now">Vào ở ngay</string>
     <string name="post_preview_req_gender">Giới tính: %1$s</string>
     <string name="post_preview_req_occupation">Đối tượng: %1$s</string>
+    <!-- B3: đối tượng người thuê (chọn nhiều), dùng qua common/Occupations -->
+    <string name="post_occupation_student">Sinh viên</string>
+    <string name="post_occupation_worker">Người đi làm</string>
+    <string name="post_occupation_freelancer">Làm tự do / làm việc tại nhà</string>
+    <string name="post_occupation_couple">Cặp đôi</string>
+    <string name="post_occupation_family">Gia đình nhỏ</string>
+    <string name="post_occupation_elderly">Người cao tuổi</string>
+    <string name="my_post_occupations">Đối tượng: %1$s</string>
+    <!-- B4: lịch sử giá -->
+    <string name="price_history_title">Giá 12 tháng qua</string>
+    <string name="price_history_up">↑ Tăng %1$s%% so với %2$s</string>
+    <string name="price_history_down">↓ Giảm %1$s%% so với %2$s</string>
+    <string name="price_history_same">Giá không đổi so với %1$s</string>
+    <string name="price_history_row">%1$s · %2$s</string>
     <string name="post_preview_req_none">Không có yêu cầu đặc biệt</string>
     <string name="post_submit_save_failed">Chưa lưu được thay đổi, thử lại</string>
     <string name="post_submit_incomplete_title">Bài đăng còn thiếu thông tin</string>
@@ -1118,4 +1130,91 @@
     <string name="post_edit_subtitle">Thay đổi được lưu khi chuyển bước</string>
     <string name="post_edit_done">Xong</string>
     <string name="post_edit_exit_title">Lưu thay đổi trước khi thoát?</string>
+
+    <!-- B5: đánh giá -->
+    <string name="title_reviews">Đánh giá</string>
+    <string name="title_report_review">Báo cáo đánh giá</string>
+    <string name="review_count">%1$d đánh giá</string>
+    <string name="review_star_label">%1$d ★</string>
+    <string name="reviews_empty">Chưa có đánh giá nào</string>
+    <string name="reviews_load_failed">Không tải được đánh giá · Thử lại</string>
+    <string name="reviews_missing_post">Không tìm thấy bài đăng</string>
+    <string name="review_write">Viết đánh giá</string>
+    <string name="review_edit_mine">Sửa đánh giá của bạn</string>
+    <string name="review_hidden_notice">Đánh giá của bạn đã bị ẩn do vi phạm quy định nên không thể sửa hoặc xóa.</string>
+    <string name="review_edited">(đã chỉnh sửa)</string>
+    <string name="review_date_edited">%1$s %2$s</string>
+    <string name="review_no_name">Người dùng Roomie</string>
+    <string name="review_mine_badge">Đánh giá của bạn</string>
+    <string name="review_menu_report">Báo cáo</string>
+    <string name="review_menu_edit">Sửa</string>
+    <string name="review_menu_delete">Xóa</string>
+    <string name="cd_review_more">Tùy chọn đánh giá</string>
+    <string name="cd_review_rating">%1$d trên 5 sao</string>
+    <string name="review_sheet_title_new">Viết đánh giá</string>
+    <string name="review_sheet_title_edit">Sửa đánh giá</string>
+    <string name="review_sheet_rating_label">Bạn chấm phòng này mấy sao? *</string>
+    <string name="review_rating_required">Vui lòng chọn số sao</string>
+    <string name="review_comment_hint">Nhận xét (không bắt buộc)</string>
+    <string name="review_comment_too_long">Nhận xét tối đa %1$d ký tự</string>
+    <string name="review_submit">Gửi</string>
+    <string name="review_delete">Xóa</string>
+    <string name="review_delete_confirm_title">Xóa đánh giá?</string>
+    <string name="review_delete_confirm">Đánh giá của bạn sẽ bị xóa khỏi bài này.</string>
+    <string name="review_saved">Đã gửi đánh giá</string>
+    <string name="review_updated">Đã cập nhật đánh giá</string>
+    <string name="review_deleted">Đã xóa đánh giá</string>
+    <string name="review_own_post">Bạn không thể đánh giá bài đăng của chính mình</string>
+    <string name="my_post_rating">★ %1$s (%2$d đánh giá)</string>
+    <string name="my_post_no_rating">Chưa có đánh giá</string>
+    <!-- C2–C5: loại bài, số chỗ, đánh giá ở Khám phá / chi tiết phòng -->
+    <string name="room_kind_landlord">Chủ nhà cho thuê</string>
+    <string name="room_rating_short">★ %1$s (%2$d)</string>
+    <string name="detail_slots_left_label">Số chỗ còn trống</string>
+    <string name="detail_slots_left">Còn %1$d chỗ</string>
+    <string name="detail_reviews_title">Đánh giá</string>
+    <string name="detail_reviews_summary">★ %1$s · %2$d đánh giá</string>
+    <string name="detail_reviews_see_all">Xem tất cả</string>
+    <string name="detail_reviews_empty">Chưa có đánh giá nào cho phòng này</string>
+    <string name="filter_post_kind_title">Loại bài</string>
+    <string name="filter_post_kind_roommate">Ở ghép</string>
+    <string name="filter_post_kind_landlord">Chủ nhà cho thuê</string>
+    <!-- Bộ lọc: nhập giá (đồng bộ với thanh kéo) -->
+    <string name="filter_price_min_hint">Từ</string>
+    <string name="filter_price_max_hint">Đến</string>
+    <string name="filter_price_unit">đ</string>
+    <string name="filter_price_separator">–</string>
+    <string name="filter_price_error">Giá đến phải lớn hơn hoặc bằng giá từ</string>
+
+    <!-- B6: video -->
+    <string name="section_room_videos">Video</string>
+    <string name="post_video_count">%1$d/%2$d video</string>
+    <string name="post_video_hint">Không bắt buộc · tối đa 3 video, mỗi video tối đa 2 phút</string>
+    <string name="post_video_add">Thêm video</string>
+    <string name="post_video_full">Tối đa %1$d video mỗi bài</string>
+    <string name="post_video_busy">Đang xử lý video, vui lòng chờ</string>
+    <string name="post_video_processing">Video đang được nén hoặc tải lên, vui lòng chờ</string>
+    <string name="post_video_failed_pending">Có video tải lên chưa thành công: bấm vào để thử lại hoặc bỏ video đó</string>
+    <string name="post_video_preparing">Đang đọc…</string>
+    <string name="post_video_compressing">Đang nén %1$d%%</string>
+    <string name="post_video_uploading">Đang tải %1$d%%</string>
+    <string name="post_video_failed">Lỗi · Thử lại</string>
+    <string name="post_video_unreadable">Không đọc được video này, hãy thử video khác</string>
+    <string name="post_video_too_long">Video dài %1$s, tối đa 2 phút. Hãy cắt ngắn rồi chọn lại.</string>
+    <string name="post_video_compress_failed">Không nén được video này, hãy thử video khác</string>
+    <string name="post_video_too_big">Video sau khi nén vẫn lớn hơn 200MB, hãy chọn video ngắn hơn</string>
+    <string name="post_video_cancelled">Đã hủy tải video</string>
+    <string name="post_video_delete_title">Xóa video?</string>
+    <string name="post_video_delete_message">Video sẽ bị xóa khỏi bài đăng.</string>
+    <string name="post_video_delete_confirm">Xóa</string>
+    <string name="post_video_exit_title">Video đang nén hoặc tải lên sẽ chưa được lưu. Vẫn thoát?</string>
+    <string name="cd_video_remove">Bỏ video</string>
+    <string name="cd_play_video">Phát video %1$s</string>
+    <string name="cd_close_video">Đóng video</string>
+    <string name="video_play_failed">Không phát được video. Kiểm tra mạng rồi thử lại.</string>
+    <!-- C6: video trong thư viện ảnh phòng -->
+    <string name="gallery_caption_video">Video %1$s · %2$d trong %3$d</string>
+    <string name="gallery_play_video">Phát video</string>
+    <string name="detail_view_all_media">Xem tất cả %1$d ảnh · %2$d video</string>
+    <string name="detail_view_all_videos">Xem %1$d video phòng</string>
 </resources>

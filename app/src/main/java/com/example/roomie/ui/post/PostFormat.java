@@ -68,6 +68,41 @@ public final class PostFormat {
         return date == null ? "" : new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(date);
     }
 
+    // ---------- Lịch sử giá (B4): ngày theo giờ Việt Nam ----------
+
+    private static final TimeZone VN_TIME = TimeZone.getTimeZone("Asia/Ho_Chi_Minh");
+
+    /** Thời gian API => "dd/MM/yyyy" theo giờ Việt Nam (không theo múi giờ của máy); trống nếu không đọc được. */
+    public static String vnDay(@Nullable String iso) {
+        return formatVn(iso, "dd/MM/yyyy");
+    }
+
+    /** Thời gian API => "MM/yyyy" theo giờ Việt Nam. */
+    public static String vnMonth(@Nullable String iso) {
+        return formatVn(iso, "MM/yyyy");
+    }
+
+    private static String formatVn(@Nullable String iso, String pattern) {
+        Date date = parseIso(iso);
+        if (date == null) return "";
+        SimpleDateFormat f = new SimpleDateFormat(pattern, Locale.US);
+        f.setTimeZone(VN_TIME);
+        return f.format(date);
+    }
+
+    /** So hai mốc giá: 1 tăng, -1 giảm, 0 không đổi. */
+    public static int priceTrend(long previous, long current) {
+        return Long.compare(current, previous);
+    }
+
+    /** 5.3 => "5,3"; 12.0 => "12"; bỏ dấu (mũi tên đã thể hiện tăng/giảm). */
+    public static String formatPercent(double percent) {
+        double abs = Math.abs(Math.round(percent * 10) / 10.0);
+        return abs == Math.rint(abs)
+                ? String.valueOf((long) abs)
+                : String.format(Locale.US, "%.1f", abs).replace('.', ',');
+    }
+
     // ---------- Diện tích ----------
 
     /** Bộ lọc khi gõ. Chuỗi hiển thị có đuôi " m²" (đặt bằng code) luôn cho qua. */

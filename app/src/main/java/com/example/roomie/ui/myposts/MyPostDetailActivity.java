@@ -23,13 +23,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.roomie.R;
+import com.example.roomie.common.Occupations;
 import com.example.roomie.common.AppNotificationHelper;
 import com.example.roomie.common.ImageLoader;
+import com.example.roomie.common.PriceLineView;
 import com.example.roomie.data.posts.PostModels;
 import com.example.roomie.data.posts.PostsApi;
 import com.example.roomie.data.remote.ApiCallback;
@@ -37,6 +40,9 @@ import com.example.roomie.data.remote.ApiClient;
 import com.example.roomie.ui.post.PostFlowActivity;
 import com.example.roomie.ui.post.PostFormat;
 import com.example.roomie.ui.post.PreviewStep;
+import com.example.roomie.ui.media.VideoThumbs;
+import com.example.roomie.ui.review.DanhGiaPhongActivity;
+import com.example.roomie.ui.review.ReviewFormat;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
@@ -44,6 +50,10 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 /**
  * Quản lý một bài đã gửi duyệt / đã đăng: chi tiết, sửa nhanh, trạng thái, xóa.
@@ -159,6 +169,7 @@ public class MyPostDetailActivity extends AppCompatActivity {
                 progress.setVisibility(View.GONE);
                 boolean first = post == null;
                 bind(data);
+                loadPriceHistory(myLoad);
                 if (!first) return;
                 flipper.setVisibility(View.VISIBLE);
                 if (firstScreen == SCREEN_EDIT) openEdit();
@@ -180,6 +191,81 @@ public class MyPostDetailActivity extends AppCompatActivity {
         });
     }
 
+    // ---------- B4: Giá 12 tháng qua ----------
+
+    private static final int PRICE_HISTORY_MONTHS = 12;
+
+    /** Lỗi hoặc chưa đủ 2 mốc thì ẩn thẻ, không báo lỗi (chỉ là thông tin thêm). */
+    private void loadPriceHistory(int myLoad) {
+        api.getMyPriceHistory(postId, PRICE_HISTORY_MONTHS).enqueue(new Callback<PostModels.PriceHistory>() {
+            @Override
+            public void onResponse(@NonNull Call<PostModels.PriceHistory> call,
+                                   @NonNull Response<PostModels.PriceHistory> response) {
+                if (isFinishing() || isDestroyed() || myLoad != loadNo) return;
+                bindPriceHistory(response.isSuccessful() ? response.body() : null);
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<PostModels.PriceHistory> call, @NonNull Throwable t) {
+                if (isFinishing() || isDestroyed() || myLoad != loadNo) return;
+                bindPriceHistory(null);
+            }
+        });
+    }
+
+    private void bindPriceHistory(@Nullable PostModels.PriceHistory history) {
+        View card = findViewById(R.id.card_price_history);
+        List<PostModels.PricePoint> points = history == null ? null : history.data;
+        if (points == null || points.size() < 2) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+        card.setVisibility(View.VISIBLE);
+
+        // Tóm tắt: giá hiện tại (mốc cuối) so với mốc đầu trong khoảng
+        PostModels.PricePoint first = points.get(0);
+        String since = PostFormat.vnMonth(first.effectiveFrom);
+        String direction = history.meta != null ? history.meta.direction : null;
+        Double percent = history.meta != null ? history.meta.changePercent : null;
+        TextView tvSummary = findViewById(R.id.tv_price_history_summary);
+        if ("up".equals(direction) || "down".equals(direction)) {
+            boolean up = "up".equals(direction);
+            String pct = percent == null ? "" : PostFormat.formatPercent(percent);
+            tvSummary.setText(getString(up ? R.string.price_history_up : R.string.price_history_down, pct, since));
+            tvSummary.setTextColor(ContextCompat.getColor(this,
+                    up ? R.color.maroon_primary : R.color.roomie_text_dark_green));
+        } else {
+            tvSummary.setText(getString(R.string.price_history_same, since));
+            tvSummary.setTextColor(ContextCompat.getColor(this, R.color.roomie_text_secondary));
+        }
+
+        long[] prices = new long[points.size()];
+        for (int i = 0; i < prices.length; i++) prices[i] = points.get(i).monthlyRent;
+        ((PriceLineView) findViewById(R.id.price_line)).setPrices(prices);
+
+        // Danh sách mốc, mới nhất lên đầu, kèm mũi tên so với mốc trước
+        LinearLayout list = findViewById(R.id.layout_price_points);
+        list.removeAllViews();
+        for (int i = points.size() - 1; i >= 0; i--) {
+            PostModels.PricePoint p = points.get(i);
+            int trend = i == 0 ? 0 : PostFormat.priceTrend(points.get(i - 1).monthlyRent, p.monthlyRent);
+            String text = getString(R.string.price_history_row, PostFormat.vnDay(p.effectiveFrom),
+                    MyPostUi.price(this, p.monthlyRent));
+            if (trend != 0) text += trend > 0 ? "  ↑" : "  ↓";
+            TextView row = new TextView(this);
+            row.setText(text);
+            row.setTextSize(13);
+            row.setPadding(0, dp(3), 0, dp(3));
+            row.setTextColor(ContextCompat.getColor(this, trend > 0 ? R.color.maroon_primary
+                    : trend < 0 ? R.color.roomie_text_dark_green : R.color.roomie_text_secondary));
+            list.addView(row);
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
     private void bind(PostModels.MyPost data) {
         // Đang sửa dở mà màn được tải lại (chuyển app rồi quay lại): giữ chữ người dùng đang gõ
         boolean keepForm = post != null && screen == SCREEN_EDIT && isEditDirty();
@@ -199,6 +285,7 @@ public class MyPostDetailActivity extends AppCompatActivity {
         setText(R.id.tv_status_pill, getString(MyPostUi.statusLabel(p.moderationStatus, p.listingStatus, p.isExpired)));
         setText(R.id.tv_my_post_interested, getString(R.string.my_post_interested, p.interestedCount));
         setVisible(R.id.tv_my_post_kind, PostFormat.isLandlord(p.postKind));
+        bindRating(p);
         setText(R.id.tv_my_post_detail_title, MyPostUi.orElse(this, p.title, R.string.post_preview_no_title));
         setText(R.id.tv_my_post_detail_price, MyPostUi.price(this, p.monthlyRent));
         setText(R.id.tv_my_post_detail_address, MyPostUi.orElse(this, p.addressText, R.string.post_preview_no_address));
@@ -207,6 +294,12 @@ public class MyPostDetailActivity extends AppCompatActivity {
                 : getString(R.string.my_post_created_on, PostFormat.dayOf(p.createdAt)));
         setText(R.id.tv_my_post_detail_description,
                 MyPostUi.orElse(this, p.description, R.string.post_preview_no_description));
+        VideoThumbs.bind(this, findViewById(R.id.ll_my_post_videos), findViewById(R.id.layout_my_post_videos),
+                p.videos); // B6
+        String occupations = Occupations.join(this, Occupations.fromApi(p.preferredOccupations, p.preferredOccupation));
+        TextView tvOccupations = findViewById(R.id.tv_my_post_detail_occupations);
+        tvOccupations.setText(getString(R.string.my_post_occupations, occupations));
+        tvOccupations.setVisibility(occupations.isEmpty() ? View.GONE : View.VISIBLE);
 
         boolean approved = MyPostUi.APPROVED.equals(p.moderationStatus);
         boolean rejected = MyPostUi.REJECTED.equals(p.moderationStatus);
@@ -233,6 +326,16 @@ public class MyPostDetailActivity extends AppCompatActivity {
         setVisible(R.id.btn_resubmit_post, rejected);
         setVisible(R.id.btn_renew_post, p.canRenew);
         setVisible(R.id.btn_manage_status, approved);
+    }
+
+    /** B5: "★ 4,5 (12 đánh giá)" hoặc "Chưa có đánh giá"; chỉ với bài đã duyệt. */
+    private void bindRating(PostModels.MyPost p) {
+        TextView chip = findViewById(R.id.tv_my_post_rating);
+        boolean approved = MyPostUi.APPROVED.equals(p.moderationStatus);
+        chip.setVisibility(approved ? View.VISIBLE : View.GONE);
+        chip.setText(p.ratingCount > 0 && p.averageRating != null
+                ? getString(R.string.my_post_rating, ReviewFormat.rating(p.averageRating), p.ratingCount)
+                : getString(R.string.my_post_no_rating));
     }
 
     private void bindStatus(PostModels.MyPost p) {
@@ -315,6 +418,8 @@ public class MyPostDetailActivity extends AppCompatActivity {
 
         // Chi tiết
         findViewById(R.id.btn_edit_post).setOnClickListener(v -> openEdit());
+        findViewById(R.id.tv_my_post_rating).setOnClickListener(v ->
+                startActivity(DanhGiaPhongActivity.intent(this, postId, true)));
         findViewById(R.id.btn_manage_status).setOnClickListener(v -> show(SCREEN_STATUS));
         findViewById(R.id.btn_delete_post).setOnClickListener(v -> show(SCREEN_DELETE));
         findViewById(R.id.btn_renew_post).setOnClickListener(v -> renew());

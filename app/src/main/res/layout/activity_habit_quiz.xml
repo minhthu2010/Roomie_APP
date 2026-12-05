@@ -92,19 +92,10 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
                 android:fontFamily="sans-serif-medium"
-                android:text="Câu 1 / 8"
+                tools:text="Câu 1 / 8"
                 android:textColor="@color/text_title"
                 android:textSize="13sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_time_left"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:text="@string/quiz_time_left"
-                android:textColor="@color/text_subtitle"
-                android:textSize="12sp" />
 
             <ProgressBar
                 android:id="@+id/pb_quiz_progress"
@@ -129,7 +120,7 @@
             android:layout_marginTop="28dp"
             android:fontFamily="sans-serif-medium"
             android:lineSpacingExtra="2dp"
-            android:text="Bạn thường đi ngủ lúc mấy giờ?"
+            tools:text="Bạn thường đi ngủ lúc mấy giờ?"
             android:textColor="@color/text_dark"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -181,7 +172,7 @@
                     android:layout_toStartOf="@id/img_opt1_radio"
                     android:layout_toEndOf="@id/img_opt1_badge"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Trước 23:00"
+                    tools:text="Trước 23:00"
                     android:textColor="@color/text_title"
                     android:textSize="14sp" />
 
@@ -223,7 +214,7 @@
                     android:layout_toStartOf="@id/img_opt2_radio"
                     android:layout_toEndOf="@id/img_opt2_badge"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Từ 23:00 đến 00:00"
+                    tools:text="Từ 23:00 đến 00:00"
                     android:textColor="@color/text_title"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -266,7 +257,7 @@
                     android:layout_toStartOf="@id/img_opt3_radio"
                     android:layout_toEndOf="@id/img_opt3_badge"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Sau 00:00, mình là cú đêm"
+                    tools:text="Sau 00:00, mình là cú đêm"
                     android:textColor="@color/text_title"
                     android:textSize="14sp" />
 

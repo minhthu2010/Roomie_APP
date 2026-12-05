@@ -55,6 +55,10 @@ public interface PostsApi {
     @GET("me/room-posts/{postId}")
     Call<ApiResponse<PostModels.MyPost>> getMyPost(@Path("postId") String postId);
 
+    /** B4: lịch sử giá của bài mình (mốc cũ -> mới, cộng mốc đang áp dụng lúc đầu khoảng). */
+    @GET("me/room-posts/{postId}/price-history")
+    Call<PostModels.PriceHistory> getMyPriceHistory(@Path("postId") String postId, @Query("months") int months);
+
     /**
      * Body tạo bằng {@link PostModels.UpdatePostRequest#toBody()} để gửi được null thật
      * (Gson mặc định của ApiClient bỏ mọi giá trị null).
@@ -90,15 +94,59 @@ public interface PostsApi {
     Call<ApiResponse<PostModels.ImagesResult>> reorderImages(@Path("postId") String postId,
                                                              @Body PostModels.ReorderImagesRequest body);
 
+    // ---------- B6: video (tối đa 3 / bài, ≤ 120 giây, ≤ 200MB, MP4) ----------
+
+    /**
+     * Multipart: video (video/mp4, tên .mp4), thumbnail (image/jpeg), durationSec (chỉ để server đối chiếu: server tự
+     * đọc thời lượng từ file). 409 TOO_MANY_VIDEOS khi đã đủ 3; 422 INVALID_FILE khi file không hợp lệ / quá 120 giây.
+     */
+    @Multipart
+    @POST("me/room-posts/{postId}/videos")
+    Call<ApiResponse<PostModels.VideosResult>> uploadVideo(@Path("postId") String postId,
+                                                           @Part MultipartBody.Part video,
+                                                           @Part MultipartBody.Part thumbnail,
+                                                           @Part("durationSec") RequestBody durationSec);
+
+    @DELETE("me/room-posts/{postId}/videos/{videoId}")
+    Call<ApiResponse<PostModels.VideosResult>> deleteVideo(@Path("postId") String postId,
+                                                           @Path("videoId") String videoId);
+
+    /** videoIds phải đúng bằng tập video của bài. Đổi thứ tự không bắt duyệt lại. (App chưa dùng.) */
+    @PUT("me/room-posts/{postId}/videos/order")
+    Call<ApiResponse<PostModels.VideosResult>> reorderVideos(@Path("postId") String postId,
+                                                             @Body PostModels.ReorderVideosRequest body);
+
+    // ---------- B5: đánh giá ----------
+
+    /** Có token thì mỗi mục có isMine đúng; chủ bài xem được cả khi bài chưa duyệt. */
+    @GET("room-posts/{postId}/reviews")
+    Call<PostModels.ReviewList> listReviews(@Path("postId") String postId, @Query("page") int page,
+                                            @Query("limit") int limit);
+
+    /** Đánh giá của mình (kể cả khi bị ẩn, xem isHidden); chưa có thì 404. */
+    @GET("room-posts/{postId}/reviews/me")
+    Call<ApiResponse<PostModels.Review>> getMyReview(@Path("postId") String postId);
+
+    /** Tạo (201) hoặc sửa (200). 403: bài của mình; 409 REVIEW_HIDDEN: đánh giá đã bị ẩn. */
+    @PUT("room-posts/{postId}/reviews/me")
+    Call<ApiResponse<PostModels.Review>> putMyReview(@Path("postId") String postId,
+                                                     @Body PostModels.ReviewRequest body);
+
+    /** Trả 204 không có body. 409 REVIEW_HIDDEN: đánh giá đã bị ẩn. */
+    @DELETE("room-posts/{postId}/reviews/me")
+    Call<Void> deleteMyReview(@Path("postId") String postId);
+
     // ---------- Báo cáo bài đăng ----------
 
     /**
      * Tối đa 3 ảnh (field "images", có thể rỗng); description = null thì không gửi, bắt buộc khi lý do là "other".
      * Đã có báo cáo đang mở cho bài này thì 409 ALREADY_REPORTED; bài của chính mình thì 422.
+     * B5: reviewId khác null = báo cáo một đánh giá trong bài postId (đánh giá của chính mình thì 400).
      */
     @Multipart
     @POST("reports")
     Call<ApiResponse<PostModels.Report>> createReport(@Part("postId") RequestBody postId,
+                                                      @Part("reviewId") RequestBody reviewId,
                                                       @Part("reasonCode") RequestBody reasonCode,
                                                       @Part("description") RequestBody description,
                                                       @Part List<MultipartBody.Part> images);

@@ -16,4 +16,26 @@
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
         app:shapeAppearanceOverlay="@style/cr8" />
+
+    <!-- C6: thumbnail video có ▶ và thời lượng -->
+    <ImageView
+        android:id="@+id/img_thumb_play"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_play_circle"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tv_thumb_duration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="3dp"
+        android:background="@drawable/bg_video_duration"
+        android:paddingHorizontal="4dp"
+        android:textColor="@android:color/white"
+        android:textSize="10sp"
+        android:visibility="gone" />
 </FrameLayout>

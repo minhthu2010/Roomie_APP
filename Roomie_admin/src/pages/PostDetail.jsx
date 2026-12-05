@@ -7,7 +7,17 @@ import { formatMoney, ModerationBadges, POST_KINDS, PostKindBadge, ROOM_TYPES } 
 // B: duyệt bài đăng (API trong Roomie_backend/src/modules/posts/admin.routes.js)
 export const LISTING = { searching: 'Đang tìm người', filled: 'Đã đủ người', hidden: 'Đã ẩn', expired: 'Hết hạn' };
 const GENDERS = { any: 'Không quan trọng', female: 'Nữ', male: 'Nam' };
-const OCCUPATIONS = { any: 'Không quan trọng', student: 'Sinh viên', worker: 'Người đi làm' };
+// Thứ tự trùng với backend (src/modules/posts/occupations.js)
+const OCCUPATIONS = {
+  student: 'Sinh viên', worker: 'Người đi làm', freelancer: 'Làm tự do / làm việc tại nhà',
+  couple: 'Cặp đôi', family: 'Gia đình nhỏ', elderly: 'Người cao tuổi',
+};
+// Mảng rỗng = không yêu cầu; backend cũ chưa có mảng thì dựa vào preferredOccupation
+const occupationText = (post) => {
+  const codes = post.preferredOccupations
+    ?? (post.preferredOccupation && post.preferredOccupation !== 'any' ? [post.preferredOccupation] : []);
+  return codes.length ? codes.map((c) => OCCUPATIONS[c] || c).join(', ') : 'Không yêu cầu';
+};
 const ACTIONS = {
   submitted: 'Gửi duyệt', material_edit_submitted: 'Sửa bài, chờ duyệt lại', approved: 'Duyệt bài',
   rejected: 'Từ chối', hidden_by_admin: 'Ẩn bài', restored_by_admin: 'Khôi phục bài',
@@ -20,6 +30,12 @@ const REASON_MAX = 500;
 
 const formatDay = (v) => new Date(v).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const allowed =(v) => (v === null ? 'Không nêu' : v ? 'Cho phép' : 'Không cho phép');
+
+// B6: 65 => "1:05"
+function formatDuration(seconds) {
+  const s = Math.max(0, seconds || 0);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
 
 export default function PostDetail() {
   const { postId } = useParams();
@@ -177,6 +193,21 @@ export default function PostDetail() {
         )}
       </Section>
 
+      {/* B6: video để duyệt; videos có thể thiếu khi backend cũ chưa trả */}
+      <Section title={`Video (${(post.videos || []).length})`}>
+        {(post.videos || []).length === 0 ? <Empty>Bài chưa có video.</Empty> : (
+          <div className="video-grid">
+            {post.videos.map((v, i) => (
+              <figure key={v.videoId}>
+                <video controls preload="metadata" poster={v.thumbnailUrl} src={v.videoUrl}
+                  aria-label={`Video ${i + 1}`} />
+                <figcaption className="muted small">Video {i + 1} · {formatDuration(v.durationSec)}</figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+      </Section>
+
       <Section title="Thông tin phòng">
         <InfoTable rows={[
           ['Loại bài', POST_KINDS[post.postKind]],
@@ -217,7 +248,7 @@ export default function PostDetail() {
       <Section title="Bạn cùng phòng và liên hệ">
         <InfoTable rows={[
           ['Giới tính', GENDERS[post.preferredGender]],
-          ['Nghề nghiệp', OCCUPATIONS[post.preferredOccupation]],
+          ['Đối tượng', occupationText(post)],
           ['Hút thuốc', allowed(post.smokingAllowed)],
           ['Thú cưng', allowed(post.petsAllowed)],
           ['Mong muốn khác', post.roommateExpectations],
@@ -232,6 +263,32 @@ export default function PostDetail() {
           ['Email', post.owner.email],
           ['Ngày tham gia', formatDate(post.owner.createdAt)],
         ]} />
+      </Section>
+
+      <Section title="Lịch sử giá">
+        {/* Chỉ ghi khi admin duyệt và giá khác lần trước; mới nhất lên đầu */}
+        {!post.priceHistory || post.priceHistory.length === 0 ? <Empty>Chưa có (bài chưa từng được duyệt).</Empty> : (
+          <div className="table-wrap">
+            <table className="table table-compact">
+              <thead>
+                <tr><th>Áp dụng từ</th><th>Giá thuê</th><th>Thay đổi</th></tr>
+              </thead>
+              <tbody>
+                {post.priceHistory.map((h, i, all) => {
+                  const diff = i === 0 ? null : h.monthlyRent - all[i - 1].monthlyRent;
+                  return { ...h, diff };
+                }).reverse().map((h) => (
+                  <tr key={`${h.effectiveFrom}-${h.monthlyRent}`}>
+                    <td>{formatDate(h.effectiveFrom)}</td>
+                    <td>{formatMoney(h.monthlyRent)}/tháng</td>
+                    <td>{h.diff === null ? 'Giá đầu tiên'
+                      : `${h.diff > 0 ? '↑' : '↓'} ${formatMoney(Math.abs(h.diff))}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Section>
 
       <Section title="Lịch sử kiểm duyệt">
