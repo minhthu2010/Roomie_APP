@@ -161,15 +161,22 @@ class PhotoStep {
         return false;
     }
 
-    /** Kiểm tra trước khi "Tiếp tục"; sai thì báo và trả false. */
+    /**
+     * Kiểm tra trước khi "Tiếp tục"; sai thì báo và trả false. Chỉ chặn khi ảnh đang tải / tải lỗi chưa
+     * thử lại / API ảnh đang bận. Chưa có ảnh nào thì không chặn (PostFlowActivity nhắc qua {@link #isMissing()}).
+     */
     boolean validateForNext() {
         Integer error = null;
         if (apiBusy) error = R.string.post_photo_busy;
         else if (isUploading()) error = R.string.post_photo_uploading;
         else if (hasUnsaved()) error = R.string.post_photo_failed_pending;
-        else if (items.isEmpty()) error = R.string.post_photo_required;
         if (error != null) AppNotificationHelper.showError(activity, activity.getString(error));
         return error == null;
+    }
+
+    /** Chưa có ảnh nào (kể cả ảnh đang chờ tải): còn thiếu điều kiện "ít nhất 1 ảnh". */
+    boolean isMissing() {
+        return items.isEmpty();
     }
 
     void onDestroy() {

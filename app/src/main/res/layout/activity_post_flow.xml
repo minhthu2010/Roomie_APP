@@ -74,6 +74,22 @@
             android:textSize="13sp"
             android:textStyle="bold"
             android:visibility="gone" />
+
+        <!-- B1: lưu rồi về màn đã mở luồng (giống ✕). Chỉ hiện ở bước 1–6 của bản nháp -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_save_draft"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_chip_outline"
+            android:minWidth="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="@string/post_btn_save_draft"
+            android:textAllCaps="false"
+            android:textColor="@color/roomie_text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Header Divider Line -->

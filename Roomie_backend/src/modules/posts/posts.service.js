@@ -1,6 +1,7 @@
 const db = require('../../db');
 const AppError = require('../../common/AppError');
 const { removeUploadedFiles } = require('../../common/upload');
+const { normalizePhone, isValidPhone } = require('./phone');
 
 const MAX_DRAFTS = 10;
 // Thời hạn hiển thị của bài khi duyệt / gia hạn (bước 8, 9, 13 dùng chung)
@@ -54,7 +55,7 @@ const REQUIRED_WHEN_SUBMITTED = {
 // forUpdate = true: khóa dòng trong transaction để hai request lưu cùng lúc không đè nhau.
 async function getOwnPostRow(postId, userId, client = db, forUpdate = false) {
   const { rows } = await client.query(
-    `SELECT post_id, moderation_status, allow_zalo, allow_call,
+    `SELECT post_id, moderation_status, allow_zalo, allow_call, contact_phone,
             province_code, ward_code, street_address FROM room_posts
       WHERE post_id = $1 AND owner_id = $2 AND deleted_at IS NULL
       ${forUpdate ? 'FOR UPDATE' : ''}`, [postId, userId]);
@@ -74,10 +75,12 @@ async function createDraft(userId) {
       throw new AppError(409, 'TOO_MANY_DRAFTS',
         `Bạn đang có ${count} bản nháp. Hãy hoàn thành hoặc bỏ bớt trước khi tạo bài mới.`);
     }
+    // SĐT hồ sơ (9-15 số) chỉ được điền sẵn khi chuẩn hóa xong là đúng 10 số
+    const { rows: [user] } = await c.query('SELECT phone_number FROM users WHERE user_id = $1', [userId]);
+    const profilePhone = normalizePhone(user && user.phone_number);
     const { rows } = await c.query(
-      `INSERT INTO room_posts (owner_id, contact_phone)
-       SELECT user_id, phone_number FROM users WHERE user_id = $1
-       RETURNING post_id`, [userId]);
+      `INSERT INTO room_posts (owner_id, contact_phone) VALUES ($1, $2)
+       RETURNING post_id`, [userId, isValidPhone(profilePhone) ? profilePhone : null]);
     return getMyPost(rows[0].post_id, userId, c);
   });
 }
@@ -209,7 +212,12 @@ async function updateMyPost(postId, userId, input) {
       values.push(value);
       sets.push(`${column} = $${values.length}`);
     };
+    // SĐT cũ lưu dạng "+84..." (trước khi bắt buộc 10 số): gửi lại cùng số ở dạng "0..." thì không ghi,
+    // tránh trigger coi là đổi SĐT và đưa bài đã duyệt về chờ duyệt.
+    const samePhone = input.contactPhone != null
+      && input.contactPhone === normalizePhone(post.contact_phone);
     for (const [key, column] of Object.entries(POST_FIELDS)) {
+      if (key === 'contactPhone' && samePhone) continue;
       if (input[key] !== undefined) setColumn(column, input[key]);
     }
     const location = await resolveLocation(post, input, c);

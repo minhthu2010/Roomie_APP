@@ -5,12 +5,13 @@ import androidx.annotation.Nullable;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Đổi định dạng ngày và diện tích giữa form và API. Thuần Java để unit test. */
+/** Đổi định dạng ngày, diện tích, SĐT giữa form và API. Thuần Java để unit test. */
 public final class PostFormat {
 
     static final double MAX_AREA = 1000;
@@ -101,6 +102,43 @@ public final class PostFormat {
     /** 3800000 => "3.800.000" (dấu chấm ngăn cách hàng nghìn kiểu Việt Nam). */
     public static String groupThousands(long value) {
         return String.format(Locale.US, "%,d", value).replace(',', '.');
+    }
+
+    // ---------- SĐT liên hệ ----------
+
+    /** SĐT liên hệ: đúng 10 chữ số, bắt đầu bằng 0 (khớp kiểm tra của server). */
+    private static final Pattern VN_PHONE = Pattern.compile("0\\d{9}");
+    private static final Pattern PHONE_84 = Pattern.compile("84\\d{9}");
+
+    /**
+     * Bỏ khoảng trắng, dấu chấm, gạch ngang; "+84..." và "84" + 9 số => "0...".
+     * "0912 345 678" / "+84912345678" / "84912345678" => "0912345678". null => "".
+     */
+    public static String normalizePhone(@Nullable String phone) {
+        if (phone == null) return "";
+        String v = phone.trim().replaceAll("[\\s.\\-]", "");
+        if (v.startsWith("+84")) return "0" + v.substring(3);
+        if (PHONE_84.matcher(v).matches()) return "0" + v.substring(2);
+        return v;
+    }
+
+    /** Đã chuẩn hóa bằng {@link #normalizePhone}: đúng 10 chữ số, bắt đầu bằng 0. */
+    public static boolean isValidPhone(@Nullable String normalized) {
+        return normalized != null && VN_PHONE.matcher(normalized).matches();
+    }
+
+    // ---------- Nhắc còn thiếu ----------
+
+    /** ["tiêu đề", "mô tả"] => "tiêu đề, mô tả"; rỗng => "". */
+    public static String joinMissing(@Nullable List<String> items) {
+        if (items == null || items.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String s : items) {
+            if (s == null || s.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(s);
+        }
+        return sb.toString();
     }
 
     // ---------- Vị trí ----------

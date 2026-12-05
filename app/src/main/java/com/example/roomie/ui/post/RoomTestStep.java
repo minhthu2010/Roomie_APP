@@ -29,7 +29,8 @@ import java.util.function.Supplier;
  * Bước 6 của PostFlowActivity: bài test nếp sinh hoạt của phòng. Câu hỏi do HabitQuizActivity của C
  * hiển thị (MODE_ROOM); ở đây chỉ hiện trạng thái và nút Bắt đầu / Làm tiếp / Làm lại.
  * <p>
- * Chỉ cho đi tiếp khi server xác nhận isCompleted = true. Không tải được trạng thái (lỗi mạng)
+ * Bài nháp: chưa làm xong vẫn sang được màn xem trước (chỉ nhắc, có nút "Làm sau"); server bắt buộc khi gửi duyệt.
+ * Chế độ sửa: chỉ gửi duyệt lại khi server xác nhận isCompleted = true. Không tải được trạng thái (lỗi mạng)
  * thì báo "Chưa kiểm tra được", không báo nhầm là "chưa làm xong".
  */
 class RoomTestStep {
@@ -56,6 +57,8 @@ class RoomTestStep {
     /** Thứ tự câu hỏi của bài test phòng, để "Làm tiếp" mở đúng câu đầu tiên chưa trả lời. */
     @Nullable private List<QuizModels.Question> questions;
     private int requestNo;
+    private final AppCompatButton btnLater;
+    @Nullable private Runnable onLater;
 
     /** Gọi trong onCreate của PostFlowActivity (registerForActivityResult phải đăng ký trước khi STARTED). */
     RoomTestStep(AppCompatActivity activity, Supplier<String> postId, Listener listener) {
@@ -66,6 +69,10 @@ class RoomTestStep {
         tvStatus = activity.findViewById(R.id.tv_room_test_status);
         progress = activity.findViewById(R.id.progress_room_test);
         btnAction = activity.findViewById(R.id.btn_room_test_action);
+        btnLater = activity.findViewById(R.id.btn_room_test_later);
+        btnLater.setOnClickListener(v -> {
+            if (onLater != null) onLater.run();
+        });
 
         // Activity bị hủy khi đang làm bài test (Don't keep activities) thì kết quả vẫn về đây sau khi tạo lại
         quizLauncher = activity.registerForActivityResult(
@@ -85,7 +92,21 @@ class RoomTestStep {
         reload();
     }
 
-    /** Kiểm tra trước khi "Xem trước"; sai thì báo và trả false. */
+    /**
+     * Đã tải được trạng thái và bài test chưa xong. Đang tải / tải lỗi thì không tính là thiếu
+     * (không biết chắc; server vẫn kiểm tra khi gửi duyệt).
+     */
+    boolean isMissing() {
+        return status == Status.READY && (test == null || !test.isCompleted);
+    }
+
+    /** Nút "Làm sau" (chỉ bài nháp; chế độ sửa thì không hiện). */
+    void setOnLater(@Nullable Runnable listener) {
+        onLater = listener;
+        render();
+    }
+
+    /** Chế độ sửa: kiểm tra trước khi gửi duyệt lại; sai thì báo và trả false. */
     boolean canContinue() {
         switch (status) {
             case LOADING:
@@ -176,6 +197,8 @@ class RoomTestStep {
         tvStatus.setTextColor(activity.getColor(status == Status.ERROR ? R.color.roomie_error : R.color.roomie_text_secondary));
         btnAction.setEnabled(status != Status.LOADING);
         btnAction.setAlpha(status == Status.LOADING ? 0.5f : 1f);
+        boolean completed = status == Status.READY && test != null && test.isCompleted;
+        btnLater.setVisibility(onLater != null && !completed ? View.VISIBLE : View.GONE);
 
         switch (status) {
             case LOADING:

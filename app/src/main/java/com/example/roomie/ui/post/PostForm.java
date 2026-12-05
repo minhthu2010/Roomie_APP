@@ -167,7 +167,7 @@ class PostForm {
                 : "worker".equals(p.preferredOccupation) ? R.id.chip_worker : R.id.chip_occupation_any);
         chipNoSmoking.setChecked(Boolean.FALSE.equals(p.smokingAllowed));
         etExpectations.setText(orEmpty(p.roommateExpectations));
-        etPhone.setText(orEmpty(p.contactPhone));
+        setPhoneText(PostFormat.normalizePhone(p.contactPhone));
         switchZalo.setChecked(!Boolean.FALSE.equals(p.allowZalo));
         switchCall.setChecked(!Boolean.FALSE.equals(p.allowCall));
     }
@@ -288,10 +288,54 @@ class PostForm {
         if (chipNoSmoking.isChecked()) req.smokingAllowed = false;
         else req.clear("smokingAllowed");  // bỏ chọn = không yêu cầu
         req.roommateExpectations = text(etExpectations);
-        req.contactPhone = text(etPhone);
+        // SĐT để trống chỉ bị nhắc (bắt buộc khi gửi duyệt); có nhập mà sai định dạng thì chặn
+        String phone = PostFormat.normalizePhone(text(etPhone));
+        if (!phone.isEmpty() && !PostFormat.isValidPhone(phone)) return fail(etPhone, R.string.post_error_phone_invalid);
+        req.contactPhone = phone;
         req.allowZalo = switchZalo.isChecked();
         req.allowCall = switchCall.isChecked();
         return req;
+    }
+
+    // ---------- Còn thiếu (chỉ nhắc, không chặn) ----------
+
+    /**
+     * Các trường bắt buộc còn trống của bước 1–3 (tên ngắn để ghép vào câu nhắc). Không báo lỗi tại ô.
+     * Khớp với điều kiện của submitPost trên server.
+     */
+    List<String> missing(int step) {
+        List<String> out = new ArrayList<>();
+        switch (step) {
+            case 1:
+                if (text(etTitle).isEmpty()) out.add(activity.getString(R.string.post_missing_title));
+                if (text(etDescription).isEmpty()) out.add(activity.getString(R.string.post_missing_description));
+                if (chipGroupRoomType.getCheckedChipId() == View.NO_ID) {
+                    out.add(activity.getString(R.string.post_missing_room_type));
+                }
+                break;
+            case 2:
+                Long rent = parseMoney(digits(etRent));
+                if (rent == null || rent <= 0) out.add(activity.getString(R.string.post_missing_rent));
+                break;
+            case 3:
+                if (text(etPhone).isEmpty()) out.add(activity.getString(R.string.post_missing_phone));
+                break;
+            default:
+                break;
+        }
+        return out;
+    }
+
+    /**
+     * Ô SĐT có maxLength=10 và LengthFilter cắt cả chữ đặt bằng setText. SĐT cũ dài hơn (lưu trước khi đổi
+     * quy tắc) phải hiện đủ để người dùng thấy lỗi và tự sửa, không bị cắt lặng lẽ thành số "đúng".
+     */
+    private void setPhoneText(String phone) {
+        InputFilter[] filters = etPhone.getFilters();
+        etPhone.setFilters(new InputFilter[0]);
+        etPhone.setText(phone);
+        etPhone.setFilters(filters);
+        etPhone.setError(null);
     }
 
     private PostModels.UpdatePostRequest fail(EditText field, int messageRes) {

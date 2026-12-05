@@ -5,6 +5,7 @@ const { ok, getPaging, paged } = require('../../common/response');
 const { requireAuth } = require('../../middleware/auth');
 const posts = require('./posts.service');
 const images = require('./images.service');
+const { VN_PHONE, normalizePhone } = require('./phone');
 const { uploadImages } = require('../../common/upload');
 
 // Chữ: cắt khoảng trắng, chuỗi rỗng => null (app gửi "" để xóa nội dung ô)
@@ -48,8 +49,9 @@ const updatePostBody = z.object({
   smokingAllowed: z.boolean().nullable().optional(),   // chip "Không hút thuốc" => false
   petsAllowed: z.boolean().nullable().optional(),
   roommateExpectations: text(1000, 'Mong muốn về bạn cùng phòng'),
-  contactPhone: z.string().trim().transform((v) => v.replace(/[\s.-]/g, ''))
-    .pipe(z.union([z.literal(''), z.string().regex(/^\+?[0-9]{9,15}$/, 'Số điện thoại không hợp lệ')]))
+  // SĐT đúng 10 chữ số; "+84..."/"84..." được đổi thành "0..." trước khi kiểm tra
+  contactPhone: z.string().trim().transform(normalizePhone)
+    .pipe(z.union([z.literal(''), z.string().regex(VN_PHONE, 'Số điện thoại phải gồm đúng 10 chữ số')]))
     .transform((v) => (v === '' ? null : v)).nullable().optional(),
   allowZalo: z.boolean().optional(),
   allowCall: z.boolean().optional(),
