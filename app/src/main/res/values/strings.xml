@@ -1159,4 +1159,10 @@
     <string name="filter_post_kind_title">Loại bài</string>
     <string name="filter_post_kind_roommate">Ở ghép</string>
     <string name="filter_post_kind_landlord">Chủ nhà cho thuê</string>
+    <!-- Bộ lọc: nhập giá (đồng bộ với thanh kéo) -->
+    <string name="filter_price_min_hint">Từ</string>
+    <string name="filter_price_max_hint">Đến (không giới hạn)</string>
+    <string name="filter_price_unit">đ</string>
+    <string name="filter_price_separator">–</string>
+    <string name="filter_price_error">Giá đến phải lớn hơn hoặc bằng giá từ</string>
 </resources>
