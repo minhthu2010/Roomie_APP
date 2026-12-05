@@ -73,9 +73,9 @@ public class PostFormatTest {
         double km = PostFormat.distanceKm(10.7725, 106.6980, 21.0285, 105.8542);
         assertTrue("km = " + km, km > 1130 && km < 1150);
         assertEquals(0, PostFormat.distanceKm(10.77, 106.69, 10.77, 106.69), 1e-9);
-        // 0,2 độ vĩ ≈ 22,2 km: vượt ngưỡng cảnh báo 20 km; 0,1 độ ≈ 11,1 km thì không
-        assertTrue(PostFormat.distanceKm(10.7, 106.7, 10.9, 106.7) > PostFormat.FAR_FROM_WARD_KM);
-        assertFalse(PostFormat.distanceKm(10.7, 106.7, 10.8, 106.7) > PostFormat.FAR_FROM_WARD_KM);
+        // 0,06 độ vĩ ≈ 6,7 km: vượt ngưỡng cảnh báo 5 km; 0,04 độ ≈ 4,4 km thì không
+        assertTrue(PostFormat.distanceKm(10.7, 106.7, 10.76, 106.7) > PostFormat.FAR_FROM_WARD_KM);
+        assertFalse(PostFormat.distanceKm(10.7, 106.7, 10.74, 106.7) > PostFormat.FAR_FROM_WARD_KM);
     }
 
     @Test

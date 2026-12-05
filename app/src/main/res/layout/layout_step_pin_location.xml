@@ -175,6 +175,16 @@
             android:visibility="gone" />
     </FrameLayout>
 
+    <!-- Nhắc ghim chưa chính xác: đang ở tâm phường / vị trí gần đúng / chữ địa chỉ đã đổi sau khi ghim -->
+    <TextView
+        android:id="@+id/tv_pin_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/roomie_text_secondary"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <!-- Địa chỉ đang chọn -->
     <LinearLayout
         android:layout_width="match_parent"

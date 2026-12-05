@@ -1009,6 +1009,10 @@
     <string name="post_location_disabled">Định vị đang tắt. Hãy bật vị trí (GPS) rồi thử lại.</string>
     <string name="post_location_failed">Không lấy được vị trí</string>
     <string name="post_location_outside_vn">Vị trí ghim phải nằm trong lãnh thổ Việt Nam</string>
+    <string name="post_location_note_ward_center">Đang ghim ở tâm phường. Kéo bản đồ để ghim đúng vị trí nhà.</string>
+    <string name="post_location_note_approx">Vị trí gần đúng theo địa chỉ đã nhập. Kéo bản đồ để chỉnh.</string>
+    <string name="post_location_note_street_changed">Địa chỉ đã đổi. Kéo bản đồ nếu vị trí ghim chưa đúng.</string>
+    <string name="post_missing_pin_exact">vị trí chính xác trên bản đồ</string>
     <!-- Bước 5: ảnh -->
     <string name="post_photos_hint">Ảnh đầu tiên là ảnh bìa · Chạm để chọn · Giữ và kéo để đổi thứ tự</string>
     <string name="post_photo_count">%1$d/%2$d ảnh</string>

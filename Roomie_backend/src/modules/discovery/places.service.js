@@ -91,12 +91,14 @@ function parseStreetAddress(q) {
 // sẽ ra "Đường số 15 ..." ở tỉnh khác. Nên với dạng này: tìm riêng tên đường, đặt vị trí theo đường đó
 // (ghi rõ là gần đúng), và nếu OSM có đúng số nhà thì đưa lên đầu.
 async function searchAddresses(q, { limit = 5, provinceCode } = {}) {
-  const key = `addr2:${normalize(q)}:${limit}:${provinceCode || ''}`;
+  const key = `addr3:${normalize(q)}:${limit}:${provinceCode || ''}`;
   return cached(key, async () => {
     const [bias, provinceName] = await Promise.all([provinceBias(provinceCode), provinceNameOf(provinceCode)]);
     const inProvince = (f) => provinceName != null
       && [f.properties.city, f.properties.state].some((x) => x && normalize(x) === normalize(provinceName));
     const vn = (data) => data.features.filter((f) => f.properties.countrycode === 'VN');
+    // inProvince: kết quả nằm trong tỉnh đang chọn (app chỉ tự nhảy bản đồ tới kết quả trong tỉnh)
+    const place = (f) => ({ ...toPlace(f), inProvince: inProvince(f) });
     const base = { bbox: VN_BBOX, lat: bias.lat, lon: bias.lon };
     const parsed = parseStreetAddress(q);
 
@@ -109,16 +111,16 @@ async function searchAddresses(q, { limit = 5, provinceCode } = {}) {
       // OSM có đúng số nhà trên đường đó
       const exact = general.filter((f) => normalize(f.properties.housenumber || '') === normalize(parsed.number)
         && normalize(f.properties.street || '').includes(street))
-        .sort((a, b) => inProvince(b) - inProvince(a)).map(toPlace);
+        .sort((a, b) => inProvince(b) - inProvince(a)).map(place);
       // Vị trí theo tên đường: mỗi phường một kết quả, đường trong tỉnh đang chọn lên trước
       const label = `${parsed.prefix ? `${parsed.prefix[0].toUpperCase()}${parsed.prefix.slice(1)} ` : ''}${parsed.number}`;
       const byStreet = [...streets].sort((a, b) => inProvince(b) - inProvince(a)).map((f) => {
-        const p = toPlace(f);
+        const p = place(f);
         return { ...p, title: `${label} ${f.properties.name}`, subtitle: `${p.subtitle} · vị trí gần đúng theo tên đường` };
       });
-      ranked = [...exact, ...byStreet, ...general.map(toPlace)];
+      ranked = [...exact, ...byStreet, ...general.map(place)];
     } else {
-      ranked = [...general].sort((a, b) => inProvince(b) - inProvince(a)).map(toPlace);
+      ranked = [...general].sort((a, b) => inProvince(b) - inProvince(a)).map(place);
     }
     const seen = new Set();
     // bỏ kết quả trùng (OSM chia 1 con đường thành nhiều đoạn): cùng tên + cùng phường

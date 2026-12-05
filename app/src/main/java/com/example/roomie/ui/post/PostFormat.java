@@ -218,7 +218,7 @@ public final class PostFormat {
     // ---------- Vị trí ----------
 
     /** Ghim cách tâm phường xa hơn mức này thì hỏi lại người dùng (server không có ranh giới phường). */
-    static final double FAR_FROM_WARD_KM = 20;
+    static final double FAR_FROM_WARD_KM = 5;
 
     /** Làm tròn tọa độ 6 chữ số (~10 cm), để kéo bản đồ một chút không tạo PATCH thừa. */
     static double roundCoordinate(double value) {
