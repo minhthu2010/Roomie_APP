@@ -115,14 +115,14 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="26dp"
-        android:layout_marginTop="7dp"
+        android:layout_height="34dp"
+        android:layout_marginTop="9dp"
         android:orientation="horizontal">
 
         <TextView android:id="@+id/btn_my_post_view" style="@style/MyPostAction" android:text="@string/my_post_action_view" />
-        <TextView android:id="@+id/btn_my_post_edit" style="@style/MyPostAction" android:text="@string/my_post_action_edit" />
-        <TextView android:id="@+id/btn_my_post_status" style="@style/MyPostAction" android:layout_weight="2" android:text="@string/my_post_action_status" />
-        <TextView android:id="@+id/btn_my_post_hide" style="@style/MyPostAction" android:text="@string/my_post_action_hide" />
-        <TextView android:id="@+id/btn_my_post_delete" style="@style/MyPostAction" android:background="@drawable/bg_btn_cancel" android:text="@string/my_post_action_delete" android:textColor="@color/status_error" />
+        <TextView android:id="@+id/btn_my_post_edit" style="@style/MyPostAction" android:layout_weight="1.35" android:text="@string/my_post_action_edit" />
+        <TextView android:id="@+id/btn_my_post_status" style="@style/MyPostAction" android:layout_weight="1.85" android:text="@string/my_post_action_status" />
+        <TextView android:id="@+id/btn_my_post_hide" style="@style/MyPostAction" android:layout_weight="0.85" android:text="@string/my_post_action_hide" />
+        <TextView android:id="@+id/btn_my_post_delete" style="@style/MyPostAction" android:layout_weight="0.85" android:layout_marginEnd="0dp" android:background="@drawable/bg_btn_cancel" android:text="@string/my_post_action_delete" android:textColor="@color/status_error" />
     </LinearLayout>
 </LinearLayout>

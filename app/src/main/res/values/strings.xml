@@ -348,7 +348,7 @@
     <string name="my_post_status_expired">Hết hạn</string>
     <string name="my_post_action_view">Xem</string>
     <string name="my_post_action_edit">Chỉnh sửa</string>
-    <string name="my_post_action_status">Thay đổi trạng thái</string>
+    <string name="my_post_action_status">Đổi trạng thái</string>
     <string name="my_post_action_hide">Ẩn</string>
     <string name="my_post_action_delete">Xóa</string>
     <string name="title_create_post">Tạo bài đăng</string>
