@@ -4,7 +4,6 @@
   Đặt ở CUỐI ViewFlipper của activity_post_flow để không lệch số thứ tự các màn cũ.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/scroll_step_room_test"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -49,21 +48,6 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <RelativeLayout
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="@drawable/bg_location_icon_box">
-
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_centerInParent="true"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_sparkles"
-                        app:tint="@color/text_button_secondary" />
-                </RelativeLayout>
-
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -73,7 +57,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/post_room_test_card_title"
+                        android:text="@string/post_room_test_card_title_required"
                         android:textColor="@color/roomie_text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -108,6 +92,20 @@
                 android:textColor="@color/color_white"
                 android:textSize="15sp"
                 android:textStyle="bold" />
+
+            <!-- B1: chưa làm bài test vẫn sang được màn xem trước (chỉ bắt buộc khi bấm "Đăng phòng") -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_room_test_later"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_button_secondary"
+                android:text="@string/post_room_test_later"
+                android:textAllCaps="false"
+                android:textColor="@color/text_button_secondary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
 
         <TextView

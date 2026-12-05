@@ -22,12 +22,22 @@
             android:textSize="22sp"
             android:textStyle="bold" />
 
+        <!-- Chú thích dấu * -->
+        <TextView
+            android:id="@+id/tv_required_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/post_required_note"
+            android:textColor="@color/color_text_muted"
+            android:textSize="12sp" />
+
         <!-- Tiêu đề bài đăng -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="@string/post_label_title"
+            android:text="@string/post_label_title_required"
             android:textColor="@color/color_text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -61,7 +71,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="@string/post_label_description"
+            android:text="@string/post_label_description_required"
             android:textColor="@color/color_text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -89,7 +99,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="@string/post_label_room_type"
+            android:text="@string/post_label_room_type_required"
             android:textColor="@color/color_text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />

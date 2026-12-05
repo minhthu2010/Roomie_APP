@@ -35,6 +35,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -109,6 +110,7 @@ public class PostFlowActivity extends AppCompatActivity {
     private AppCompatButton btnBack;
     private AppCompatButton btnNext;
     private ImageButton btnBackIcon;
+    private AppCompatButton btnSaveDraft;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -147,6 +149,10 @@ public class PostFlowActivity extends AppCompatActivity {
         roomTestStep = new RoomTestStep(this, () -> postId, this::onRoomTestCompleted);
         previewStep = new PreviewStep(this, postsApi, () -> postId, this::jumpToStep);
         form = new PostForm(this, locationStep);
+        // "Làm sau" chỉ có ở bản nháp
+        if (!editMode) roomTestStep.setOnLater(() -> {
+            if (!saving) goToPreview(false);
+        });
         rememberSavedState(); // bài mới: form trống là mốc, chưa gõ gì thì không tạo nháp
         setupListeners();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -414,9 +420,13 @@ public class PostFlowActivity extends AppCompatActivity {
         if (message != null) AppNotificationHelper.showError(this, message);
     }
 
-    /** "Tiếp tục" ở bước 1–3: lưu (kèm draftStep = bước kế tiếp) rồi sang bước sau. */
+    /**
+     * "Tiếp tục" ở bước 1–5: lưu (kèm draftStep = bước kế tiếp) rồi sang bước sau.
+     * Bước còn thiếu trường bắt buộc thì chỉ nhắc rồi vẫn đi tiếp (server bắt đủ khi gửi duyệt).
+     */
     private void goToNextStep() {
         final int step = currentStep;
+        final List<String> missing = missingInStep(step);
         save(step + 1, new SaveListener() {
             @Override
             public void onSaved() {
@@ -424,6 +434,7 @@ public class PostFlowActivity extends AppCompatActivity {
                     finish(); // chỉ sửa một bước: lưu xong quay về màn quản lý bài
                     return;
                 }
+                remindMissing(missing);
                 if (currentStep == step) currentStep = step + 1;
                 updateStepUI();
             }
@@ -436,11 +447,13 @@ public class PostFlowActivity extends AppCompatActivity {
     }
 
     /**
-     * "Tiếp tục" ở bước 4: bắt buộc đủ tỉnh, phường, số nhà và vị trí ghim. Ghim cách tâm phường hơn 20 km
-     * thì hỏi lại (server không có ranh giới phường nên chỉ kiểm tra ở app). Rồi lưu với draftStep = 5.
+     * "Tiếp tục" ở bước 4: chỉ chặn ghim ngoài Việt Nam; thiếu tỉnh/phường/số nhà/ghim thì goToNextStep nhắc
+     * rồi vẫn đi tiếp. Ghim cách tâm phường hơn 20 km thì hỏi lại (server không có ranh giới phường nên chỉ
+     * kiểm tra ở app). Rồi lưu với draftStep = 5.
      */
     private void goToNextFromLocation() {
-        if (!locationStep.validateForNext()) return;
+        // Bài đã gửi duyệt / đã đăng: vẫn bắt đủ địa chỉ như trước
+        if (!(editMode ? locationStep.validateRequired() : locationStep.validateForNext())) return;
         Double farKm = locationStep.farFromWardKm();
         if (farKm == null) {
             goToNextStep();
@@ -456,9 +469,9 @@ public class PostFlowActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** "Xem trước" ở bước 6: chỉ đi tiếp khi server xác nhận bài test đã xong. */
+    /** "Xem trước" ở bước 6: chưa làm xong bài test thì nhắc rồi vẫn sang màn xem trước. */
     private void goToPreviewFromRoomTest() {
-        if (roomTestStep.canContinue()) goToPreview();
+        goToPreview(true);
     }
 
     /** HabitQuizActivity trả RESULT_OK (phòng đã làm đủ bài test): lưu rồi sang màn xem trước. */
@@ -472,14 +485,19 @@ public class PostFlowActivity extends AppCompatActivity {
             previewAfterLoad = true;
             return;
         }
-        goToPreview();
+        goToPreview(false);
     }
 
-    /** Lưu thay đổi bước 1–4 còn lại (draftStep đã là 6 từ khi rời bước 5) rồi mở màn xem trước. */
-    private void goToPreview() {
+    /**
+     * Lưu thay đổi bước 1–4 còn lại (draftStep đã là 6 từ khi rời bước 5) rồi mở màn xem trước.
+     * remind: nhắc nếu bài test chưa xong ("Làm sau" và làm xong bài test thì không nhắc).
+     */
+    private void goToPreview(boolean remind) {
+        final List<String> missing = remind ? missingInStep(STEP_ROOM_TEST) : new ArrayList<>();
         save(STEP_ROOM_TEST, new SaveListener() {
             @Override
             public void onSaved() {
+                remindMissing(missing);
                 currentStep = STEP_PREVIEW;
                 updateStepUI();
             }
@@ -553,6 +571,41 @@ public class PostFlowActivity extends AppCompatActivity {
         btnNext.setAlpha(locked ? 0.6f : 1f);
         btnBack.setEnabled(!locked);
         btnBackIcon.setEnabled(!locked);
+        btnSaveDraft.setEnabled(!locked);
+    }
+
+    // ---------- Còn thiếu: nhắc khi đi tiếp ----------
+
+    /** Trường bắt buộc còn thiếu của một bước (dựa trên dữ liệu form đang có), cùng 11 điều kiện với submitPost. */
+    private List<String> missingInStep(int step) {
+        if (form == null) return new ArrayList<>();
+        switch (step) {
+            case STEP_BASIC_INFO:
+            case STEP_PRICE:
+            case STEP_ROOMMATE:
+                return form.missing(step);
+            case STEP_LOCATION:
+                return locationStep.missing();
+            case STEP_PHOTOS: {
+                List<String> out = new ArrayList<>();
+                if (photoStep.isMissing()) out.add(getString(R.string.post_missing_photo));
+                return out;
+            }
+            case STEP_ROOM_TEST: {
+                List<String> out = new ArrayList<>();
+                if (roomTestStep.isMissing()) out.add(getString(R.string.post_missing_room_test));
+                return out;
+            }
+            default:
+                return new ArrayList<>();
+        }
+    }
+
+    /** "Còn thiếu: ... Bạn có thể bổ sung trước khi đăng." (không có gì thiếu thì im lặng). */
+    private void remindMissing(List<String> missing) {
+        if (missing.isEmpty()) return;
+        AppNotificationHelper.showInfo(this,
+                getString(R.string.post_missing_reminder, PostFormat.joinMissing(missing)));
     }
 
     /** Bấm một dòng trong dialog thiếu sót: nhảy tới bước cần bổ sung. */
@@ -726,6 +779,7 @@ public class PostFlowActivity extends AppCompatActivity {
         btnNext.setAlpha(value ? 0.6f : 1f);
         btnBack.setEnabled(!value);
         btnBackIcon.setEnabled(!value);
+        btnSaveDraft.setEnabled(!value);
     }
 
     /** Thanh tiến độ "BƯỚC x/6" */
@@ -748,6 +802,7 @@ public class PostFlowActivity extends AppCompatActivity {
         btnBack = findViewById(R.id.btn_back);
         btnNext = findViewById(R.id.btn_next);
         btnBackIcon = findViewById(R.id.btn_back_icon);
+        btnSaveDraft = findViewById(R.id.btn_save_draft);
     }
 
     private void setupListeners() {
@@ -764,7 +819,13 @@ public class PostFlowActivity extends AppCompatActivity {
                     break;
                 case STEP_PHOTOS:
                     // Ảnh đã lưu ngay khi thêm/xóa/đổi thứ tự; ở đây chỉ kiểm tra rồi PATCH draftStep = 6
-                    if (photoStep.validateForNext()) goToNextStep();
+                    if (!photoStep.validateForNext()) break;
+                    if (editMode && photoStep.isMissing()) {
+                        // Bài đã gửi duyệt / đã đăng: vẫn cần ít nhất 1 ảnh như trước
+                        AppNotificationHelper.showError(this, getString(R.string.post_photo_required));
+                        break;
+                    }
+                    goToNextStep();
                     break;
                 case STEP_ROOM_TEST:
                     if (editMode) finishEdit();
@@ -796,6 +857,11 @@ public class PostFlowActivity extends AppCompatActivity {
             if (saving || previewStep.isSubmitting()) return;
             if (isFormFlowStep()) exitFlow();
             else handleBackNavigation();
+        });
+        // "Lưu nháp": giống ✕ (lưu rồi về màn đã mở luồng: Bản nháp / Bài của tôi), chỉ có nút rõ ràng hơn
+        btnSaveDraft.setOnClickListener(v -> {
+            if (saving || previewStep.isSubmitting() || !isFormFlowStep()) return;
+            exitFlow();
         });
     }
 
@@ -832,6 +898,7 @@ public class PostFlowActivity extends AppCompatActivity {
         tvHeaderSubtitle.setClickable(false);
         bottomBar.setVisibility(View.VISIBLE);
         progressSection.setVisibility(formFlow && !singleStep ? View.VISIBLE : View.GONE);
+        btnSaveDraft.setVisibility(formFlow && !editMode ? View.VISIBLE : View.GONE);
 
         if (formFlow) {
             showSaveStatus(saveStatus);

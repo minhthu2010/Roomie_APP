@@ -916,7 +916,34 @@
     <string name="post_error_deposit_invalid">Tiền cọc phải là số nguyên, tối đa 1.000.000.000 đ</string>
     <string name="post_error_area_invalid">Diện tích phải lớn hơn 0 và tối đa 1000 m²</string>
     <string name="post_error_contact_required">Cần bật ít nhất một cách liên hệ (Zalo hoặc gọi điện)</string>
-    <string name="drafts_empty">Bạn chưa có bản nháp nào. Bấm \"+\" ở Bài của tôi để tạo bài mới.</string>
+    <string name="post_error_phone_invalid">Số điện thoại phải gồm đúng 10 chữ số</string>
+    <!-- B1: trường bắt buộc (dấu * đỏ), nhắc còn thiếu, Lưu nháp, Làm sau -->
+    <string name="post_required_note">* là thông tin bắt buộc trước khi đăng. Bạn có thể bổ sung sau.</string>
+    <string name="post_label_title_required">Tiêu đề bài đăng <font color="#D32F2F">*</font></string>
+    <string name="post_label_description_required">Mô tả <font color="#D32F2F">*</font></string>
+    <string name="post_label_room_type_required">Loại phòng <font color="#D32F2F">*</font></string>
+    <string name="post_label_rent_required">Giá thuê / tháng <font color="#D32F2F">*</font></string>
+    <string name="section_phone_required">Số điện thoại liên hệ <font color="#D32F2F">*</font></string>
+    <string name="post_location_province_hint_required">Tỉnh/thành <font color="#D32F2F">*</font></string>
+    <string name="post_location_ward_hint_required">Phường/xã <font color="#D32F2F">*</font></string>
+    <string name="post_location_street_hint_required">Số nhà, tên đường <font color="#D32F2F">*</font> (VD: 268 Lý Thường Kiệt)</string>
+    <string name="main_heading_pin_location_required">Ghim vị trí chính xác <font color="#D32F2F">*</font></string>
+    <string name="section_room_photos_required">Ảnh phòng <font color="#D32F2F">*</font></string>
+    <string name="post_room_test_card_title_required">Bài test của phòng <font color="#D32F2F">*</font></string>
+    <string name="post_missing_reminder">Còn thiếu: %1$s. Bạn có thể bổ sung trước khi đăng.</string>
+    <string name="post_missing_title">tiêu đề</string>
+    <string name="post_missing_description">mô tả</string>
+    <string name="post_missing_room_type">loại phòng</string>
+    <string name="post_missing_rent">giá thuê</string>
+    <string name="post_missing_phone">SĐT liên hệ</string>
+    <string name="post_missing_province">tỉnh/thành</string>
+    <string name="post_missing_ward">phường/xã</string>
+    <string name="post_missing_street">số nhà</string>
+    <string name="post_missing_pin">vị trí ghim</string>
+    <string name="post_missing_photo">ảnh phòng</string>
+    <string name="post_missing_room_test">bài test của phòng</string>
+    <string name="post_btn_save_draft">Lưu nháp</string>
+    <string name="post_room_test_later">Làm sau</string>    <string name="drafts_empty">Bạn chưa có bản nháp nào. Bấm \"+\" ở Bài của tôi để tạo bài mới.</string>
     <string name="draft_sub_format">Đang soạn · %1$s · %2$s</string>
     <string name="draft_saved_just_now">Vừa lưu</string>
     <string name="draft_saved_today">Hôm nay %1$s</string>

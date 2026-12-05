@@ -101,4 +101,40 @@ public class PostFormatTest {
         assertNull(PostFormat.parseIso("hom qua"));
         assertEquals("", PostFormat.dayOf(null));
     }
+
+    @Test
+    public void normalizePhone_turnsCountryCodeIntoZero() {
+        assertEquals("0912345678", PostFormat.normalizePhone("+84912345678"));
+        assertEquals("0912345678", PostFormat.normalizePhone("84912345678"));
+        assertEquals("0912345678", PostFormat.normalizePhone("+84 912 345 678"));
+        assertEquals("0912345678", PostFormat.normalizePhone(" 0912.345-678 "));
+        assertEquals("0912345678", PostFormat.normalizePhone("0912345678"));
+        // "84" chỉ là mã quốc gia khi theo sau đúng 9 số
+        assertEquals("841234567", PostFormat.normalizePhone("841234567"));
+        assertEquals("", PostFormat.normalizePhone(null));
+        assertEquals("", PostFormat.normalizePhone("   "));
+    }
+
+    @Test
+    public void isValidPhone_requiresExactlyTenDigitsStartingWithZero() {
+        assertTrue(PostFormat.isValidPhone("0912345678"));
+        assertTrue(PostFormat.isValidPhone(PostFormat.normalizePhone("+84912345678")));
+        assertFalse(PostFormat.isValidPhone("091234567"));     // 9 số
+        assertFalse(PostFormat.isValidPhone("09123456789"));   // 11 số
+        assertFalse(PostFormat.isValidPhone("1912345678"));    // không bắt đầu bằng 0
+        assertFalse(PostFormat.isValidPhone("+84912345678"));  // chưa chuẩn hóa
+        assertFalse(PostFormat.isValidPhone("09123a5678"));
+        assertFalse(PostFormat.isValidPhone(""));
+        assertFalse(PostFormat.isValidPhone(null));
+    }
+
+    @Test
+    public void joinMissing_listsItemsWithCommas() {
+        assertEquals("tiêu đề, mô tả, loại phòng",
+                PostFormat.joinMissing(java.util.Arrays.asList("tiêu đề", "mô tả", "loại phòng")));
+        assertEquals("ảnh phòng", PostFormat.joinMissing(java.util.Collections.singletonList("ảnh phòng")));
+        assertEquals("a, b", PostFormat.joinMissing(java.util.Arrays.asList("a", "", null, "b")));
+        assertEquals("", PostFormat.joinMissing(java.util.Collections.emptyList()));
+        assertEquals("", PostFormat.joinMissing(null));
+    }
 }

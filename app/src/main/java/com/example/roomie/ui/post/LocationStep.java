@@ -324,8 +324,26 @@ class LocationStep {
         return req;
     }
 
-    /** "Tiếp tục": bắt buộc đủ tỉnh, phường, số nhà và vị trí ghim. Thiếu thì báo ngay tại chỗ. */
+    /**
+     * "Tiếp tục": chỉ chặn lỗi định dạng (ghim nằm ngoài Việt Nam). Thiếu tỉnh/phường/số nhà/ghim
+     * không chặn: PostFlowActivity nhắc qua {@link #missing()} rồi vẫn đi tiếp.
+     */
     boolean validateForNext() {
+        clearErrors();
+        if (!pinChosen) return true;
+        currentPin();
+        if (inVietnam(pinLat, pinLng)) return true;
+        tvPinError.setText(R.string.post_location_outside_vn);
+        tvPinError.setVisibility(View.VISIBLE);
+        showError(R.string.post_location_outside_vn);
+        return false;
+    }
+
+    /**
+     * Chế độ sửa bài đã gửi: vẫn bắt buộc đủ tỉnh, phường, số nhà và vị trí ghim (bài đang hiển thị không được
+     * mất địa chỉ). Thiếu thì báo ngay tại chỗ.
+     */
+    boolean validateRequired() {
         clearErrors();
         Integer first = null;
         if (provinceCode == null) {
@@ -346,16 +364,22 @@ class LocationStep {
             tvPinError.setText(R.string.post_location_error_pin);
             tvPinError.setVisibility(View.VISIBLE);
             if (first == null) first = R.string.post_location_error_pin;
-        } else {
-            currentPin();
-            if (!inVietnam(pinLat, pinLng)) {
-                tvPinError.setText(R.string.post_location_outside_vn);
-                tvPinError.setVisibility(View.VISIBLE);
-                if (first == null) first = R.string.post_location_outside_vn;
-            }
         }
-        if (first != null) showError(first);
-        return first == null;
+        if (first != null) {
+            showError(first);
+            return false;
+        }
+        return validateForNext();
+    }
+
+    /** Các trường bắt buộc của bước 4 còn thiếu (tên ngắn để ghép vào câu nhắc). Không báo lỗi tại ô. */
+    List<String> missing() {
+        List<String> out = new ArrayList<>();
+        if (provinceCode == null) out.add(activity.getString(R.string.post_missing_province));
+        if (wardCode == null) out.add(activity.getString(R.string.post_missing_ward));
+        if (etStreet.getText().toString().trim().isEmpty()) out.add(activity.getString(R.string.post_missing_street));
+        if (!pinChosen) out.add(activity.getString(R.string.post_missing_pin));
+        return out;
     }
 
     /** Khoảng cách (km) từ ghim tới tâm phường nếu xa hơn 20 km; không xa hoặc không biết tâm phường thì null. */
