@@ -2,6 +2,9 @@ package com.example.roomie.ui.myposts;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
@@ -13,6 +16,7 @@ import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -202,7 +206,7 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
         AppNotificationHelper.showInfo(this, getString(R.string.my_post_status_needs_approval));
     }
 
-    /** "Ẩn" / "Hiện" ngay trên thẻ. */
+    /** "Ẩn tin" / "Hiện tin" trong menu ⋮. */
     private void toggleHidden(PostModels.MyPostItem item) {
         if (!isApproved(item)) {
             showNeedsApproval();
@@ -212,6 +216,19 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
         busy = true;
         String target = MyPostUi.HIDDEN.equals(item.listingStatus) ? MyPostUi.SEARCHING : MyPostUi.HIDDEN;
         postsApi.setListingStatus(item.postId, new PostModels.ListingStatusRequest(target))
+                .enqueue(new ActionCallback() {
+                    @Override
+                    String successMessage(PostModels.MyPost post) {
+                        return getString(R.string.my_post_status_updated);
+                    }
+                });
+    }
+
+    /** "Mở lại tin" (bài đã đủ người / đang ẩn): về lại trạng thái đang tìm. */
+    private void reopen(PostModels.MyPostItem item) {
+        if (busy) return;
+        busy = true;
+        postsApi.setListingStatus(item.postId, new PostModels.ListingStatusRequest(MyPostUi.SEARCHING))
                 .enqueue(new ActionCallback() {
                     @Override
                     String successMessage(PostModels.MyPost post) {
@@ -252,30 +269,75 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
         }
     }
 
+    /** Menu ⋮: đủ mọi thao tác (nút dưới thẻ chỉ là đường tắt). Xóa luôn ở cuối, chữ đỏ. */
     private void showMenu(View anchor, PostModels.MyPostItem item) {
         PopupMenu popup = new PopupMenu(this, anchor);
         Menu menu = popup.getMenu();
+        boolean approved = isApproved(item);
+        // Chủ bài xem được bài của mình cả khi chưa duyệt (server cho phép): kiểm tra trước khi admin duyệt
+        menu.add(R.string.my_post_action_preview).setOnMenuItemClickListener(m -> {
+            openRoom(item);
+            return true;
+        });
         menu.add(R.string.my_post_action_edit).setOnMenuItemClickListener(m -> {
             openManage(item, MyPostDetailActivity.SCREEN_EDIT);
             return true;
         });
-        if (isApproved(item)) {
-            menu.add(R.string.btn_manage_status).setOnMenuItemClickListener(m -> {
+        // Bài hết hạn: server không cho về "Đang tìm" (409, phải gia hạn) nên bỏ Đổi trạng thái / Ẩn·Hiện tin
+        if (approved && !item.isExpired) {
+            menu.add(R.string.my_post_action_status).setOnMenuItemClickListener(m -> {
                 openStatus(item);
                 return true;
             });
+            menu.add(MyPostUi.HIDDEN.equals(item.listingStatus)
+                    ? R.string.my_post_action_show_menu : R.string.my_post_action_hide_menu)
+                    .setOnMenuItemClickListener(m -> {
+                        toggleHidden(item);
+                        return true;
+                    });
         }
         if (item.canRenew) {
-            menu.add(R.string.my_post_renew).setOnMenuItemClickListener(m -> {
+            menu.add(R.string.my_post_action_renew_short).setOnMenuItemClickListener(m -> {
                 renew(item);
                 return true;
             });
         }
-        menu.add(R.string.my_post_action_delete).setOnMenuItemClickListener(m -> {
-            openManage(item, MyPostDetailActivity.SCREEN_DELETE);
+        SpannableString delete = new SpannableString(getString(R.string.my_post_action_delete));
+        delete.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this, R.color.status_error)),
+                0, delete.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        menu.add(delete).setOnMenuItemClickListener(m -> {
+            openManage(item, MyPostDetailActivity.SCREEN_DELETE); // màn Xóa có bước xác nhận
             return true;
         });
         popup.show();
+    }
+
+    /**
+     * Nút chính dưới thẻ, theo thứ tự ưu tiên như statusLabel() / subLine(): bị từ chối → Sửa & gửi lại;
+     * chưa duyệt → Chỉnh sửa; hết / sắp hết hạn → Gia hạn; đủ người / đang ẩn → Mở lại tin; còn lại → Đổi trạng thái.
+     */
+    private void bindPrimaryAction(TextView primary, PostModels.MyPostItem item) {
+        int label;
+        View.OnClickListener action;
+        if (MyPostUi.REJECTED.equals(item.moderationStatus)) {
+            // Lưu xong màn quản lý quay về chi tiết, nơi có nút "Gửi duyệt lại"
+            label = R.string.my_post_action_resubmit_edit;
+            action = v -> openManage(item, MyPostDetailActivity.SCREEN_EDIT);
+        } else if (!isApproved(item)) {
+            label = R.string.my_post_action_edit;
+            action = v -> openManage(item, MyPostDetailActivity.SCREEN_EDIT);
+        } else if (item.canRenew) {
+            label = R.string.my_post_action_renew_short;
+            action = v -> renew(item);
+        } else if (MyPostUi.FILLED.equals(item.listingStatus) || MyPostUi.HIDDEN.equals(item.listingStatus)) {
+            label = R.string.my_post_action_reopen;
+            action = v -> reopen(item);
+        } else {
+            label = R.string.my_post_action_status;
+            action = v -> openStatus(item);
+        }
+        primary.setText(label);
+        primary.setOnClickListener(action);
     }
 
     private static boolean isApproved(PostModels.MyPostItem item) {
@@ -331,20 +393,11 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
             h.address.setText(MyPostUi.orElse(h.itemView.getContext(), item.addressText,
                     R.string.post_preview_no_address));
             h.sub.setText(subLine(item));
-            h.hide.setText(MyPostUi.HIDDEN.equals(item.listingStatus)
-                    ? R.string.my_post_action_show : R.string.my_post_action_hide);
-            // Chưa duyệt thì chưa đổi được trạng thái: làm mờ, bấm vào có giải thích
-            float alpha = isApproved(item) ? 1f : 0.5f;
-            h.hide.setAlpha(alpha);
-            h.manage.setAlpha(alpha);
 
             h.itemView.setOnClickListener(v -> openManage(item, MyPostDetailActivity.SCREEN_DETAIL));
-            h.view.setOnClickListener(v -> openRoom(item));
-            h.edit.setOnClickListener(v -> openManage(item, MyPostDetailActivity.SCREEN_EDIT));
-            h.manage.setOnClickListener(v -> openStatus(item));
-            h.hide.setOnClickListener(v -> toggleHidden(item));
-            h.delete.setOnClickListener(v -> openManage(item, MyPostDetailActivity.SCREEN_DELETE));
             h.menu.setOnClickListener(v -> showMenu(v, item));
+            h.preview.setOnClickListener(v -> openRoom(item)); // mọi bài: chủ bài xem được cả khi chưa duyệt
+            bindPrimaryAction(h.primary, item);
         }
 
         @Override
@@ -354,8 +407,8 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
 
         class Holder extends RecyclerView.ViewHolder {
             final ImageView image;
-            final TextView status, title, price, address, sub, hide;
-            final View kind, view, edit, manage, delete, menu;
+            final TextView status, title, price, address, sub, primary;
+            final View kind, preview, menu;
 
             Holder(View v) {
                 super(v);
@@ -366,11 +419,8 @@ public class BaiDangCuaToiActivity extends AppCompatActivity {
                 price = v.findViewById(R.id.tv_my_post_price);
                 address = v.findViewById(R.id.tv_my_post_address);
                 sub = v.findViewById(R.id.tv_my_post_date);
-                hide = v.findViewById(R.id.btn_my_post_hide);
-                view = v.findViewById(R.id.btn_my_post_view);
-                edit = v.findViewById(R.id.btn_my_post_edit);
-                manage = v.findViewById(R.id.btn_my_post_status);
-                delete = v.findViewById(R.id.btn_my_post_delete);
+                preview = v.findViewById(R.id.btn_my_post_preview);
+                primary = v.findViewById(R.id.btn_my_post_primary);
                 menu = v.findViewById(R.id.btn_post_menu);
             }
         }

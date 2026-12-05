@@ -43,6 +43,7 @@ import com.example.roomie.ui.post.PreviewStep;
 import com.example.roomie.ui.media.VideoThumbs;
 import com.example.roomie.ui.review.DanhGiaPhongActivity;
 import com.example.roomie.ui.review.ReviewFormat;
+import com.example.roomie.ui.room.ChiTietPhongActivity;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
@@ -81,6 +82,8 @@ public class MyPostDetailActivity extends AppCompatActivity {
     private String postId;
     @Nullable private PostModels.MyPost post;
     private int screen = SCREEN_DETAIL;
+    /** Đã vào màn đầu tiên (show): trước đó screen chưa phải màn thật, vd. mở thẳng Chỉnh sửa còn đang hỏi xác nhận. */
+    private boolean screenShown;
     /** Màn cần mở sau khi tải xong lần đầu. */
     private int firstScreen;
     /** Màn mở thẳng từ danh sách: back ở đó thì về danh sách. */
@@ -325,7 +328,14 @@ public class MyPostDetailActivity extends AppCompatActivity {
 
         setVisible(R.id.btn_resubmit_post, rejected);
         setVisible(R.id.btn_renew_post, p.canRenew);
-        setVisible(R.id.btn_manage_status, approved);
+        // Hết hạn: server không cho về "Đang tìm" (409) nên chỉ còn Gia hạn
+        setVisible(R.id.btn_manage_status, approved && !p.isExpired);
+        updatePreviewButton();
+    }
+
+    /** Icon "Xem như người thuê" trên thanh tiêu đề: chỉ ở màn chi tiết (mọi bài, kể cả chưa duyệt: chủ bài xem được). */
+    private void updatePreviewButton() {
+        setVisible(R.id.btn_preview_post, screenShown && screen == SCREEN_DETAIL && post != null);
     }
 
     /** B5: "★ 4,5 (12 đánh giá)" hoặc "Chưa có đánh giá"; chỉ với bài đã duyệt. */
@@ -378,8 +388,10 @@ public class MyPostDetailActivity extends AppCompatActivity {
 
     private void show(int target) {
         screen = target;
+        screenShown = true;
         hideKeyboard();
         setText(R.id.tv_my_post_header, getString(TITLES[target]));
+        updatePreviewButton();
         if (flipper.getDisplayedChild() != target) flipper.setDisplayedChild(target);
     }
 
@@ -414,6 +426,9 @@ public class MyPostDetailActivity extends AppCompatActivity {
 
     private void setupListeners() {
         findViewById(R.id.btn_back).setOnClickListener(v -> goBack());
+        findViewById(R.id.btn_preview_post).setOnClickListener(v ->
+                startActivity(new Intent(this, ChiTietPhongActivity.class)
+                        .putExtra(ChiTietPhongActivity.EXTRA_POST_ID, postId)));
         tvRetry.setOnClickListener(v -> load());
 
         // Chi tiết

@@ -209,8 +209,9 @@ public class ChiTietPhongActivity extends AppCompatActivity {
 
         SaveToggle.bindIcon(findViewById(R.id.img_favorite), room.isSaved);
 
-        // Chủ bài không báo cáo được bài của mình
+        // Chủ bài không báo cáo và không lưu được bài của mình (server cũng chặn lưu: CANNOT_SAVE_OWN_POST)
         findViewById(R.id.btn_report).setVisibility(room.isOwnPost ? View.GONE : View.VISIBLE);
+        findViewById(R.id.btn_favorite).setVisibility(room.isOwnPost ? View.GONE : View.VISIBLE);
 
         // Giá, tiêu đề, địa chỉ
         boolean landlord = RoomCardExtras.isLandlord(room.postKind);
