@@ -31,6 +31,12 @@ const REASON_MAX = 500;
 const formatDay = (v) => new Date(v).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const allowed =(v) => (v === null ? 'Không nêu' : v ? 'Cho phép' : 'Không cho phép');
 
+// B6: 65 => "1:05"
+function formatDuration(seconds) {
+  const s = Math.max(0, seconds || 0);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 export default function PostDetail() {
   const { postId } = useParams();
   const navigate = useNavigate();
@@ -182,6 +188,21 @@ export default function PostDetail() {
                 aria-label={`Xem ảnh ${i + 1}${img.isCover ? ' (ảnh bìa)' : ''}`}>
                 <img src={img.imageUrl} alt={img.caption || ''} loading="lazy" />
               </button>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* B6: video để duyệt; videos có thể thiếu khi backend cũ chưa trả */}
+      <Section title={`Video (${(post.videos || []).length})`}>
+        {(post.videos || []).length === 0 ? <Empty>Bài chưa có video.</Empty> : (
+          <div className="video-grid">
+            {post.videos.map((v, i) => (
+              <figure key={v.videoId}>
+                <video controls preload="metadata" poster={v.thumbnailUrl} src={v.videoUrl}
+                  aria-label={`Video ${i + 1}`} />
+                <figcaption className="muted small">Video {i + 1} · {formatDuration(v.durationSec)}</figcaption>
+              </figure>
             ))}
           </div>
         )}

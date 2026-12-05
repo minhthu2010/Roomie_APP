@@ -161,6 +161,37 @@
                 app:chipSpacingHorizontal="8dp"
                 app:chipSpacingVertical="8dp" />
 
+            <!-- B6: video (ẩn khi bài không có video); VideoThumbs dựng hàng thumbnail -->
+            <LinearLayout
+                android:id="@+id/layout_preview_videos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/section_room_videos"
+                    android:textColor="@color/roomie_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/ll_preview_videos"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+            </LinearLayout>
+
             <!-- Section 1: Mô tả phòng using RelativeLayout -->
             <RelativeLayout
                 android:layout_width="match_parent"

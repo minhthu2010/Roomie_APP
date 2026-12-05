@@ -219,6 +219,13 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- B6: màn phát video dùng chung (C dùng lại); xoay màn hình không ngắt video -->
+        <activity
+            android:name=".ui.media.VideoPlayerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/Theme.Roomie" />
+
         <!-- B5: danh sách đánh giá của một bài -->
         <activity
             android:name=".ui.review.DanhGiaPhongActivity"

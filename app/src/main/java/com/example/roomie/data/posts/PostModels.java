@@ -92,6 +92,31 @@ public final class PostModels {
         public String iconKey;
     }
 
+    /** B6: video của bài (theo thứ tự tải lên). URL tương đối /uploads/..., mở bằng ImageLoader.resolveUrl. */
+    public static class PostVideo {
+        public String videoId;
+        public String videoUrl;
+        public String thumbnailUrl;
+        public int durationSec;
+        public int displayOrder;
+    }
+
+    /** B6: kết quả các API video: danh sách mới nhất + trạng thái duyệt (thêm/xóa video bài đã duyệt => pending) */
+    public static class VideosResult {
+        public List<PostVideo> videos;
+        public String moderationStatus;
+        public Boolean requiresReapproval;
+    }
+
+    /** B6: body PUT /me/room-posts/:postId/videos/order */
+    public static class ReorderVideosRequest {
+        public final List<String> videoIds;
+
+        public ReorderVideosRequest(List<String> videoIds) {
+            this.videoIds = videoIds;
+        }
+    }
+
     public static class PostImage {
         public String imageId;
         public String imageUrl;
@@ -138,6 +163,7 @@ public final class PostModels {
         public Integer landmarkId;          // chỉ đọc
         // bước 5
         public List<PostImage> images;
+        public List<PostVideo> videos;      // B6; null = backend cũ chưa trả
         // trạng thái
         public Integer draftStep;
         public String moderationStatus;

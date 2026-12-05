@@ -1149,4 +1149,31 @@
     <string name="review_own_post">Bạn không thể đánh giá bài đăng của chính mình</string>
     <string name="my_post_rating">★ %1$s (%2$d đánh giá)</string>
     <string name="my_post_no_rating">Chưa có đánh giá</string>
+
+    <!-- B6: video -->
+    <string name="section_room_videos">Video</string>
+    <string name="post_video_count">%1$d/%2$d video</string>
+    <string name="post_video_hint">Không bắt buộc · tối đa 3 video, mỗi video tối đa 2 phút</string>
+    <string name="post_video_add">Thêm video</string>
+    <string name="post_video_full">Tối đa %1$d video mỗi bài</string>
+    <string name="post_video_busy">Đang xử lý video, vui lòng chờ</string>
+    <string name="post_video_processing">Video đang được nén hoặc tải lên, vui lòng chờ</string>
+    <string name="post_video_failed_pending">Có video tải lên chưa thành công: bấm vào để thử lại hoặc bỏ video đó</string>
+    <string name="post_video_preparing">Đang đọc…</string>
+    <string name="post_video_compressing">Đang nén %1$d%%</string>
+    <string name="post_video_uploading">Đang tải %1$d%%</string>
+    <string name="post_video_failed">Lỗi · Thử lại</string>
+    <string name="post_video_unreadable">Không đọc được video này, hãy thử video khác</string>
+    <string name="post_video_too_long">Video dài %1$s, tối đa 2 phút. Hãy cắt ngắn rồi chọn lại.</string>
+    <string name="post_video_compress_failed">Không nén được video này, hãy thử video khác</string>
+    <string name="post_video_too_big">Video sau khi nén vẫn lớn hơn 200MB, hãy chọn video ngắn hơn</string>
+    <string name="post_video_cancelled">Đã hủy tải video</string>
+    <string name="post_video_delete_title">Xóa video?</string>
+    <string name="post_video_delete_message">Video sẽ bị xóa khỏi bài đăng.</string>
+    <string name="post_video_delete_confirm">Xóa</string>
+    <string name="post_video_exit_title">Video đang nén hoặc tải lên sẽ chưa được lưu. Vẫn thoát?</string>
+    <string name="cd_video_remove">Bỏ video</string>
+    <string name="cd_play_video">Phát video %1$s</string>
+    <string name="cd_close_video">Đóng video</string>
+    <string name="video_play_failed">Không phát được video. Kiểm tra mạng rồi thử lại.</string>
 </resources>
