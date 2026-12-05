@@ -17,6 +17,13 @@ export const ROOM_TYPES = {
   apartment: 'Căn hộ', whole_house: 'Nhà nguyên căn',
 };
 
+export const POST_KINDS = { roommate: 'Người ở ghép', landlord: 'Chủ nhà cho thuê' };
+
+/** Nhãn "Chủ nhà cho thuê"; bài ở ghép (mặc định) không gắn nhãn */
+export function PostKindBadge({ post }) {
+  return post.postKind === 'landlord' ? <Badge tone="info">{POST_KINDS.landlord}</Badge> : null;
+}
+
 export function formatMoney(v) {
   return `${Number(v).toLocaleString('vi-VN')} đ`;
 }
@@ -45,6 +52,7 @@ export default function Posts() {
   const [filters, setFilters] = useState(() => ({
     q: params.get('q') || '',
     moderationStatus: params.get('status') in MODERATION || params.get('status') === 'all' ? params.get('status') : 'pending',
+    postKind: params.get('kind') in POST_KINDS ? params.get('kind') : '',
   }));
   const [query, setQuery] = useState(filters);
   const [page, setPage] = useState(() => Math.max(1, parseInt(params.get('page'), 10) || 1));
@@ -61,12 +69,14 @@ export default function Posts() {
   useEffect(() => {
     let stale = false; // kết quả của bộ lọc cũ về muộn thì bỏ qua
     setError('');
-    api('/admin/room-posts', { query: { ...query, page, limit: PAGE_SIZE } })
+    const { postKind, ...rest } = query;
+    api('/admin/room-posts', { query: { ...rest, ...(postKind && { postKind }), page, limit: PAGE_SIZE } })
       .then((r) => { if (!stale) setResult(r); })
       .catch((e) => { if (!stale) { setResult(null); setError(errorText(e)); } });
     const next = {};
     if (query.q) next.q = query.q;
     if (query.moderationStatus !== 'pending') next.status = query.moderationStatus;
+    if (query.postKind) next.kind = query.postKind;
     if (page > 1) next.page = String(page);
     setParams(next, { replace: true });
     return () => { stale = true; };
@@ -92,12 +102,17 @@ export default function Posts() {
           <option value="rejected">Bị từ chối</option>
           <option value="all">Tất cả</option>
         </select>
+        <select value={filters.postKind} onChange={(e) => set('postKind', e.target.value)} aria-label="Loại bài">
+          <option value="">Mọi loại bài</option>
+          <option value="roommate">{POST_KINDS.roommate}</option>
+          <option value="landlord">{POST_KINDS.landlord}</option>
+        </select>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {!result && !error && <Empty>Đang tải…</Empty>}
       {result && result.data.length === 0 && (
         <Empty>
-          {query.moderationStatus === 'pending' && !query.q.trim() && page === 1
+          {query.moderationStatus === 'pending' && !query.q.trim() && !query.postKind && page === 1
             ? 'Không có bài nào đang chờ duyệt.' : 'Không có bài nào khớp bộ lọc.'}
         </Empty>
       )}
@@ -124,7 +139,7 @@ export default function Posts() {
                           ? <img className="post-thumb" src={p.coverImageUrl} alt="" loading="lazy" />
                           : <span className="post-thumb" />}
                         <div>
-                          <div className="strong">{p.title}</div>
+                          <div className="strong">{p.title} <PostKindBadge post={p} /></div>
                           <div className="muted small">
                             {[ROOM_TYPES[p.roomType], `${formatMoney(p.monthlyRent)}/tháng`, p.addressText].filter(Boolean).join(' · ')}
                           </div>

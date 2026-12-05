@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, errorText } from '../api';
 import { Empty, Field, formatDate, Modal, Notice, PageHeader, useConfirm, useToast } from '../components/ui';
-import { formatMoney, ModerationBadges, ROOM_TYPES } from './Posts';
+import { formatMoney, ModerationBadges, POST_KINDS, PostKindBadge, ROOM_TYPES } from './Posts';
 
 // B: duyệt bài đăng (API trong Roomie_backend/src/modules/posts/admin.routes.js)
 export const LISTING = { searching: 'Đang tìm người', filled: 'Đã đủ người', hidden: 'Đã ẩn', expired: 'Hết hạn' };
@@ -122,13 +122,14 @@ export default function PostDetail() {
   }
 
   const contact = [post.allowZalo && 'Zalo', post.allowCall && 'Gọi điện'].filter(Boolean).join(', ');
+  const isLandlord = post.postKind === 'landlord';
 
   return (
     <>
       <BackLink to={listUrl} />
       <PageHeader
         title={post.title}
-        subtitle={<><ModerationBadges post={post} /> gửi lúc {formatDate(post.submittedAt)}</>}
+        subtitle={<><ModerationBadges post={post} /> <PostKindBadge post={post} /> gửi lúc {formatDate(post.submittedAt)}</>}
         actions={post.moderationStatus === 'pending' && (
           <>
             <button className="btn btn-danger-outline" onClick={() => setRejecting(true)} disabled={busy}>Từ chối</button>
@@ -178,13 +179,17 @@ export default function PostDetail() {
 
       <Section title="Thông tin phòng">
         <InfoTable rows={[
+          ['Loại bài', POST_KINDS[post.postKind]],
           ['Giá thuê', `${formatMoney(post.monthlyRent)}/tháng`],
           ['Tiền cọc', post.depositAmount === null ? '—' : formatMoney(post.depositAmount)],
           ['Điện, nước, chi phí chung', post.utilityCostNote],
           ['Diện tích', post.areaM2 === null ? '—' : `${post.areaM2.toLocaleString('vi-VN')} m²`],
           ['Loại phòng', ROOM_TYPES[post.roomType]],
-          ['Đang ở', post.currentOccupants === null ? '—' : `${post.currentOccupants} người`],
-          ['Cần tìm', `${post.seekingRoommates} người`],
+          // Bài chủ nhà không dùng "Số người đang ở"
+          ...(isLandlord ? [] : [['Đang ở', post.currentOccupants === null ? '—' : `${post.currentOccupants} người`]]),
+          isLandlord
+            ? ['Số chỗ / phòng còn trống', String(post.seekingRoommates)]
+            : ['Cần tìm', `${post.seekingRoommates} người`],
           ['Ngày vào ở', post.availableFrom && post.availableFrom.split('-').reverse().join('/')],
           ['Địa chỉ', (
             <>
