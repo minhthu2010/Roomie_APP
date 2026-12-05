@@ -284,6 +284,7 @@ public class MyPostDetailActivity extends AppCompatActivity {
         ImageLoader.load(findViewById(R.id.iv_my_post_hero), coverUrl(p), R.drawable.bg_sample_room);
         setText(R.id.tv_status_pill, getString(MyPostUi.statusLabel(p.moderationStatus, p.listingStatus, p.isExpired)));
         setText(R.id.tv_my_post_interested, getString(R.string.my_post_interested, p.interestedCount));
+        setVisible(R.id.tv_my_post_kind, PostFormat.isLandlord(p.postKind));
         bindRating(p);
         setText(R.id.tv_my_post_detail_title, MyPostUi.orElse(this, p.title, R.string.post_preview_no_title));
         setText(R.id.tv_my_post_detail_price, MyPostUi.price(this, p.monthlyRent));

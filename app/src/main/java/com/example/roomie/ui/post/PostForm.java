@@ -48,15 +48,30 @@ class PostForm {
 
     private final Activity activity;
 
+    /** Lựa chọn số người: 0 = chưa chọn, 1–3 = nút, CHOICE_OTHER = nút "Khác" (nhập số) */
+    private static final int CHOICE_OTHER = 4;
+    private static final int[] ROOMMATE_LABELS =
+            {R.string.post_roommates_1, R.string.post_roommates_2, R.string.post_roommates_3};
+    private static final int[] SLOT_LABELS = {R.string.post_slots_1, R.string.post_slots_2, R.string.post_slots_3};
+
     // bước 1
+    private final TextView cardKindRoommate;
+    private final TextView cardKindLandlord;
+    private final TextView tvKindLocked;
     private final EditText etTitle;
     private final EditText etDescription;
     private final ChipGroup chipGroupRoomType;
-    private final TextView[] roommateButtons;
+    private final TextView tvLabelRoommates;
+    private final TextView[] roommateButtons;   // 1, 2, 3, "Khác"
+    private final EditText etRoommatesOther;
+    private final View layoutCurrentOccupants;
+    private final EditText etCurrentOccupants;
     private final EditText etMoveInDate;
-    private int seekingRoommates;          // 0 = chưa chọn
-    private Integer loadedSeekingRoommates; // giá trị đang lưu, có thể > 3
+    private String postKind = PostFormat.KIND_ROOMMATE;
+    private boolean kindLocked;            // bài đã gửi duyệt: không đổi loại bài
+    private int seekingChoice;             // 0 = chưa chọn
     @Nullable private String availableFrom; // yyyy-MM-dd
+    @Nullable private Runnable onKindChanged;
 
     // bước 2
     private final EditText etRent;
@@ -78,18 +93,31 @@ class PostForm {
     private final MaterialSwitch switchZalo;
     private final MaterialSwitch switchCall;
 
+    private final TextView tvStep3Title;
+
     // bước 4
     private final LocationStep location;
 
     PostForm(Activity activity, LocationStep location) {
         this.activity = activity;
         this.location = location;
+        cardKindRoommate = activity.findViewById(R.id.card_kind_roommate);
+        cardKindLandlord = activity.findViewById(R.id.card_kind_landlord);
+        tvKindLocked = activity.findViewById(R.id.tv_kind_locked);
         etTitle = activity.findViewById(R.id.et_post_title);
         etDescription = activity.findViewById(R.id.et_post_description);
         chipGroupRoomType = activity.findViewById(R.id.chip_group_room_type);
+        tvLabelRoommates = activity.findViewById(R.id.tv_label_roommates);
         roommateButtons = new TextView[]{activity.findViewById(R.id.btn_roommate_1),
-                activity.findViewById(R.id.btn_roommate_2), activity.findViewById(R.id.btn_roommate_3)};
+                activity.findViewById(R.id.btn_roommate_2), activity.findViewById(R.id.btn_roommate_3),
+                activity.findViewById(R.id.btn_roommate_other)};
+        etRoommatesOther = activity.findViewById(R.id.et_roommates_other);
+        layoutCurrentOccupants = activity.findViewById(R.id.layout_current_occupants);
+        etCurrentOccupants = activity.findViewById(R.id.et_current_occupants);
+        etCurrentOccupants.setHint(activity.getString(R.string.post_hint_current_occupants,
+                PostFormat.MAX_CURRENT_OCCUPANTS));
         etMoveInDate = activity.findViewById(R.id.et_move_in_date);
+        tvStep3Title = activity.findViewById(R.id.tv_title_roommate_step);
 
         etRent = activity.findViewById(R.id.et_rent_price);
         etArea = activity.findViewById(R.id.et_room_area);
@@ -106,12 +134,24 @@ class PostForm {
         switchCall = activity.findViewById(R.id.switch_call);
 
         setupListeners();
+        applyPostKind(PostFormat.KIND_ROOMMATE, false);
         selectRoommates(0);
         chipGroupGender.check(R.id.chip_no_pref);
         renderOccupations();
     }
 
+    /** PostFlowActivity cập nhật thanh tiến độ (5 hay 6 bước) khi người dùng đổi loại bài. */
+    void setOnKindChanged(@Nullable Runnable listener) {
+        onKindChanged = listener;
+    }
+
+    boolean isLandlord() {
+        return PostFormat.isLandlord(postKind);
+    }
+
     private void setupListeners() {
+        cardKindRoommate.setOnClickListener(v -> onKindClicked(PostFormat.KIND_ROOMMATE));
+        cardKindLandlord.setOnClickListener(v -> onKindClicked(PostFormat.KIND_LANDLORD));
         // Đối tượng: mỗi chip giữ mã trong tag, chip "Không yêu cầu" không có tag (= null)
         for (int i = 0; i < chipGroupOccupation.getChildCount(); i++) {
             Chip chip = (Chip) chipGroupOccupation.getChildAt(i);
@@ -123,8 +163,8 @@ class PostForm {
             });
         }
         for (int i = 0; i < roommateButtons.length; i++) {
-            final int count = i + 1;
-            roommateButtons[i].setOnClickListener(v -> selectRoommates(count));
+            final int choice = i + 1; // nút thứ 4 là CHOICE_OTHER
+            roommateButtons[i].setOnClickListener(v -> selectRoommates(choice));
         }
 
         // Ô ngày chỉ để hiển thị: EditText phủ gần hết khung nên phải gắn listener cho cả hai
@@ -154,8 +194,20 @@ class PostForm {
         for (int i = 0; i < ROOM_TYPES.length; i++) {
             if (ROOM_TYPES[i].equals(p.roomType)) chipGroupRoomType.check(ROOM_TYPE_CHIPS[i]);
         }
-        loadedSeekingRoommates = p.seekingRoommates;
-        selectRoommates(p.seekingRoommates == null ? 0 : Math.min(p.seekingRoommates, 3));
+        // Chỉ bản nháp đổi được loại bài (server chặn với bài đã gửi duyệt)
+        kindLocked = p.moderationStatus != null && !"draft".equals(p.moderationStatus);
+        applyPostKind(PostFormat.isLandlord(p.postKind) ? PostFormat.KIND_LANDLORD : PostFormat.KIND_ROOMMATE, false);
+        Integer n = p.seekingRoommates;
+        if (n != null && n > 3) {
+            etRoommatesOther.setText(String.valueOf(n));
+            selectRoommates(CHOICE_OTHER);
+        } else {
+            etRoommatesOther.setText("");
+            selectRoommates(n == null ? 0 : Math.max(n, 0));
+        }
+        etRoommatesOther.setError(null);
+        etCurrentOccupants.setText(p.currentOccupants == null ? "" : String.valueOf(p.currentOccupants));
+        etCurrentOccupants.setError(null);
         setAvailableFrom(p.availableFrom);
     }
 
@@ -258,10 +310,24 @@ class PostForm {
         for (int i = 0; i < ROOM_TYPE_CHIPS.length; i++) {
             if (ROOM_TYPE_CHIPS[i] == checked) req.roomType = ROOM_TYPES[i];
         }
-        if (seekingRoommates > 0) {
-            // "3 người+" giữ nguyên số đã lưu nếu lớn hơn 3
-            req.seekingRoommates = seekingRoommates == 3 && loadedSeekingRoommates != null
-                    && loadedSeekingRoommates > 3 ? loadedSeekingRoommates : seekingRoommates;
+        req.postKind = postKind;
+        if (seekingChoice == CHOICE_OTHER) {
+            // "Khác": 4–10 (ở ghép) hoặc 4–100 (chủ nhà); để trống cũng là lỗi vì đã chọn "Khác"
+            Integer n = PostFormat.parseCount(text(etRoommatesOther), PostFormat.MIN_OTHER_SLOTS,
+                    PostFormat.maxSlots(postKind));
+            if (n == null || n == PostFormat.INVALID_COUNT) return fail(etRoommatesOther, otherRangeMessage());
+            req.seekingRoommates = n;
+        } else if (seekingChoice > 0) {
+            req.seekingRoommates = seekingChoice;
+        }
+        // Số người đang ở: chỉ bài ở ghép; bài chủ nhà không gửi (server tự đặt null)
+        if (!isLandlord()) {
+            Integer m = PostFormat.parseCount(text(etCurrentOccupants), 0, PostFormat.MAX_CURRENT_OCCUPANTS);
+            if (m == null) req.clear("currentOccupants");  // để trống; chỉ thành PATCH khi trước đó đã có số
+            else if (m == PostFormat.INVALID_COUNT) {
+                return fail(etCurrentOccupants, activity.getString(R.string.post_error_current_occupants,
+                        PostFormat.MAX_CURRENT_OCCUPANTS));
+            } else req.currentOccupants = m;
         }
         if (availableFrom != null) req.availableFrom = availableFrom;
         else req.clear("availableFrom");
@@ -364,23 +430,75 @@ class PostForm {
     }
 
     private PostModels.UpdatePostRequest fail(EditText field, int messageRes) {
+        return fail(field, activity.getString(messageRes));
+    }
+
+    private PostModels.UpdatePostRequest fail(EditText field, String message) {
         if (!reporting) return null;
-        String message = activity.getString(messageRes);
         field.setError(message);
         field.requestFocus();
         AppNotificationHelper.showError(activity, message);
         return null;
     }
 
-    // ---------- Bước 1: số người, ngày chuyển vào ----------
+    // ---------- Bước 1: loại bài, số người, ngày chuyển vào ----------
 
-    private void selectRoommates(int count) {
-        seekingRoommates = count;
+    private void onKindClicked(String kind) {
+        if (kindLocked || kind.equals(postKind)) return;
+        applyPostKind(kind, true);
+    }
+
+    /**
+     * Đổi giao diện theo loại bài: thẻ đang chọn, nhãn số người, ô "Số người đang ở", tiêu đề bước 3.
+     * fromUser: người dùng vừa bấm thẻ => kiểm tra lại ô "Khác" (chủ nhà 50 người -> ở ghép thì báo lỗi tại ô).
+     */
+    private void applyPostKind(String kind, boolean fromUser) {
+        postKind = kind;
+        boolean landlord = isLandlord();
+        bindKindCard(cardKindRoommate, !landlord);
+        bindKindCard(cardKindLandlord, landlord);
+        tvKindLocked.setVisibility(kindLocked ? View.VISIBLE : View.GONE);
+
+        tvLabelRoommates.setText(landlord ? R.string.post_label_slots_landlord : R.string.post_label_roommates);
+        int[] labels = landlord ? SLOT_LABELS : ROOMMATE_LABELS;
+        for (int i = 0; i < labels.length; i++) roommateButtons[i].setText(labels[i]);
+        etRoommatesOther.setHint(otherRangeMessage());
+        layoutCurrentOccupants.setVisibility(landlord ? View.GONE : View.VISIBLE);
+        if (landlord) etCurrentOccupants.setError(null);
+        tvStep3Title.setText(landlord ? R.string.post_step3_title_landlord : R.string.post_step3_title_roommate);
+
+        if (!fromUser) return;
+        etRoommatesOther.setError(null);
+        if (seekingChoice == CHOICE_OTHER) {
+            Integer n = PostFormat.parseCount(text(etRoommatesOther), PostFormat.MIN_OTHER_SLOTS,
+                    PostFormat.maxSlots(postKind));
+            if (n != null && n == PostFormat.INVALID_COUNT) etRoommatesOther.setError(otherRangeMessage());
+        }
+        if (onKindChanged != null) onKindChanged.run();
+    }
+
+    private void bindKindCard(TextView card, boolean selected) {
+        card.setBackgroundResource(selected ? R.drawable.bg_chip_highlight : R.drawable.bg_chip_outline);
+        card.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        card.setEnabled(!kindLocked);
+        card.setAlpha(kindLocked && !selected ? 0.5f : 1f);
+    }
+
+    /** "Nhập số từ 4 đến 10" / "... đến 100" theo loại bài */
+    private String otherRangeMessage() {
+        return activity.getString(R.string.post_count_range, PostFormat.MIN_OTHER_SLOTS, PostFormat.maxSlots(postKind));
+    }
+
+    private void selectRoommates(int choice) {
+        seekingChoice = choice;
         for (int i = 0; i < roommateButtons.length; i++) {
-            boolean selected = i + 1 == count;
+            boolean selected = i + 1 == choice;
             roommateButtons[i].setBackgroundResource(selected ? R.drawable.bg_chip_highlight : R.drawable.bg_chip_outline);
             roommateButtons[i].setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
+        boolean other = choice == CHOICE_OTHER;
+        etRoommatesOther.setVisibility(other ? View.VISIBLE : View.GONE);
+        if (!other) etRoommatesOther.setError(null);
     }
 
     private void showDatePicker() {

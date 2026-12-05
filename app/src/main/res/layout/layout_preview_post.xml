@@ -110,6 +110,20 @@
                 app:chipSpacingHorizontal="8dp"
                 app:chipSpacingVertical="8dp">
 
+                <!-- Chỉ hiện với bài chủ nhà -->
+                <TextView
+                    android:id="@+id/tv_preview_badge_kind"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chip_highlight"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp"
+                    android:text="@string/post_kind_badge_landlord"
+                    android:textColor="@color/maroon_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/tv_preview_badge_roommates"
                     android:layout_width="wrap_content"

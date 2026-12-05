@@ -74,6 +74,21 @@
                     android:textSize="13sp" />
             </RelativeLayout>
 
+            <!-- Nhãn loại bài: chỉ hiện với bài chủ nhà -->
+            <TextView
+                android:id="@+id/tv_my_post_kind"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_chip_highlight"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:text="@string/post_kind_badge_landlord"
+                android:textColor="@color/maroon_primary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- B5: điểm đánh giá; chỉ hiện khi bài đã duyệt, bấm mở DanhGiaPhongActivity -->
             <TextView
                 android:id="@+id/tv_my_post_rating"

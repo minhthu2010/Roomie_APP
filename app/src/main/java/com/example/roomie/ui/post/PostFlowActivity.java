@@ -151,9 +151,13 @@ public class PostFlowActivity extends AppCompatActivity {
         roomTestStep = new RoomTestStep(this, () -> postId, this::onRoomTestCompleted);
         previewStep = new PreviewStep(this, postsApi, () -> postId, this::jumpToStep);
         form = new PostForm(this, locationStep);
+        // Đổi loại bài ở bước 1: thanh tiến độ đổi giữa "x/6" và "x/5"
+        form.setOnKindChanged(() -> {
+            if (isFormFlowStep()) showProgress(currentStep);
+        });
         // "Làm sau" chỉ có ở bản nháp
         if (!editMode) roomTestStep.setOnLater(() -> {
-            if (!saving) goToPreview(false);
+            if (!saving) goToPreview(0);
         });
         rememberSavedState(); // bài mới: form trống là mốc, chưa gõ gì thì không tạo nháp
         setupListeners();
@@ -252,7 +256,9 @@ public class PostFlowActivity extends AppCompatActivity {
                 }
                 // Mở không kèm bước: vào đúng bước đang soạn (tạo lại sau khi bị hủy thì giữ màn đang mở)
                 if (!restored && !getIntent().hasExtra(EXTRA_STEP)) {
-                    currentStep = Math.max(1, Math.min(savedDraftStep, TOTAL_STEPS));
+                    currentStep = Math.max(1, Math.min(savedDraftStep, lastFormStep()));
+                } else if (currentStep > lastFormStep() && currentStep <= STEP_ROOM_TEST) {
+                    currentStep = lastFormStep(); // bài chủ nhà không có bước 6
                 }
                 if (previewAfterLoad) {
                     previewAfterLoad = false;
@@ -475,7 +481,7 @@ public class PostFlowActivity extends AppCompatActivity {
 
     /** "Xem trước" ở bước 6: chưa làm xong bài test thì nhắc rồi vẫn sang màn xem trước. */
     private void goToPreviewFromRoomTest() {
-        goToPreview(true);
+        goToPreview(STEP_ROOM_TEST);
     }
 
     /** HabitQuizActivity trả RESULT_OK (phòng đã làm đủ bài test): lưu rồi sang màn xem trước. */
@@ -489,15 +495,16 @@ public class PostFlowActivity extends AppCompatActivity {
             previewAfterLoad = true;
             return;
         }
-        goToPreview(false);
+        goToPreview(0);
     }
 
     /**
-     * Lưu thay đổi bước 1–4 còn lại (draftStep đã là 6 từ khi rời bước 5) rồi mở màn xem trước.
-     * remind: nhắc nếu bài test chưa xong ("Làm sau" và làm xong bài test thì không nhắc).
+     * Lưu thay đổi bước 1–4 còn lại rồi mở màn xem trước, với draftStep = 6 (bài chủ nhà đi thẳng từ bước 5).
+     * remindStep: nhắc thiếu sót của bước này (6: bài test, 5: ảnh của bài chủ nhà); 0 = không nhắc
+     * ("Làm sau" và làm xong bài test).
      */
-    private void goToPreview(boolean remind) {
-        final List<String> missing = remind ? missingInStep(STEP_ROOM_TEST) : new ArrayList<>();
+    private void goToPreview(int remindStep) {
+        final List<String> missing = remindStep > 0 ? missingInStep(remindStep) : new ArrayList<>();
         save(STEP_ROOM_TEST, new SaveListener() {
             @Override
             public void onSaved() {
@@ -564,7 +571,8 @@ public class PostFlowActivity extends AppCompatActivity {
     /** Nút cuối khi sửa bài: bài bị từ chối thì gửi duyệt lại, bài khác chỉ lưu rồi đóng. */
     private void finishEdit() {
         if (rejectedPost) {
-            if (roomTestStep.canContinue()) publish();
+            // Bài chủ nhà không có bài test
+            if (form.isLandlord() || roomTestStep.canContinue()) publish();
         } else {
             saveAndExit();
         }
@@ -597,7 +605,8 @@ public class PostFlowActivity extends AppCompatActivity {
             }
             case STEP_ROOM_TEST: {
                 List<String> out = new ArrayList<>();
-                if (roomTestStep.isMissing()) out.add(getString(R.string.post_missing_room_test));
+                // Bài chủ nhà không có bài test
+                if (!form.isLandlord() && roomTestStep.isMissing()) out.add(getString(R.string.post_missing_room_test));
                 return out;
             }
             default:
@@ -615,8 +624,13 @@ public class PostFlowActivity extends AppCompatActivity {
     /** Bấm một dòng trong dialog thiếu sót: nhảy tới bước cần bổ sung. */
     private void jumpToStep(int step) {
         if (step < 1 || step > TOTAL_STEPS) return;
-        currentStep = step;
+        currentStep = Math.min(step, lastFormStep()); // bài chủ nhà không có bước 6
         updateStepUI();
+    }
+
+    /** Bước cuối của form: 5 với bài chủ nhà (bỏ bài test), 6 với bài người ở ghép. */
+    private int lastFormStep() {
+        return form != null && form.isLandlord() ? STEP_PHOTOS : STEP_ROOM_TEST;
     }
 
     /** Màn đăng thành công: "Về Bài của tôi", back hệ thống, nút ← đều thoát hẳn luồng đăng bài. */
@@ -738,9 +752,9 @@ public class PostFlowActivity extends AppCompatActivity {
         else handleBackNavigation();
     }
 
-    /** Bước 1–6 của luồng đăng bài: ✕ lưu rồi thoát, "Quay lại" lưu rồi về bước trước, có dòng trạng thái lưu. */
+    /** Bước 1–6 (bài chủ nhà 1–5) của luồng đăng bài: ✕ lưu rồi thoát, "Quay lại" lưu rồi về bước trước, có dòng trạng thái lưu. */
     private boolean isFormFlowStep() {
-        return currentStep >= 1 && currentStep <= STEP_ROOM_TEST;
+        return currentStep >= 1 && currentStep <= lastFormStep();
     }
 
     /** Dòng phụ dưới tiêu đề: trạng thái lưu thật của bản nháp. */
@@ -786,10 +800,11 @@ public class PostFlowActivity extends AppCompatActivity {
         btnSaveDraft.setEnabled(!value);
     }
 
-    /** Thanh tiến độ "BƯỚC x/6" */
+    /** Thanh tiến độ "BƯỚC x/6" (bài chủ nhà "BƯỚC x/5") */
     private void showProgress(int step) {
-        int percent = Math.round(step * 100f / TOTAL_STEPS);
-        tvStepTitle.setText(getString(R.string.post_step_progress, step, TOTAL_STEPS));
+        int total = lastFormStep();
+        int percent = Math.round(step * 100f / total);
+        tvStepTitle.setText(getString(R.string.post_step_progress, step, total));
         tvStepPercent.setText(getString(R.string.post_step_percent, percent));
         progressBar.setProgress(percent);
     }
@@ -830,7 +845,13 @@ public class PostFlowActivity extends AppCompatActivity {
                         AppNotificationHelper.showError(this, getString(R.string.post_photo_required));
                         break;
                     }
-                    goToNextStep();
+                    if (singleStep || !form.isLandlord()) {
+                        goToNextStep();
+                    } else if (editMode) {
+                        finishEdit();            // bài chủ nhà: bước 5 là bước cuối
+                    } else {
+                        goToPreview(STEP_PHOTOS); // bài chủ nhà bỏ bước 6, sang thẳng xem trước
+                    }
                     break;
                 case STEP_ROOM_TEST:
                     if (editMode) finishEdit();
@@ -874,7 +895,7 @@ public class PostFlowActivity extends AppCompatActivity {
     private void handleBackNavigation() {
         if (saving || previewStep.isSubmitting()) return;
         if (currentStep == STEP_PREVIEW) {
-            currentStep = STEP_ROOM_TEST;
+            currentStep = lastFormStep();
             updateStepUI();
         } else {
             // Bài đã gửi duyệt: không quay lại màn xem trước (tránh bấm "Đăng phòng" lần nữa)
@@ -931,7 +952,7 @@ public class PostFlowActivity extends AppCompatActivity {
 
     private int nextButtonText() {
         if (singleStep) return R.string.post_edit_done;
-        if (currentStep != STEP_ROOM_TEST) return R.string.btn_next;
+        if (currentStep != lastFormStep()) return R.string.btn_next;
         if (!editMode) return R.string.btn_preview;
         return rejectedPost ? R.string.my_post_resubmit : R.string.post_edit_done;
     }

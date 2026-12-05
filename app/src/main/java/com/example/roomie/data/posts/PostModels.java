@@ -128,6 +128,7 @@ public final class PostModels {
     /** GET /me/room-posts/:postId: đủ trường bước 1–5 và trạng thái */
     public static class MyPost {
         public String postId;
+        public String postKind;           // roommate | landlord
         // bước 1
         public String title;
         public String description;
@@ -221,6 +222,7 @@ public final class PostModels {
     /** Một dòng của GET /me/room-posts */
     public static class MyPostItem {
         public String postId;
+        public String postKind;            // landlord => nhãn "Chủ nhà cho thuê", luồng đăng bài 5 bước
         public String title;
         public Long monthlyRent;
         public String addressText;
@@ -256,6 +258,7 @@ public final class PostModels {
         private static final Gson GSON_WITH_NULLS = new GsonBuilder().serializeNulls().create();
         private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
 
+        public String postKind;             // chỉ đổi được khi bài còn là nháp
         // bước 1
         public String title;
         public String description;

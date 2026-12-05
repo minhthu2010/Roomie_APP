@@ -41,7 +41,6 @@ import retrofit2.Response;
 /** Màn "Bản nháp bài đăng": danh sách nháp, tiếp tục chỉnh sửa, bỏ nháp. */
 public class DraftPostsActivity extends AppCompatActivity {
 
-    private static final int TOTAL_STEPS = 6;
     private static final int PAGE_LIMIT = 50;     // server giới hạn 10 nháp/người nên một trang là đủ
     private static final int[] STEP_NAMES = {R.string.post_step1_name, R.string.post_step2_name,
             R.string.post_step3_name, R.string.post_step4_name, R.string.post_step5_name, R.string.post_step6_name};
@@ -162,7 +161,8 @@ public class DraftPostsActivity extends AppCompatActivity {
     /** "Tiếp tục chỉnh sửa" mở đúng bước đang soạn, kể cả bước 6 (bài test). */
     private static int resumeStep(PostModels.MyPostItem item) {
         int step = item.draftStep == null ? 1 : item.draftStep;
-        return Math.max(1, Math.min(step, TOTAL_STEPS));
+        // Bài chủ nhà có 5 bước: draftStep 6 (đã qua bước ảnh) mở lại ở bước 5
+        return Math.max(1, Math.min(step, PostFormat.totalSteps(item.postKind)));
     }
 
     /** "Vừa lưu" / "Hôm nay 14:05" / "Hôm qua" / "dd/MM" */
@@ -207,13 +207,14 @@ public class DraftPostsActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull Holder h, int position) {
             PostModels.MyPostItem item = items.get(position);
-            int step = item.draftStep == null ? 1 : Math.max(1, Math.min(item.draftStep, TOTAL_STEPS));
-            int percent = Math.round(step * 100f / TOTAL_STEPS);
+            int total = PostFormat.totalSteps(item.postKind); // bài chủ nhà "BƯỚC x/5"
+            int step = resumeStep(item);
+            int percent = Math.round(step * 100f / total);
 
             h.title.setText(isBlank(item.title) ? getString(R.string.draft_untitled_title) : item.title);
             h.address.setText(isBlank(item.addressText)
                     ? getString(R.string.draft_untitled_location) : item.addressText);
-            h.step.setText(getString(R.string.post_step_progress, step, TOTAL_STEPS));
+            h.step.setText(getString(R.string.post_step_progress, step, total));
             h.percent.setText(getString(R.string.post_step_percent, percent));
             h.progress.setProgress(percent);
             h.sub.setText(getString(R.string.draft_sub_format,
