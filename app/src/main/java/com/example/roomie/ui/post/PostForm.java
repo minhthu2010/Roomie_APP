@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 
 import com.example.roomie.R;
 import com.example.roomie.common.AppNotificationHelper;
+import com.example.roomie.common.Occupations;
 import com.example.roomie.data.posts.PostModels;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -69,6 +70,8 @@ class PostForm {
     // bước 3
     private final ChipGroup chipGroupGender;
     private final ChipGroup chipGroupOccupation;
+    private List<String> selectedOccupations = new ArrayList<>(); // đã sắp thứ tự; rỗng = "Không yêu cầu"
+    private boolean renderingOccupations; // đang tô lại chip: bỏ qua listener
     private final Chip chipNoSmoking;
     private final EditText etExpectations;
     private final EditText etPhone;
@@ -105,10 +108,20 @@ class PostForm {
         setupListeners();
         selectRoommates(0);
         chipGroupGender.check(R.id.chip_no_pref);
-        chipGroupOccupation.check(R.id.chip_occupation_any);
+        renderOccupations();
     }
 
     private void setupListeners() {
+        // Đối tượng: mỗi chip giữ mã trong tag, chip "Không yêu cầu" không có tag (= null)
+        for (int i = 0; i < chipGroupOccupation.getChildCount(); i++) {
+            Chip chip = (Chip) chipGroupOccupation.getChildAt(i);
+            final String code = chip.getId() == R.id.chip_occupation_any ? null : (String) chip.getTag();
+            chip.setOnCheckedChangeListener((button, checked) -> {
+                if (renderingOccupations) return;
+                selectedOccupations = Occupations.applyChip(selectedOccupations, code, checked);
+                renderOccupations();
+            });
+        }
         for (int i = 0; i < roommateButtons.length; i++) {
             final int count = i + 1;
             roommateButtons[i].setOnClickListener(v -> selectRoommates(count));
@@ -163,13 +176,26 @@ class PostForm {
     void fillStep3(PostModels.MyPost p) {
         chipGroupGender.check("female".equals(p.preferredGender) ? R.id.chip_female
                 : "male".equals(p.preferredGender) ? R.id.chip_male : R.id.chip_no_pref);
-        chipGroupOccupation.check("student".equals(p.preferredOccupation) ? R.id.chip_student
-                : "worker".equals(p.preferredOccupation) ? R.id.chip_worker : R.id.chip_occupation_any);
+        // Chỉ đọc giá trị cũ khi backend chưa trả preferredOccupations
+        selectedOccupations = Occupations.fromApi(p.preferredOccupations, p.preferredOccupation);
+        renderOccupations();
         chipNoSmoking.setChecked(Boolean.FALSE.equals(p.smokingAllowed));
         etExpectations.setText(orEmpty(p.roommateExpectations));
         setPhoneText(PostFormat.normalizePhone(p.contactPhone));
         switchZalo.setChecked(!Boolean.FALSE.equals(p.allowZalo));
         switchCall.setChecked(!Boolean.FALSE.equals(p.allowCall));
+    }
+
+    /** Tô chip đối tượng theo selectedOccupations; "Không yêu cầu" sáng khi danh sách rỗng. */
+    private void renderOccupations() {
+        renderingOccupations = true;
+        for (int i = 0; i < chipGroupOccupation.getChildCount(); i++) {
+            Chip chip = (Chip) chipGroupOccupation.getChildAt(i);
+            chip.setChecked(chip.getId() == R.id.chip_occupation_any
+                    ? selectedOccupations.isEmpty()
+                    : selectedOccupations.contains((String) chip.getTag()));
+        }
+        renderingOccupations = false;
     }
 
     /** Dựng chip tiện ích từ GET /amenities; giữ lựa chọn đã đổ vào trước đó. */
@@ -282,9 +308,8 @@ class PostForm {
         PostModels.UpdatePostRequest req = new PostModels.UpdatePostRequest();
         int gender = chipGroupGender.getCheckedChipId();
         req.preferredGender = gender == R.id.chip_female ? "female" : gender == R.id.chip_male ? "male" : "any";
-        int occupation = chipGroupOccupation.getCheckedChipId();
-        req.preferredOccupation = occupation == R.id.chip_student ? "student"
-                : occupation == R.id.chip_worker ? "worker" : "any";
+        // Luôn gửi (kể cả rỗng), đã sắp thứ tự cố định để so snapshot ổn định
+        req.preferredOccupations = new ArrayList<>(selectedOccupations);
         if (chipNoSmoking.isChecked()) req.smokingAllowed = false;
         else req.clear("smokingAllowed");  // bỏ chọn = không yêu cầu
         req.roommateExpectations = text(etExpectations);

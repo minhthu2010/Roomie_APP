@@ -42,4 +42,13 @@ public class UpdatePostRequestTest {
         req.clear("smokingAllowed");
         assertEquals("{\"smokingAllowed\":false}", json(req));
     }
+
+    @Test
+    public void occupationsAreAlwaysSentEvenWhenEmpty() throws Exception {
+        PostModels.UpdatePostRequest req = new PostModels.UpdatePostRequest();
+        req.preferredOccupations = Arrays.asList("student", "worker");
+        assertEquals("{\"preferredOccupations\":[\"student\",\"worker\"]}", json(req));
+        req.preferredOccupations = new java.util.ArrayList<>(); // "Không yêu cầu"
+        assertEquals("{\"preferredOccupations\":[]}", json(req));
+    }
 }

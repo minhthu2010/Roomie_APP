@@ -28,6 +28,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.roomie.R;
+import com.example.roomie.common.Occupations;
 import com.example.roomie.common.AppNotificationHelper;
 import com.example.roomie.common.ImageLoader;
 import com.example.roomie.data.posts.PostModels;
@@ -206,6 +207,10 @@ public class MyPostDetailActivity extends AppCompatActivity {
                 : getString(R.string.my_post_created_on, PostFormat.dayOf(p.createdAt)));
         setText(R.id.tv_my_post_detail_description,
                 MyPostUi.orElse(this, p.description, R.string.post_preview_no_description));
+        String occupations = Occupations.join(this, Occupations.fromApi(p.preferredOccupations, p.preferredOccupation));
+        TextView tvOccupations = findViewById(R.id.tv_my_post_detail_occupations);
+        tvOccupations.setText(getString(R.string.my_post_occupations, occupations));
+        tvOccupations.setVisibility(occupations.isEmpty() ? View.GONE : View.VISIBLE);
 
         boolean approved = MyPostUi.APPROVED.equals(p.moderationStatus);
         boolean rejected = MyPostUi.REJECTED.equals(p.moderationStatus);
