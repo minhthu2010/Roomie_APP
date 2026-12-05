@@ -12,6 +12,8 @@ public final class RoomModels {
         public String id;
         public String title;
         public String description;
+        /** roommate | landlord */
+        public String postKind;
         public String roomType;
         public long monthlyRent;
         public Long depositAmount;
@@ -23,6 +25,11 @@ public final class RoomModels {
         public int seekingRoommates;
         public String preferredGender;
         public String preferredOccupation;
+        /** Nhiều đối tượng; rỗng = không giới hạn (app cũ đọc preferredOccupation) */
+        public List<String> preferredOccupations;
+        /** null khi chưa có đánh giá */
+        public Double averageRating;
+        public int ratingCount;
         public Boolean smokingAllowed;
         public Boolean petsAllowed;
         public String roommateExpectations;

@@ -65,11 +65,20 @@ public class DanhGiaPhongActivity extends AppCompatActivity {
                 .putExtra(EXTRA_IS_OWN_POST, isOwnPost);
     }
 
+    /** Nút "Viết đánh giá" ở chi tiết phòng: mở màn đánh giá rồi mở luôn bảng viết / sửa đánh giá của mình. */
+    public static Intent intentWrite(Context context, String postId) {
+        return intent(context, postId, false).putExtra(EXTRA_OPEN_WRITE, true);
+    }
+
+    static final String EXTRA_OPEN_WRITE = "OPEN_WRITE";
+
     private final ReviewAdapter adapter = new ReviewAdapter();
     private PostsApi api;
     private String postId;
     private boolean isOwnPost;
     private boolean changed;
+    /** Mở bảng viết đánh giá ngay khi biết đánh giá của mình (chỉ lần mở đầu, không lặp lại khi xoay màn hình) */
+    private boolean openWrite;
 
     private ProgressBar progress;
     private TextView tvRetry;
@@ -107,6 +116,7 @@ public class DanhGiaPhongActivity extends AppCompatActivity {
             isOwnPost = isOwnPost || savedInstanceState.getBoolean(STATE_OWN_POST);
         }
         if (changed) setResult(RESULT_OK);
+        openWrite = savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_OPEN_WRITE, false);
 
         progress = findViewById(R.id.progress_reviews);
         tvRetry = findViewById(R.id.tv_reviews_retry);
@@ -232,6 +242,10 @@ public class DanhGiaPhongActivity extends AppCompatActivity {
         }
         boolean hidden = myReview != null && myReview.isHidden;
         actions.setVisibility(View.VISIBLE);
+        if (openWrite) {
+            openWrite = false;
+            if (!hidden) openSheet(myReview);
+        }
         findViewById(R.id.tv_review_hidden_notice).setVisibility(hidden ? View.VISIBLE : View.GONE);
         Button btn = findViewById(R.id.btn_write_review);
         btn.setVisibility(hidden ? View.GONE : View.VISIBLE);

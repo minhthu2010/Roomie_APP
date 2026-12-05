@@ -19,6 +19,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.roomie.R;
 import com.example.roomie.common.BottomNavHelper;
+import com.example.roomie.common.Occupations;
 import com.example.roomie.data.discovery.DiscoveryApi;
 import com.example.roomie.data.discovery.SearchModels;
 import com.example.roomie.data.remote.ApiCallback;
@@ -306,9 +307,12 @@ public class HomeActivity extends AppCompatActivity {
         if (!criteria.amenities.isEmpty()) {
             addChip(getString(R.string.chip_amenities, criteria.amenities.size()), () -> criteria.amenities.clear());
         }
-        if (criteria.occupation != null) {
-            addChip(getString("student".equals(criteria.occupation)
-                    ? R.string.filter_occupation_student : R.string.filter_occupation_worker), () -> criteria.occupation = null);
+        if (criteria.postKind != null) {
+            addChip(getString("landlord".equals(criteria.postKind)
+                    ? R.string.filter_post_kind_landlord : R.string.filter_post_kind_roommate), () -> criteria.postKind = null);
+        }
+        if (criteria.occupation != null && Occupations.labelRes(criteria.occupation) != 0) {
+            addChip(getString(Occupations.labelRes(criteria.occupation)), () -> criteria.occupation = null);
         }
         if (criteria.moveInDays != null) {
             addChip(criteria.moveInDays == 0 ? getString(R.string.chip_move_in_now)

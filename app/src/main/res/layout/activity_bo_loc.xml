@@ -272,6 +272,29 @@
             </LinearLayout>
 
 
+            <!-- Loại bài: Tất cả / Ở ghép / Chủ nhà cho thuê (chip tạo từ code) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/filter_post_kind_title"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/group_post_kind"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
             <!-- Đối tượng phòng nhận (chip tạo từ code) -->
             <TextView
                 android:layout_width="wrap_content"

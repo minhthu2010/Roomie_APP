@@ -173,15 +173,50 @@
             </RelativeLayout>
 
             <!-- Price & Title -->
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:id="@+id/tv_price"
-                android:text="@string/room_detail_price"
-                android:textColor="@color/primary_maroon"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/tv_price"
+                    android:text="@string/room_detail_price"
+                    android:textColor="@color/primary_maroon"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <!-- C2: bài chủ nhà cho thuê -->
+                <TextView
+                    android:id="@+id/tv_kind_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_badge_landlord"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="@string/room_kind_landlord"
+                    android:textColor="@color/primary_maroon"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- C4: "↓ Giảm 15,8% so với 08/2026"; bấm mở biểu đồ giá. Ẩn khi giá chưa từng đổi -->
+            <TextView
+                android:id="@+id/tv_price_change"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:paddingVertical="2dp"
+                android:textSize="13sp"
+                android:visibility="gone"
+                tools:text="↓ Giảm 15,8% so với 08/2026"
+                tools:visibility="visible" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -322,6 +357,7 @@
                     android:paddingVertical="6dp">
 
                     <TextView
+                        android:id="@+id/tv_label_roommates"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_alignParentStart="true"
@@ -476,6 +512,78 @@
                 android:text="@string/section_expectations_text"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp" />
+
+            <!-- C5: Đánh giá - 3 đánh giá mới nhất, "Xem tất cả", nút "Viết đánh giá" -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp">
+
+                <TextView
+                    android:id="@+id/tv_reviews_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:text="@string/detail_reviews_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_reviews_summary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignBaseline="@id/tv_reviews_title"
+                    android:layout_marginStart="8dp"
+                    android:layout_toEndOf="@id/tv_reviews_title"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    tools:text="★ 4,3 · 3 đánh giá"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/btn_reviews_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignBaseline="@id/tv_reviews_title"
+                    android:layout_alignParentEnd="true"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:text="@string/detail_reviews_see_all"
+                    android:textColor="@color/primary_maroon"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </RelativeLayout>
+
+            <TextView
+                android:id="@+id/tv_reviews_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/detail_reviews_empty"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <!-- item_review thêm từ code -->
+            <LinearLayout
+                android:id="@+id/layout_reviews"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/btn_detail_write_review"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_chip_outline"
+                android:gravity="center"
+                android:text="@string/review_write"
+                android:textColor="@color/primary_maroon"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <!-- Host Card -->
             <RelativeLayout

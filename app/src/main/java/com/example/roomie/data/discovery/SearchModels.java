@@ -19,6 +19,15 @@ public final class SearchModels {
         public String preferredGender;
         public String districtName;
         public String landmarkName;
+        /** roommate | landlord ("Chủ nhà cho thuê": không có % phù hợp) */
+        public String postKind;
+        /** Bài ở ghép: số người cần tìm; bài chủ nhà: số chỗ còn trống */
+        public int seekingRoommates;
+        /** Mã đối tượng phòng nhận; rỗng = không giới hạn */
+        public java.util.List<String> preferredOccupations;
+        /** null khi chưa có đánh giá */
+        public Double averageRating;
+        public int ratingCount;
         /** Chỉ có khi tìm gần trường (landmarkId) */
         public Double distanceKm;
         public Double latitude;

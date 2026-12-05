@@ -27,7 +27,9 @@ public final class RoomCardBinder {
                 PLACEHOLDERS[position % PLACEHOLDERS.length]);
 
         TextView badge = card.findViewById(R.id.tv_match_badge);
-        if (room.matchPercent != null) {
+        RoomCardExtras.bindKind(card.findViewById(R.id.tv_kind_badge), room.postKind);
+        RoomCardExtras.bindRating(card.findViewById(R.id.tv_room_rating), room.averageRating, room.ratingCount);
+        if (room.matchPercent != null && !RoomCardExtras.isLandlord(room.postKind)) {
             badge.setText(activity.getString(R.string.feed_match_badge, room.matchPercent));
         } else {
             badge.setVisibility(View.GONE);

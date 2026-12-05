@@ -18,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.roomie.R;
 import com.example.roomie.common.BottomNavHelper;
+import com.example.roomie.common.Occupations;
 import com.example.roomie.ui.search.RoomFormat;
 import com.example.roomie.ui.search.SearchCriteria;
 import com.google.android.material.slider.RangeSlider;
@@ -139,10 +140,21 @@ public class BoLocActivity extends AppCompatActivity {
                 new String[]{km(1), km(2), km(3), km(5), km(10)},
                 Arrays.asList(1, 2, null, 5, 10),
                 () -> criteria.radiusKm, v -> criteria.radiusKm = v);
-        setupChoice(R.id.group_occupation,
-                new String[]{getString(R.string.filter_any), getString(R.string.filter_occupation_student),
-                        getString(R.string.filter_occupation_worker)},
-                Arrays.asList(null, "student", "worker"),
+        setupChoice(R.id.group_post_kind,
+                new String[]{getString(R.string.filter_any), getString(R.string.filter_post_kind_roommate),
+                        getString(R.string.filter_post_kind_landlord)},
+                Arrays.asList(null, "roommate", "landlord"),
+                () -> criteria.postKind, v -> criteria.postKind = v);
+        // Đối tượng: "Bất kỳ" + 6 mã (Occupations.CODES); phòng không giới hạn đối tượng luôn khớp
+        List<String> occupationValues = new ArrayList<>();
+        occupationValues.add(null);
+        occupationValues.addAll(Occupations.CODES);
+        String[] occupationLabels = new String[occupationValues.size()];
+        occupationLabels[0] = getString(R.string.filter_any);
+        for (int i = 1; i < occupationLabels.length; i++) {
+            occupationLabels[i] = getString(Occupations.labelRes(occupationValues.get(i)));
+        }
+        setupChoice(R.id.group_occupation, occupationLabels, occupationValues,
                 () -> criteria.occupation, v -> criteria.occupation = v);
         setupChoice(R.id.group_move_in,
                 new String[]{getString(R.string.filter_any), getString(R.string.filter_move_in_now),
