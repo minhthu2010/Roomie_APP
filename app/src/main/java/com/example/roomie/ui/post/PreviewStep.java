@@ -19,6 +19,7 @@ import com.example.roomie.common.ImageLoader;
 import com.example.roomie.data.posts.PostModels;
 import com.example.roomie.data.posts.PostsApi;
 import com.example.roomie.data.remote.ApiCallback;
+import com.example.roomie.ui.media.VideoThumbs;
 import com.example.roomie.data.remote.ApiResponse;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -182,6 +183,8 @@ public class PreviewStep {
         tvRoomType.setVisibility(roomType == null ? View.GONE : View.VISIBLE);
 
         bindAmenities(p);
+        VideoThumbs.bind(activity, activity.findViewById(R.id.ll_preview_videos),
+                activity.findViewById(R.id.layout_preview_videos), p.videos); // B6
         tvDescription.setText(orElse(p.description, R.string.post_preview_no_description));
         tvRequirements.setText(requirementsText(p));
     }
