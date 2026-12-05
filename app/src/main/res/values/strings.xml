@@ -872,6 +872,7 @@
     <string name="roommate_cta_title">Đang tìm bạn cùng phòng?</string>
     <string name="roommate_cta_sub">Đăng phòng của bạn, Roomie sẽ đưa tới người có thói quen hợp với bạn.</string>
     <string name="roommate_cta_button">Đăng phòng</string>
+    <string name="roommate_cta_button_continue">Tiếp tục đăng</string>
 
     <!-- Thông báo đẩy (người A) -->
     <string name="push_channel_name">Thông báo Roomie</string>
