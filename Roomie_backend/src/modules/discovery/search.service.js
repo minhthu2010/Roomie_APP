@@ -25,6 +25,13 @@ function approxLocation(postId, lat, lng) {
   return { latitude: Math.round((lat + dLat) * 1e6) / 1e6, longitude: Math.round((lng + dLng) * 1e6) / 1e6 };
 }
 
+// Điểm đánh giá của bài (đánh giá chưa xóa, chưa bị ẩn); postIdSql = cột post_id của bài trong câu SELECT
+const ratingColumns = (postIdSql) => `
+  (SELECT ROUND(AVG(pr.rating)::numeric, 1) FROM post_reviews pr
+    WHERE pr.post_id = ${postIdSql} AND pr.deleted_at IS NULL AND NOT pr.is_hidden) AS average_rating,
+  (SELECT COUNT(*)::int FROM post_reviews pr
+    WHERE pr.post_id = ${postIdSql} AND pr.deleted_at IS NULL AND NOT pr.is_hidden) AS rating_count`;
+
 // RoomCardDto dùng chung cho Home / Tìm kiếm / Bản đồ / Đã lưu
 function toRoomCard(r, score, isSaved) {
   const area = [r.street_address, r.district_legacy || r.ward_name].filter(Boolean).join(', ');
@@ -40,6 +47,11 @@ function toRoomCard(r, score, isSaved) {
     preferredGender: r.preferred_gender,
     districtName: r.district_legacy,
     landmarkName: r.landmark_name,
+    postKind: r.post_kind,                       // 'roommate' | 'landlord' (nhãn "Chủ nhà cho thuê")
+    seekingRoommates: r.seeking_roommates,
+    preferredOccupations: r.preferred_occupations || [],
+    averageRating: r.average_rating == null ? null : Number(r.average_rating),
+    ratingCount: r.rating_count || 0,
     distanceKm: r.distance_km == null ? null : Math.round(r.distance_km * 10) / 10,
     ...approxLocation(r.post_id, r.latitude, r.longitude),
   };
@@ -54,7 +66,8 @@ function toRoomCard(r, score, isSaved) {
  *   wardCode    đúng phường/xã (mã hành chính thật)
  *   provinceCode  trong tỉnh/thành đang chọn (bỏ qua khi tìm quanh 1 điểm hoặc theo phường)
  *   minRent, maxRent, roomTypes[], gender (female|male), amenities[] (phải có đủ)
- *   moveInBy (YYYY-MM-DD), minArea (m²), maxDeposit, minSlots (số người cần), occupation (student|worker)
+ *   moveInBy (YYYY-MM-DD), minArea (m²), maxDeposit, minSlots (số người cần),
+ *   occupation (1 mã đối tượng), postKind (roommate|landlord)
  *   sort       match (mặc định) | newest | price_asc | price_desc | distance
  */
 async function searchRooms(userId, f) {
@@ -114,8 +127,11 @@ async function searchRooms(userId, f) {
   if (f.minArea != null) where.push(`r.area_m2 >= ${p(f.minArea)}`);
   if (f.maxDeposit != null) where.push(`r.deposit_amount <= ${p(f.maxDeposit)}`);
   if (f.minSlots != null) where.push(`r.seeking_roommates >= ${p(f.minSlots)}`);
-  // "Sinh viên" = phòng nhận sinh viên hoặc không giới hạn
-  if (f.occupation) where.push(`r.preferred_occupation IN ('any', ${p(f.occupation)})`);
+  // "Sinh viên" = phòng nhận sinh viên hoặc không giới hạn đối tượng (mảng rỗng)
+  if (f.occupation) {
+    where.push(`(cardinality(r.preferred_occupations) = 0 OR ${p(f.occupation)} = ANY(r.preferred_occupations))`);
+  }
+  if (f.postKind) where.push(`r.post_kind = ${p(f.postKind)}`);
   if (f.amenities.length) {
     where.push(`NOT EXISTS (
       SELECT 1 FROM amenities a
@@ -135,7 +151,8 @@ async function searchRooms(userId, f) {
   const { rows } = await db.query(
     `SELECT r.post_id, r.title, r.monthly_rent, r.address_text, r.street_address, r.district_legacy,
             r.ward_name, r.landmark_name, r.cover_image_url, r.room_type, r.preferred_gender,
-            r.latitude, r.longitude, r.first_published_at, ${distanceSql} AS distance_km
+            r.latitude, r.longitude, r.first_published_at, r.post_kind, r.seeking_roommates,
+            r.preferred_occupations, ${ratingColumns('r.post_id')}, ${distanceSql} AS distance_km
        FROM public_room_posts r
       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
       ORDER BY ${orderBy}
@@ -211,4 +228,4 @@ async function suggestLandmarks({ q, type, limit, radiusKm, provinceCode }, view
   }));
 }
 
-module.exports = { searchRooms, suggestLandmarks, toRoomCard, approxLocation, HAVERSINE_KM };
+module.exports = { searchRooms, suggestLandmarks, toRoomCard, ratingColumns, approxLocation, HAVERSINE_KM };

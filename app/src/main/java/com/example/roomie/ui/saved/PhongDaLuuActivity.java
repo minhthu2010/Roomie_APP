@@ -22,6 +22,7 @@ import com.example.roomie.data.discovery.RoomModels;
 import com.example.roomie.data.remote.ApiCallback;
 import com.example.roomie.data.remote.ApiClient;
 import com.example.roomie.ui.room.ChiTietPhongActivity;
+import com.example.roomie.ui.search.RoomCardExtras;
 import com.example.roomie.ui.search.RoomFormat;
 
 import java.util.ArrayList;
@@ -180,12 +181,14 @@ public class PhongDaLuuActivity extends AppCompatActivity {
             badge.setBackgroundResource(R.drawable.bg_badge_sage);
             badge.setTextColor(getColor(R.color.text_primary));
             card.setAlpha(0.7f);
-        } else if (r.matchPercent != null) {
+        } else if (r.matchPercent != null && !RoomCardExtras.isLandlord(r.postKind)) {
             badge.setText(getString(R.string.feed_match_badge, r.matchPercent));
         } else {
             badge.setVisibility(View.GONE);
         }
 
+        RoomCardExtras.bindKind(card.findViewById(R.id.tv_kind_badge), r.postKind);
+        RoomCardExtras.bindRating(card.findViewById(R.id.tv_room_rating), r.averageRating, r.ratingCount);
         ((TextView) card.findViewById(R.id.tv_saved_title)).setText(r.title);
         ((TextView) card.findViewById(R.id.tv_saved_address)).setText(r.addressText);
         ((TextView) card.findViewById(R.id.tv_saved_price))

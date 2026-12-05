@@ -49,6 +49,11 @@ public interface DiscoveryApi {
     @GET("room-posts/{postId}")
     Call<ApiResponse<RoomModels.RoomDetail>> getRoomDetail(@Path("postId") String postId);
 
+    /** C4: lịch sử giá công khai (mốc cũ -> mới) + meta { changePercent, direction }. */
+    @GET("room-posts/{postId}/price-history")
+    Call<com.example.roomie.data.posts.PostModels.PriceHistory> getPriceHistory(@Path("postId") String postId,
+                                                                               @Query("months") int months);
+
     @GET("room-posts/{postId}/images")
     Call<ApiResponse<RoomModels.RoomImages>> getRoomImages(@Path("postId") String postId);
 

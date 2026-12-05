@@ -4,8 +4,11 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -18,6 +21,8 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.roomie.R;
 import com.example.roomie.common.BottomNavHelper;
+import com.example.roomie.common.Occupations;
+import com.example.roomie.ui.post.PostFormat;
 import com.example.roomie.ui.search.RoomFormat;
 import com.example.roomie.ui.search.SearchCriteria;
 import com.google.android.material.slider.RangeSlider;
@@ -39,11 +44,20 @@ import java.util.function.Supplier;
 public class BoLocActivity extends AppCompatActivity {
 
     private static final float BUDGET_MAX = 10_000_000f;
+    /** Bước của thanh kéo (android:stepSize): giá trị đặt cho thanh phải là bội số của bước này */
+    private static final float BUDGET_STEP = 500_000f;
+    /** Ô nhập giá: tối đa 9 chữ số (999.999.999đ) */
+    private static final int PRICE_MAX_DIGITS = 9;
 
     private SearchCriteria criteria;
 
     private TextView tvBudget;
     private RangeSlider rangeBudget;
+    private EditText etPriceMin;
+    private EditText etPriceMax;
+    private TextView tvPriceError;
+    /** Đang cập nhật thanh kéo / ô nhập bằng code: không xử lý lại như người dùng thay đổi */
+    private boolean syncingPrice;
     // chip -> giá trị gửi API
     private final Map<Integer, String> roomTypeChips = new LinkedHashMap<>();
     private final Map<Integer, String> genderChips = new LinkedHashMap<>();
@@ -85,6 +99,9 @@ public class BoLocActivity extends AppCompatActivity {
         rangeBudget = findViewById(R.id.range_budget);
         tvRadiusNote = findViewById(R.id.tv_radius_note);
         rangeBudget.setTickVisible(false);   // bước 500.000đ tạo 20 dấu chấm trên thanh
+        etPriceMin = findViewById(R.id.et_price_min);
+        etPriceMax = findViewById(R.id.et_price_max);
+        tvPriceError = findViewById(R.id.tv_price_error);
 
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
 
@@ -95,6 +112,11 @@ public class BoLocActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btn_apply_filter).setOnClickListener(v -> {
+            if (!priceRangeValid()) {
+                tvPriceError.setVisibility(View.VISIBLE);
+                etPriceMax.requestFocus();
+                return;
+            }
             setResult(RESULT_OK, new Intent().putExtra(SearchCriteria.EXTRA, criteria));
             finish();
         });
@@ -107,7 +129,19 @@ public class BoLocActivity extends AppCompatActivity {
             criteria.minRent = min <= 0 ? null : (long) min;
             criteria.maxRent = max >= BUDGET_MAX ? null : (long) max;
             tvBudget.setText(RoomFormat.budgetLabel(this, criteria.minRent, criteria.maxRent));
+            // Kéo thanh -> cập nhật ô nhập
+            bindPriceInputs();
+            tvPriceError.setVisibility(View.GONE);
         });
+        // Nhập giá -> cập nhật thanh kéo
+        etPriceMin.addTextChangedListener(new MoneyWatcher(etPriceMin, value -> {
+            criteria.minRent = value == null || value == 0 ? null : value;
+            onPriceTyped();
+        }));
+        etPriceMax.addTextChangedListener(new MoneyWatcher(etPriceMax, value -> {
+            criteria.maxRent = value == null || value == 0 ? null : value;
+            onPriceTyped();
+        }));
 
         for (Map.Entry<Integer, String> e : roomTypeChips.entrySet()) {
             findViewById(e.getKey()).setOnClickListener(v -> {
@@ -139,10 +173,21 @@ public class BoLocActivity extends AppCompatActivity {
                 new String[]{km(1), km(2), km(3), km(5), km(10)},
                 Arrays.asList(1, 2, null, 5, 10),
                 () -> criteria.radiusKm, v -> criteria.radiusKm = v);
-        setupChoice(R.id.group_occupation,
-                new String[]{getString(R.string.filter_any), getString(R.string.filter_occupation_student),
-                        getString(R.string.filter_occupation_worker)},
-                Arrays.asList(null, "student", "worker"),
+        setupChoice(R.id.group_post_kind,
+                new String[]{getString(R.string.filter_any), getString(R.string.filter_post_kind_roommate),
+                        getString(R.string.filter_post_kind_landlord)},
+                Arrays.asList(null, "roommate", "landlord"),
+                () -> criteria.postKind, v -> criteria.postKind = v);
+        // Đối tượng: "Bất kỳ" + 6 mã (Occupations.CODES); phòng không giới hạn đối tượng luôn khớp
+        List<String> occupationValues = new ArrayList<>();
+        occupationValues.add(null);
+        occupationValues.addAll(Occupations.CODES);
+        String[] occupationLabels = new String[occupationValues.size()];
+        occupationLabels[0] = getString(R.string.filter_any);
+        for (int i = 1; i < occupationLabels.length; i++) {
+            occupationLabels[i] = getString(Occupations.labelRes(occupationValues.get(i)));
+        }
+        setupChoice(R.id.group_occupation, occupationLabels, occupationValues,
                 () -> criteria.occupation, v -> criteria.occupation = v);
         setupChoice(R.id.group_move_in,
                 new String[]{getString(R.string.filter_any), getString(R.string.filter_move_in_now),
@@ -210,11 +255,86 @@ public class BoLocActivity extends AppCompatActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private void bindAll() {
-        rangeBudget.setValues(
-                criteria.minRent != null ? (float) criteria.minRent : 0f,
-                criteria.maxRent != null ? (float) criteria.maxRent : BUDGET_MAX);
+    // ---------- Giá: thanh kéo và ô nhập đồng bộ 2 chiều ----------
+
+    /** Đặt thanh kéo theo criteria. Giá nhập lẻ (vd 2.300.000) thì thanh về bước gần nhất, criteria giữ đúng số đã nhập. */
+    private void bindPriceSlider() {
+        float min = snap(criteria.minRent != null ? criteria.minRent : 0f);
+        float max = snap(criteria.maxRent != null ? criteria.maxRent : BUDGET_MAX);
+        syncingPrice = true;
+        rangeBudget.setValues(Math.min(min, max), Math.max(min, max));
+        syncingPrice = false;
         tvBudget.setText(RoomFormat.budgetLabel(this, criteria.minRent, criteria.maxRent));
+    }
+
+    /** Ô nhập theo criteria; không giới hạn thì để trống (hiện gợi ý). */
+    private void bindPriceInputs() {
+        syncingPrice = true;
+        setMoneyText(etPriceMin, criteria.minRent);
+        setMoneyText(etPriceMax, criteria.maxRent);
+        syncingPrice = false;
+    }
+
+    private void onPriceTyped() {
+        bindPriceSlider();
+        // Đang sửa thì chỉ ẩn lỗi khi đã hợp lệ; lỗi hiện khi bấm "Xem phòng"
+        if (priceRangeValid()) tvPriceError.setVisibility(View.GONE);
+    }
+
+    private boolean priceRangeValid() {
+        return criteria.minRent == null || criteria.maxRent == null || criteria.minRent <= criteria.maxRent;
+    }
+
+    private static float snap(float value) {
+        float clamped = Math.max(0f, Math.min(BUDGET_MAX, value));
+        return Math.round(clamped / BUDGET_STEP) * BUDGET_STEP;
+    }
+
+    private static void setMoneyText(EditText et, Long value) {
+        String text = value == null ? "" : PostFormat.groupThousands(value);
+        if (!text.equals(et.getText().toString())) {
+            et.setText(text);
+            if (et.hasFocus()) et.setSelection(text.length());
+        }
+    }
+
+    /** Ô nhập tiền: chỉ giữ chữ số, tự thêm dấu chấm hàng nghìn (1.500.000), báo giá trị (null khi trống). */
+    private class MoneyWatcher implements TextWatcher {
+        private final EditText et;
+        private final Consumer<Long> onValue;
+
+        MoneyWatcher(EditText et, Consumer<Long> onValue) {
+            this.et = et;
+            this.onValue = onValue;
+        }
+
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+        @Override
+        public void afterTextChanged(Editable s) {
+            if (syncingPrice) return;
+            String digits = s.toString().replaceAll("\\D", "").replaceFirst("^0+(?=\\d)", "");
+            if (digits.length() > PRICE_MAX_DIGITS) digits = digits.substring(0, PRICE_MAX_DIGITS);
+            Long value = digits.isEmpty() ? null : Long.parseLong(digits);
+            String formatted = value == null ? "" : PostFormat.groupThousands(value);
+            if (!formatted.equals(s.toString())) {
+                syncingPrice = true;
+                et.setText(formatted);
+                et.setSelection(formatted.length());
+                syncingPrice = false;
+            }
+            onValue.accept(value);
+        }
+    }
+
+    private void bindAll() {
+        bindPriceSlider();
+        bindPriceInputs();
+        tvPriceError.setVisibility(View.GONE);
         bindChips();
         bindChoices();
     }

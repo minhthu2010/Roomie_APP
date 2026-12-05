@@ -778,8 +778,6 @@
     <string name="filter_radius_note_on">Quanh %1$s</string>
     <string name="filter_radius_km">%1$d km</string>
     <string name="filter_occupation_title">Phòng nhận</string>
-    <string name="filter_occupation_student">Sinh viên</string>
-    <string name="filter_occupation_worker">Người đi làm</string>
     <string name="filter_any">Bất kỳ</string>
     <string name="filter_move_in_title">Ngày chuyển vào</string>
     <string name="filter_move_in_now">Ở được ngay</string>
@@ -1149,6 +1147,24 @@
     <string name="review_own_post">Bạn không thể đánh giá bài đăng của chính mình</string>
     <string name="my_post_rating">★ %1$s (%2$d đánh giá)</string>
     <string name="my_post_no_rating">Chưa có đánh giá</string>
+    <!-- C2–C5: loại bài, số chỗ, đánh giá ở Khám phá / chi tiết phòng -->
+    <string name="room_kind_landlord">Chủ nhà cho thuê</string>
+    <string name="room_rating_short">★ %1$s (%2$d)</string>
+    <string name="detail_slots_left_label">Số chỗ còn trống</string>
+    <string name="detail_slots_left">Còn %1$d chỗ</string>
+    <string name="detail_reviews_title">Đánh giá</string>
+    <string name="detail_reviews_summary">★ %1$s · %2$d đánh giá</string>
+    <string name="detail_reviews_see_all">Xem tất cả</string>
+    <string name="detail_reviews_empty">Chưa có đánh giá nào cho phòng này</string>
+    <string name="filter_post_kind_title">Loại bài</string>
+    <string name="filter_post_kind_roommate">Ở ghép</string>
+    <string name="filter_post_kind_landlord">Chủ nhà cho thuê</string>
+    <!-- Bộ lọc: nhập giá (đồng bộ với thanh kéo) -->
+    <string name="filter_price_min_hint">Từ</string>
+    <string name="filter_price_max_hint">Đến</string>
+    <string name="filter_price_unit">đ</string>
+    <string name="filter_price_separator">–</string>
+    <string name="filter_price_error">Giá đến phải lớn hơn hoặc bằng giá từ</string>
 
     <!-- B6: video -->
     <string name="section_room_videos">Video</string>

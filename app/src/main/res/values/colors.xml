@@ -167,4 +167,6 @@
     <color name="card_stroke_focused">@color/color_primary</color>
     <!-- B5: sao đánh giá -->
     <color name="review_star">#F5A623</color>
+    <!-- C4: giá tăng ở chi tiết phòng (giảm dùng roomie_success) -->
+    <color name="price_up">#E8710A</color>
 </resources>
