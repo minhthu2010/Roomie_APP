@@ -170,8 +170,12 @@ async function getNearby(viewerId, postId, { radiusKm, limit }) {
 
 // ---------- Đã lưu ----------
 
+// Chủ bài không lưu bài của chính mình (app đã ẩn nút Lưu; chặn cả ở đây, giống logContactClick loại chủ bài)
 async function savePost(userId, postId) {
-  await loadPostRow(postId, userId);
+  const r = await loadPostRow(postId, userId);
+  if (r.owner_id === userId) {
+    throw new AppError(403, 'CANNOT_SAVE_OWN_POST', 'Bạn không thể lưu bài đăng của chính mình');
+  }
   await db.query('INSERT INTO saved_posts (user_id, post_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [userId, postId]);
   return { postId, isSaved: true };
 }

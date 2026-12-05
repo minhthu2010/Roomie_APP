@@ -346,11 +346,15 @@
     <string name="my_post_status_searching">Đang tìm</string>
     <string name="my_post_status_found">Đã đủ người</string>
     <string name="my_post_status_expired">Hết hạn</string>
-    <string name="my_post_action_view">Xem</string>
     <string name="my_post_action_edit">Chỉnh sửa</string>
     <string name="my_post_action_status">Đổi trạng thái</string>
-    <string name="my_post_action_hide">Ẩn</string>
     <string name="my_post_action_delete">Xóa</string>
+    <string name="my_post_action_preview">Xem như người thuê</string>
+    <string name="my_post_action_resubmit_edit">Sửa &amp; gửi lại</string>
+    <string name="my_post_action_reopen">Mở lại tin</string>
+    <string name="my_post_action_renew_short">Gia hạn</string>
+    <string name="my_post_action_hide_menu">Ẩn tin</string>
+    <string name="my_post_action_show_menu">Hiện tin</string>
     <string name="title_create_post">Tạo bài đăng</string>
     <string name="auto_save_draft">Lưu nháp tự động</string>
     <string name="step_progress_text">BƯỚC 3/6</string>
@@ -1104,7 +1108,6 @@
     <string name="my_post_sub_pending">Đang chờ quản trị viên duyệt</string>
     <string name="my_post_reason">Lý do: %1$s</string>
     <string name="my_post_menu_cd">Thao tác khác</string>
-    <string name="my_post_action_show">Hiện</string>
     <string name="my_post_renew">Gia hạn 30 ngày</string>
     <string name="my_post_renewed">Đã gia hạn đến %1$s</string>
     <string name="my_post_resubmit">Gửi duyệt lại</string>

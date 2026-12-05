@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Thẻ bài ở tab Bài đăng: bấm cả thẻ mở trang quản lý. Dưới thẻ 2 nút chia đôi ("Xem như người thuê"
+  + nút chính đổi theo trạng thái); mọi thao tác khác nằm trong menu ⋮.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -9,38 +13,28 @@
     android:orientation="vertical"
     android:padding="9dp">
 
-    <RelativeLayout
+    <!-- LinearLayout ngang (không dùng RelativeLayout): khối chữ cao theo nội dung, không bị cắt dòng cuối -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="86dp">
+        android:baselineAligned="false"
+        android:minHeight="86dp"
+        android:orientation="horizontal">
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/img_my_post"
             android:layout_width="86dp"
             android:layout_height="86dp"
-            android:layout_alignParentStart="true"
             android:scaleType="centerCrop"
             android:contentDescription="@string/section_room_photos"
             android:src="@drawable/bg_sample_room"
             app:shapeAppearanceOverlay="@style/cr8" />
 
-        <TextView
-            android:id="@+id/btn_post_menu"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:contentDescription="@string/my_post_menu_cd"
-            android:layout_alignParentEnd="true"
-            android:gravity="center"
-            android:text="⋮"
-            android:textColor="@color/text_secondary"
-            android:textSize="18sp" />
-
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            android:layout_toEndOf="@id/img_my_post"
-            android:layout_toStartOf="@id/btn_post_menu"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <!-- Nhãn trạng thái + nhãn "Chủ nhà cho thuê" (chỉ bài chủ nhà) -->
@@ -79,6 +73,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
+                android:ellipsize="end"
                 android:maxLines="2"
                 tools:text="@string/post_title_sample"
                 android:textColor="@color/text_primary"
@@ -98,7 +93,8 @@
                 android:id="@+id/tv_my_post_address"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="2"
+                android:ellipsize="end"
+                android:maxLines="1"
                 tools:text="@string/post_address_sample"
                 android:textColor="@color/text_secondary"
                 android:textSize="9sp" />
@@ -107,22 +103,59 @@
                 android:id="@+id/tv_my_post_date"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 tools:text="@string/post_created_date"
                 android:textColor="@color/text_secondary"
                 android:textSize="9sp" />
         </LinearLayout>
-    </RelativeLayout>
+
+        <TextView
+            android:id="@+id/btn_post_menu"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:contentDescription="@string/my_post_menu_cd"
+            android:gravity="center"
+            android:text="⋮"
+            android:textColor="@color/text_secondary"
+            android:textSize="18sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="34dp"
+        android:layout_height="36dp"
         android:layout_marginTop="9dp"
         android:orientation="horizontal">
 
-        <TextView android:id="@+id/btn_my_post_view" style="@style/MyPostAction" android:text="@string/my_post_action_view" />
-        <TextView android:id="@+id/btn_my_post_edit" style="@style/MyPostAction" android:layout_weight="1.35" android:text="@string/my_post_action_edit" />
-        <TextView android:id="@+id/btn_my_post_status" style="@style/MyPostAction" android:layout_weight="1.85" android:text="@string/my_post_action_status" />
-        <TextView android:id="@+id/btn_my_post_hide" style="@style/MyPostAction" android:layout_weight="0.85" android:text="@string/my_post_action_hide" />
-        <TextView android:id="@+id/btn_my_post_delete" style="@style/MyPostAction" android:layout_weight="0.85" android:layout_marginEnd="0dp" android:background="@drawable/bg_btn_cancel" android:text="@string/my_post_action_delete" android:textColor="@color/status_error" />
+        <TextView
+            android:id="@+id/btn_my_post_preview"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_cancel"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:paddingHorizontal="12dp"
+            android:text="@string/my_post_action_preview"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp" />
+
+        <!-- Chữ và hành động đặt trong BaiDangCuaToiActivity.bindPrimaryAction -->
+        <TextView
+            android:id="@+id/btn_my_post_primary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_submit"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:paddingHorizontal="16dp"
+            tools:text="@string/my_post_action_status"
+            android:textColor="@android:color/white"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
