@@ -68,7 +68,8 @@ router.post('/admin/room-posts/:postId/restore',
 
 const reportIdParams = z.object({ reportId: z.guid('Mã báo cáo không hợp lệ') });
 
-// ?status=open|submitted|under_review|resolved|rejected|all&reasonCode=&postId=&q=tiêu đề, người báo cáo, chủ bài
+// ?status=open|submitted|under_review|resolved|rejected|all&reasonCode=&postId=&target=post|review
+// &q=tiêu đề, người báo cáo, chủ bài, người viết đánh giá
 router.get('/admin/reports',
   validate({
     query: z.object({
@@ -77,6 +78,7 @@ router.get('/admin/reports',
       reasonCode: z.enum(['false_information', 'scam', 'inappropriate_content', 'duplicate', 'other'],
         { error: 'Lý do không hợp lệ' }).optional(),
       postId: z.guid('Mã bài đăng không hợp lệ').optional(),
+      target: z.enum(['post', 'review'], { error: 'Loại báo cáo không hợp lệ' }).optional(), // B5
       q: z.string().trim().max(100, 'Từ khóa tối đa 100 ký tự').optional(),
       page: z.coerce.number().int().min(1).optional(),
       limit: z.coerce.number().int().min(1).max(50).optional(),
@@ -92,7 +94,8 @@ router.get('/admin/reports/:reportId', validate({ params: reportIdParams }), asy
   ok(res, await reports.getReport(req.valid.params.reportId));
 });
 
-// hidePost = true: ẩn luôn bài và đóng các báo cáo đang mở khác của bài; resolutionNote là lý do chủ bài thấy
+// hidePost = true: ẩn luôn bài và đóng các báo cáo bài đang mở khác của bài; resolutionNote là lý do chủ bài thấy
+// hideReview = true (B5, chỉ báo cáo đánh giá): đặt is_hidden cho đánh giá và đóng các báo cáo đang mở khác của nó
 router.patch('/admin/reports/:reportId',
   validate({
     params: reportIdParams,
@@ -101,10 +104,15 @@ router.patch('/admin/reports/:reportId',
       resolutionNote: z.string({ error: 'Ghi chú không hợp lệ' }).trim().max(500, 'Ghi chú tối đa 500 ký tự')
         .transform((v) => v || undefined).optional(),
       hidePost: z.boolean({ error: 'hidePost phải là true hoặc false' }).default(false),
+      hideReview: z.boolean({ error: 'hideReview phải là true hoặc false' }).default(false),
       expectedUpdatedAt,
     }, { error: 'Thiếu nội dung xử lý' })
       .refine((b) => !b.hidePost || b.status === 'resolved',
         { message: 'Chỉ ẩn bài khi báo cáo được xử lý', path: ['hidePost'] })
+      .refine((b) => !b.hideReview || b.status === 'resolved',
+        { message: 'Chỉ ẩn đánh giá khi báo cáo được xử lý', path: ['hideReview'] })
+      .refine((b) => !(b.hidePost && b.hideReview),
+        { message: 'Không thể vừa ẩn bài vừa ẩn đánh giá', path: ['hideReview'] })
       .refine((b) => !b.hidePost || (b.resolutionNote || '').length >= 5,
         { message: 'Lý do ẩn bài cần ít nhất 5 ký tự', path: ['resolutionNote'] }),
   }),
