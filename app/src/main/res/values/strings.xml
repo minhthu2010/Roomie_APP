@@ -131,9 +131,8 @@
     <!-- Quiz Intro Strings -->
     <string name="quiz_intro_step">BƯỚC 3 · TƯƠNG THÍCH</string>
     <string name="quiz_intro_title">Hiểu nhau trước khi ở chung</string>
-    <string name="quiz_intro_banner_text">8 câu hỏi · khoảng 3 phút</string>
+    <string name="quiz_intro_banner_text">Bài kiểm tra thói quen sống</string>
     <string name="quiz_intro_banner_format">%1$d câu hỏi · khoảng %2$d phút</string>
-    <string name="quiz_intro_banner_sub">Không có đáp án đúng hay sai — chỉ cần chọn điều giống bạn nhất.</string>
     <string name="quiz_intro_heading">Tìm người có nhịp sống hợp với bạn</string>
     <string name="quiz_intro_desc">Câu trả lời giúp Roomie tính mức phù hợp về giờ giấc, việc nhà, hút thuốc &amp; thú cưng, chi tiêu chung và giao tiếp.</string>
     <string name="quiz_retest_title">Có thể làm lại bất cứ lúc nào</string>
@@ -144,8 +143,9 @@
     <!-- Quiz Question Header Strings -->
     <string name="quiz_header_subtitle">THIẾT LẬP HỒ SƠ MỚI</string>
     <string name="quiz_header_title">Phong cách sống</string>
-    <string name="quiz_time_left">Còn khoảng 3 phút</string>
-    <string name="quiz_time_left_format">Còn khoảng %1$d phút</string>
+    <string name="quiz_retake_subtitle">HỒ SƠ THÓI QUEN</string>
+    <string name="quiz_room_subtitle">BÀI ĐĂNG PHÒNG</string>
+    <string name="quiz_room_title">Nếp sống ở phòng</string>
     <string name="quiz_instruction">Chọn điều giống bạn nhất khi sống chung.</string>
     <string name="btn_next">Tiếp tục →</string>
     <string name="btn_finish">Hoàn tất</string>
@@ -155,10 +155,10 @@
     <string name="quiz_success_title">Hoàn tất bài kiểm tra</string>
     <string name="quiz_success_heading">Xong rồi, %1$s!</string>
     <string name="quiz_success_subtext">Hồ sơ thói quen đã sẵn sàng để tìm phòng và người ở cùng phù hợp.</string>
-    <string name="stat_questions_answered">8/8</string>
+    <string name="stat_questions_answered">—</string>
     <string name="stat_questions_label">câu đã trả lời</string>
-    <string name="stat_time_taken">2:34</string>
-    <string name="stat_time_label">thời gian hoàn tất</string>
+    <string name="stat_time_taken">—</string>
+    <string name="stat_time_label">thời gian làm bài</string>
     <string name="stat_saved_status">Đã lưu</string>
     <string name="stat_saved_label">vào hồ sơ</string>
     <string name="quiz_next_steps_title">Roomie sẽ làm gì tiếp theo?</string>
