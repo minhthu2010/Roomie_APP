@@ -7,7 +7,17 @@ import { formatMoney, ModerationBadges, POST_KINDS, PostKindBadge, ROOM_TYPES } 
 // B: duyệt bài đăng (API trong Roomie_backend/src/modules/posts/admin.routes.js)
 export const LISTING = { searching: 'Đang tìm người', filled: 'Đã đủ người', hidden: 'Đã ẩn', expired: 'Hết hạn' };
 const GENDERS = { any: 'Không quan trọng', female: 'Nữ', male: 'Nam' };
-const OCCUPATIONS = { any: 'Không quan trọng', student: 'Sinh viên', worker: 'Người đi làm' };
+// Thứ tự trùng với backend (src/modules/posts/occupations.js)
+const OCCUPATIONS = {
+  student: 'Sinh viên', worker: 'Người đi làm', freelancer: 'Làm tự do / làm việc tại nhà',
+  couple: 'Cặp đôi', family: 'Gia đình nhỏ', elderly: 'Người cao tuổi',
+};
+// Mảng rỗng = không yêu cầu; backend cũ chưa có mảng thì dựa vào preferredOccupation
+const occupationText = (post) => {
+  const codes = post.preferredOccupations
+    ?? (post.preferredOccupation && post.preferredOccupation !== 'any' ? [post.preferredOccupation] : []);
+  return codes.length ? codes.map((c) => OCCUPATIONS[c] || c).join(', ') : 'Không yêu cầu';
+};
 const ACTIONS = {
   submitted: 'Gửi duyệt', material_edit_submitted: 'Sửa bài, chờ duyệt lại', approved: 'Duyệt bài',
   rejected: 'Từ chối', hidden_by_admin: 'Ẩn bài', restored_by_admin: 'Khôi phục bài',
@@ -217,7 +227,7 @@ export default function PostDetail() {
       <Section title="Bạn cùng phòng và liên hệ">
         <InfoTable rows={[
           ['Giới tính', GENDERS[post.preferredGender]],
-          ['Nghề nghiệp', OCCUPATIONS[post.preferredOccupation]],
+          ['Đối tượng', occupationText(post)],
           ['Hút thuốc', allowed(post.smokingAllowed)],
           ['Thú cưng', allowed(post.petsAllowed)],
           ['Mong muốn khác', post.roommateExpectations],
