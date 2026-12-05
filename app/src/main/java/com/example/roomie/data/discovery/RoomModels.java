@@ -1,5 +1,7 @@
 package com.example.roomie.data.discovery;
 
+import com.example.roomie.data.posts.PostModels;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,6 +45,8 @@ public final class RoomModels {
         public boolean canContact;
         public List<Amenity> amenities = new ArrayList<>();
         public List<Image> images = new ArrayList<>();
+        /** C6: video của bài (B6); có thể rỗng */
+        public List<PostModels.PostVideo> videos = new ArrayList<>();
         public Integer matchPercent;
         public boolean isSaved;
         public int savedCount;
@@ -95,6 +99,8 @@ public final class RoomModels {
         public String addressText;
         public String ownerName;
         public List<Image> images = new ArrayList<>();
+        /** C6: video hiện sau ảnh trong thư viện */
+        public List<PostModels.PostVideo> videos = new ArrayList<>();
     }
 
     /** Phòng đã lưu = RoomCard + trạng thái bài */

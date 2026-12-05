@@ -1192,4 +1192,9 @@
     <string name="cd_play_video">Phát video %1$s</string>
     <string name="cd_close_video">Đóng video</string>
     <string name="video_play_failed">Không phát được video. Kiểm tra mạng rồi thử lại.</string>
+    <!-- C6: video trong thư viện ảnh phòng -->
+    <string name="gallery_caption_video">Video %1$s · %2$d trong %3$d</string>
+    <string name="gallery_play_video">Phát video</string>
+    <string name="detail_view_all_media">Xem tất cả %1$d ảnh · %2$d video</string>
+    <string name="detail_view_all_videos">Xem %1$d video phòng</string>
 </resources>
