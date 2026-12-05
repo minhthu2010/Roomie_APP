@@ -116,7 +116,7 @@
     <string name="label_bio">Giới thiệu ngắn</string>
     <string name="hint_bio">Nhập vài dòng giới thiệu về bạn</string>
     <string name="label_budget">Ngân sách / tháng</string>
-    <string name="hint_budget">Nhập ngân sách mỗi tháng</string>
+    <string name="hint_budget">VD: 4.000.000</string>
     <string name="label_move_in_date">Ngày chuyển vào</string>
     <string name="hint_move_in_date">Chọn thời gian</string>
     <string name="label_looking_for">Bạn đang muốn tìm gì?</string>

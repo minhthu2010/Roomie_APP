@@ -16,8 +16,6 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -77,34 +75,67 @@ final class ProfileUi {
         return android.text.TextUtils.join(" · ", parts);
     }
 
-    // ---------- Ngân sách: "2–4 triệu" <-> budgetMin/budgetMax ----------
+    // ---------- Ngân sách / tháng: một số tiền, nhập giống ô giá thuê ở màn đăng bài ----------
 
-    private static final Pattern NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)?");
+    private static final long MAX_BUDGET = 1_000_000_000L;
 
-    /** Trả về {min, max} theo VND; số nhỏ hơn 1000 được hiểu là triệu. null nếu không đọc được. */
-    static long[] parseBudget(String text) {
-        if (text == null) return null;
-        Matcher m = NUMBER.matcher(text);
-        List<Long> values = new ArrayList<>();
-        while (m.find() && values.size() < 2) {
-            double n = Double.parseDouble(m.group().replace(',', '.'));
-            values.add(Math.round(n < 1000 ? n * 1_000_000 : n));
-        }
-        if (values.isEmpty()) return null;
-        if (values.size() == 1) return new long[]{0, values.get(0)};
-        return new long[]{Math.min(values.get(0), values.get(1)), Math.max(values.get(0), values.get(1))};
+    /** Chỉ còn chữ số (bỏ dấu chấm, " đ"). */
+    static String budgetDigits(String text) {
+        return text == null ? "" : text.replaceAll("[^0-9]", "");
     }
 
-    static String formatBudget(Long min, Long max) {
+    /** Số tiền từ chữ số; null nếu quá dài / vượt 1 tỷ. */
+    static Long parseBudget(String digits) {
+        if (digits == null || digits.isEmpty() || digits.length() > 10) return null;
+        long value = Long.parseLong(digits);
+        return value > MAX_BUDGET ? null : value;
+    }
+
+    /** "4.000.000 đ" (hồ sơ cũ lưu khoảng thì hiện mức tối đa). */
+    static String formatBudget(Long max) {
         if (max == null) return null;
-        String maxText = millions(max);
-        if (min == null || min == 0) return "Dưới " + maxText + " triệu";
-        return millions(min) + "–" + maxText + " triệu";
+        return String.format(Locale.US, "%,d", max).replace(',', '.') + " đ";
     }
 
-    private static String millions(long vnd) {
-        double m = vnd / 1_000_000.0;
-        return m == Math.floor(m) ? String.valueOf((long) m) : String.format(Locale.US, "%.1f", m);
+    /**
+     * Gõ tới đâu thêm dấu chấm tới đó ("4.500.000"); rời ô thì thêm " đ".
+     * Định dạng ngay khi gõ vì bấm ra vùng trống, Android không bỏ con trỏ khỏi ô.
+     */
+    static void setupBudgetField(android.widget.EditText field) {
+        android.text.TextWatcher watcher = new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                String want = budgetText(s.toString(), field.hasFocus());
+                if (want.equals(s.toString())) return;
+                field.removeTextChangedListener(this);
+                field.setText(want);
+                field.setSelection(field.hasFocus() ? want.length() : 0);
+                field.addTextChangedListener(this);
+            }
+        };
+        field.addTextChangedListener(watcher);
+        field.setOnFocusChangeListener((v, hasFocus) -> {
+            field.removeTextChangedListener(watcher);
+            String want = budgetText(field.getText().toString(), hasFocus);
+            field.setText(want);
+            if (hasFocus) field.setSelection(want.length());
+            field.addTextChangedListener(watcher);
+        });
+    }
+
+    /** "4500000" -> "4.500.000" khi đang gõ, "4.500.000 đ" khi không ở trong ô. */
+    private static String budgetText(String text, boolean editing) {
+        String digits = budgetDigits(text);
+        if (digits.isEmpty()) return "";
+        if (digits.length() > 15) digits = digits.substring(0, 15);
+        String grouped = String.format(Locale.US, "%,d", Long.parseLong(digits)).replace(',', '.');
+        return editing ? grouped : grouped + " đ";
     }
 
     // ---------- Ngày: dd/MM/yyyy (UI) <-> yyyy-MM-dd (API) ----------

@@ -400,14 +400,100 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
+        <!-- Divider with "HOẶC" -->
+        <RelativeLayout
+            android:id="@+id/layout_divider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/btn_register"
+            android:layout_marginTop="24dp">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="12dp"
+                android:layout_toStartOf="@id/tv_divider_text"
+                android:background="@color/card_border" />
+
+            <TextView
+                android:id="@+id/tv_divider_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:letterSpacing="0.05"
+                android:text="@string/divider_or"
+                android:textColor="@color/text_subtitle"
+                android:textSize="12sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="12dp"
+                android:layout_toEndOf="@id/tv_divider_text"
+                android:background="@color/card_border" />
+
+        </RelativeLayout>
+
+        <!-- Google Login Button -->
+        <RelativeLayout
+            android:id="@+id/btn_google_register"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_below="@id/layout_divider"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_button_google"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@string/btn_google_login"
+                    android:src="@drawable/ic_google" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/btn_google_login"
+                    android:textColor="@color/text_title"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </RelativeLayout>
+
+        <!-- Đăng nhập Google không có ô tick: bấm tiếp tục nghĩa là đồng ý -->
+        <TextView
+            android:id="@+id/tv_google_policy_notice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/btn_google_register"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="@string/google_policy_notice"
+            android:textColor="@color/text_subtitle"
+            android:textSize="12sp" />
+
         <!-- Footer Link (Đã có tài khoản? Đăng nhập) -->
         <LinearLayout
             android:id="@+id/layout_footer_login"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_below="@id/btn_register"
+            android:layout_below="@id/tv_google_policy_notice"
             android:layout_centerHorizontal="true"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="24dp"
             android:layout_marginBottom="16dp"
             android:orientation="horizontal">
 
