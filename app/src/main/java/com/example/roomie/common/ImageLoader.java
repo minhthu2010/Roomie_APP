@@ -32,4 +32,15 @@ public final class ImageLoader {
         }
         Glide.with(view).load(url).placeholder(placeholderRes).error(placeholderRes).centerCrop().into(view);
     }
+
+    /** Như {@link #load} nhưng hiện trọn ảnh, không cắt (ảnh dọc ở Thư viện ảnh phòng). */
+    public static void loadFit(ImageView view, String path, int placeholderRes) {
+        String url = resolveUrl(path);
+        if (url == null) {
+            Glide.with(view).clear(view);
+            view.setImageResource(placeholderRes);
+            return;
+        }
+        Glide.with(view).load(url).placeholder(placeholderRes).error(placeholderRes).fitCenter().into(view);
+    }
 }
