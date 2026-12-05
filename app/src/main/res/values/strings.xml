@@ -1112,4 +1112,41 @@
     <string name="post_edit_subtitle">Thay đổi được lưu khi chuyển bước</string>
     <string name="post_edit_done">Xong</string>
     <string name="post_edit_exit_title">Lưu thay đổi trước khi thoát?</string>
+
+    <!-- B5: đánh giá -->
+    <string name="title_reviews">Đánh giá</string>
+    <string name="title_report_review">Báo cáo đánh giá</string>
+    <string name="review_count">%1$d đánh giá</string>
+    <string name="review_star_label">%1$d ★</string>
+    <string name="reviews_empty">Chưa có đánh giá nào</string>
+    <string name="reviews_load_failed">Không tải được đánh giá · Thử lại</string>
+    <string name="reviews_missing_post">Không tìm thấy bài đăng</string>
+    <string name="review_write">Viết đánh giá</string>
+    <string name="review_edit_mine">Sửa đánh giá của bạn</string>
+    <string name="review_hidden_notice">Đánh giá của bạn đã bị ẩn do vi phạm quy định nên không thể sửa hoặc xóa.</string>
+    <string name="review_edited">(đã chỉnh sửa)</string>
+    <string name="review_date_edited">%1$s %2$s</string>
+    <string name="review_no_name">Người dùng Roomie</string>
+    <string name="review_mine_badge">Đánh giá của bạn</string>
+    <string name="review_menu_report">Báo cáo</string>
+    <string name="review_menu_edit">Sửa</string>
+    <string name="review_menu_delete">Xóa</string>
+    <string name="cd_review_more">Tùy chọn đánh giá</string>
+    <string name="cd_review_rating">%1$d trên 5 sao</string>
+    <string name="review_sheet_title_new">Viết đánh giá</string>
+    <string name="review_sheet_title_edit">Sửa đánh giá</string>
+    <string name="review_sheet_rating_label">Bạn chấm phòng này mấy sao? *</string>
+    <string name="review_rating_required">Vui lòng chọn số sao</string>
+    <string name="review_comment_hint">Nhận xét (không bắt buộc)</string>
+    <string name="review_comment_too_long">Nhận xét tối đa %1$d ký tự</string>
+    <string name="review_submit">Gửi</string>
+    <string name="review_delete">Xóa</string>
+    <string name="review_delete_confirm_title">Xóa đánh giá?</string>
+    <string name="review_delete_confirm">Đánh giá của bạn sẽ bị xóa khỏi bài này.</string>
+    <string name="review_saved">Đã gửi đánh giá</string>
+    <string name="review_updated">Đã cập nhật đánh giá</string>
+    <string name="review_deleted">Đã xóa đánh giá</string>
+    <string name="review_own_post">Bạn không thể đánh giá bài đăng của chính mình</string>
+    <string name="my_post_rating">★ %1$s (%2$d đánh giá)</string>
+    <string name="my_post_no_rating">Chưa có đánh giá</string>
 </resources>

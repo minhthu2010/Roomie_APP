@@ -43,8 +43,13 @@ import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
 import retrofit2.Call;
 
-/** Form báo cáo bài đăng. Extra bắt buộc: ChiTietPhongActivity.EXTRA_POST_ID. */
+/**
+ * Form báo cáo bài đăng. Extra bắt buộc: ChiTietPhongActivity.EXTRA_POST_ID.
+ * B5: thêm {@link #EXTRA_REVIEW_ID} để báo cáo một đánh giá trong bài đó (thẻ phòng vẫn là bài chứa đánh giá).
+ */
 public class BaoCaoBaiDangActivity extends AppCompatActivity {
+
+    public static final String EXTRA_REVIEW_ID = "REVIEW_ID";
 
     private static final int MAX_PHOTOS = 3;
     private static final String STATE_REASON = "reason";
@@ -68,6 +73,7 @@ public class BaoCaoBaiDangActivity extends AppCompatActivity {
     private EditText edtDescription;
     private View btnSubmit;
     private String postId;
+    @Nullable private String reviewId;
     @Nullable private String reason;
     @Nullable private Call<?> submitCall;
     private boolean submitting;
@@ -84,8 +90,10 @@ public class BaoCaoBaiDangActivity extends AppCompatActivity {
             return insets;
         });
 
+        reviewId = getIntent().getStringExtra(EXTRA_REVIEW_ID);
         View headerBar = findViewById(R.id.header_bar);
-        ((TextView) headerBar.findViewById(R.id.tv_header_title)).setText(R.string.title_report_post);
+        ((TextView) headerBar.findViewById(R.id.tv_header_title)).setText(
+                reviewId != null ? R.string.title_report_review : R.string.title_report_post);
         headerBar.findViewById(R.id.btn_back).setOnClickListener(v -> finish());
         findViewById(R.id.btn_cancel).setOnClickListener(v -> finish());
 
@@ -248,7 +256,8 @@ public class BaoCaoBaiDangActivity extends AppCompatActivity {
                     "images", file.getName(), RequestBody.create(file, PhotoCompressor.JPEG)));
         }
         Call<ApiResponse<PostModels.Report>> call = ApiClient.create(this, PostsApi.class).createReport(
-                RequestBody.create(postId, TEXT), RequestBody.create(reasonCode, TEXT),
+                RequestBody.create(postId, TEXT), reviewId == null ? null : RequestBody.create(reviewId, TEXT),
+                RequestBody.create(reasonCode, TEXT),
                 description.isEmpty() ? null : RequestBody.create(description, TEXT), parts);
         submitCall = call;
         call.enqueue(new ApiCallback<PostModels.Report>(this) {

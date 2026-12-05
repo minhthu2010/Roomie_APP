@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import okhttp3.MediaType;
@@ -34,6 +35,54 @@ public final class PostModels {
     public static class PriceMeta {
         public Double changePercent; // null khi chưa có mốc hoặc giá đầu = 0
         public String direction;     // up | down | same
+    }
+
+    // ---------- B5: đánh giá ----------
+
+    /**
+     * GET /room-posts/:postId/reviews trả { data: [...], meta: { page, limit, total, averageRating, ratingCount,
+     * distribution } }. Không dùng ApiResponse vì meta có thêm phần tóm tắt sao.
+     */
+    public static class ReviewList {
+        public List<Review> data;
+        public ReviewMeta meta;
+    }
+
+    public static class ReviewMeta {
+        public int page;
+        public int limit;
+        public int total;
+        public Double averageRating;               // null khi chưa có đánh giá
+        public int ratingCount;
+        public Map<String, Integer> distribution;  // khóa "1".."5"
+    }
+
+    public static class Review {
+        public String reviewId;
+        public int rating;                          // 1..5
+        public String comment;                      // có thể null
+        public Reviewer reviewer;
+        public String createdAt;                    // ISO UTC; hiển thị theo giờ Việt Nam
+        public String updatedAt;
+        public boolean isMine;
+        /** Chỉ có ở GET /reviews/me và kết quả PUT: đánh giá đã bị admin ẩn. */
+        public boolean isHidden;
+    }
+
+    public static class Reviewer {
+        public String displayName;
+        public String avatarUrl;
+    }
+
+    /** Body PUT /room-posts/:postId/reviews/me. comment = null thì Gson không gửi (server hiểu là không có nhận xét). */
+    public static class ReviewRequest {
+        public final int rating;
+        public final String comment;
+
+        public ReviewRequest(int rating, String comment) {
+            this.rating = rating;
+            this.comment = comment;
+        }
     }
 
     public static class Amenity {
@@ -102,6 +151,9 @@ public final class PostModels {
         public boolean canRenew;
         public int interestedCount;
         public int savedCount;
+        // B5: điểm đánh giá (không tính đánh giá đã xóa / bị ẩn)
+        public Double averageRating;        // null khi chưa có đánh giá
+        public int ratingCount;
         /** Chỉ có ở kết quả PATCH: lần sửa này làm bài đã duyệt phải duyệt lại. */
         public Boolean requiresReapproval;
     }

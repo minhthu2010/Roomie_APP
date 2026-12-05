@@ -219,6 +219,12 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- B5: danh sách đánh giá của một bài -->
+        <activity
+            android:name=".ui.review.DanhGiaPhongActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Report Submitted Activity -->
         <activity
             android:name=".ui.report.DaGuiBaoCaoActivity"

@@ -40,6 +40,8 @@ import com.example.roomie.data.remote.ApiClient;
 import com.example.roomie.ui.post.PostFlowActivity;
 import com.example.roomie.ui.post.PostFormat;
 import com.example.roomie.ui.post.PreviewStep;
+import com.example.roomie.ui.review.DanhGiaPhongActivity;
+import com.example.roomie.ui.review.ReviewFormat;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
@@ -281,6 +283,7 @@ public class MyPostDetailActivity extends AppCompatActivity {
         ImageLoader.load(findViewById(R.id.iv_my_post_hero), coverUrl(p), R.drawable.bg_sample_room);
         setText(R.id.tv_status_pill, getString(MyPostUi.statusLabel(p.moderationStatus, p.listingStatus, p.isExpired)));
         setText(R.id.tv_my_post_interested, getString(R.string.my_post_interested, p.interestedCount));
+        bindRating(p);
         setText(R.id.tv_my_post_detail_title, MyPostUi.orElse(this, p.title, R.string.post_preview_no_title));
         setText(R.id.tv_my_post_detail_price, MyPostUi.price(this, p.monthlyRent));
         setText(R.id.tv_my_post_detail_address, MyPostUi.orElse(this, p.addressText, R.string.post_preview_no_address));
@@ -319,6 +322,16 @@ public class MyPostDetailActivity extends AppCompatActivity {
         setVisible(R.id.btn_resubmit_post, rejected);
         setVisible(R.id.btn_renew_post, p.canRenew);
         setVisible(R.id.btn_manage_status, approved);
+    }
+
+    /** B5: "★ 4,5 (12 đánh giá)" hoặc "Chưa có đánh giá"; chỉ với bài đã duyệt. */
+    private void bindRating(PostModels.MyPost p) {
+        TextView chip = findViewById(R.id.tv_my_post_rating);
+        boolean approved = MyPostUi.APPROVED.equals(p.moderationStatus);
+        chip.setVisibility(approved ? View.VISIBLE : View.GONE);
+        chip.setText(p.ratingCount > 0 && p.averageRating != null
+                ? getString(R.string.my_post_rating, ReviewFormat.rating(p.averageRating), p.ratingCount)
+                : getString(R.string.my_post_no_rating));
     }
 
     private void bindStatus(PostModels.MyPost p) {
@@ -401,6 +414,8 @@ public class MyPostDetailActivity extends AppCompatActivity {
 
         // Chi tiết
         findViewById(R.id.btn_edit_post).setOnClickListener(v -> openEdit());
+        findViewById(R.id.tv_my_post_rating).setOnClickListener(v ->
+                startActivity(DanhGiaPhongActivity.intent(this, postId, true)));
         findViewById(R.id.btn_manage_status).setOnClickListener(v -> show(SCREEN_STATUS));
         findViewById(R.id.btn_delete_post).setOnClickListener(v -> show(SCREEN_DELETE));
         findViewById(R.id.btn_renew_post).setOnClickListener(v -> renew());
