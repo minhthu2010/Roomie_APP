@@ -2,6 +2,7 @@ const db = require('../../db');
 const AppError = require('../../common/AppError');
 const { removeUploadedFiles } = require('../../common/upload');
 const { normalizePhone, isValidPhone } = require('./phone');
+const { normalizeOccupations, legacyOccupation, fromLegacyOccupation } = require('./occupations');
 
 const MAX_DRAFTS = 10;
 // Thời hạn hiển thị của bài khi duyệt / gia hạn (bước 8, 9, 13 dùng chung)
@@ -31,7 +32,6 @@ const POST_FIELDS = {
   currentOccupants: 'current_occupants',
   seekingRoommates: 'seeking_roommates',
   preferredGender: 'preferred_gender',
-  preferredOccupation: 'preferred_occupation',
   smokingAllowed: 'smoking_allowed',
   petsAllowed: 'pets_allowed',
   roommateExpectations: 'roommate_expectations',
@@ -150,7 +150,8 @@ async function buildPostDetail(r, client = db) {
     amenityCodes: amenities.rows.map((a) => a.amenity_code),
     // bước 3
     preferredGender: r.preferred_gender,
-    preferredOccupation: r.preferred_occupation,
+    preferredOccupations: normalizeOccupations(r.preferred_occupations || []), // thứ tự cố định
+    preferredOccupation: r.preferred_occupation, // cũ, giữ cho tới khi C chuyển xong
     smokingAllowed: r.smoking_allowed,
     petsAllowed: r.pets_allowed,
     roommateExpectations: r.roommate_expectations,
@@ -246,6 +247,14 @@ async function updateMyPost(postId, userId, input) {
       if (input[key] !== undefined) setColumn(column, input[key]);
     }
     if (postKind === 'landlord' && post.current_occupants !== null) setColumn('current_occupants', null);
+    // Đối tượng: ghi mảng (đã bỏ trùng, sắp thứ tự) và cột cũ cùng lúc
+    const occupations = input.preferredOccupations !== undefined
+      ? normalizeOccupations(input.preferredOccupations)
+      : input.preferredOccupation !== undefined ? fromLegacyOccupation(input.preferredOccupation) : undefined;
+    if (occupations !== undefined) {
+      setColumn('preferred_occupations', occupations);
+      setColumn('preferred_occupation', legacyOccupation(occupations));
+    }
     const location = await resolveLocation(post, input, c);
     if (location) {
       setColumn('province_code', location.provinceCode);

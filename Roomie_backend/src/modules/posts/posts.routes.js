@@ -6,6 +6,7 @@ const { requireAuth } = require('../../middleware/auth');
 const posts = require('./posts.service');
 const images = require('./images.service');
 const { VN_PHONE, normalizePhone } = require('./phone');
+const { OCCUPATION_CODES } = require('./occupations');
 const { uploadImages } = require('../../common/upload');
 
 // Chữ: cắt khoảng trắng, chuỗi rỗng => null (app gửi "" để xóa nội dung ô)
@@ -50,7 +51,13 @@ const updatePostBody = z.object({
   amenityCodes: z.array(z.string().min(1).max(50)).max(30).optional(),
   // bước 3: bạn cùng phòng & liên hệ
   preferredGender: z.enum(['any', 'female', 'male']).optional(),
+  // Cũ (app bản trước): vẫn nhận, service đổi sang mảng. Gửi cả hai thì lấy preferredOccupations.
   preferredOccupation: z.enum(['any', 'student', 'worker']).optional(),
+  // Nhiều đối tượng; mảng rỗng = "Không yêu cầu"
+  preferredOccupations: z.array(z.enum(OCCUPATION_CODES, { error: 'Đối tượng không hợp lệ' }))
+    .max(OCCUPATION_CODES.length, `Tối đa ${OCCUPATION_CODES.length} đối tượng`)
+    .refine((codes) => new Set(codes).size === codes.length, 'Đối tượng bị trùng')
+    .optional(),
   smokingAllowed: z.boolean().nullable().optional(),   // chip "Không hút thuốc" => false
   petsAllowed: z.boolean().nullable().optional(),
   roommateExpectations: text(1000, 'Mong muốn về bạn cùng phòng'),
