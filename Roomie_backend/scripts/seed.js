@@ -33,8 +33,16 @@ const IDS = {
       await c.query(`INSERT INTO user_roles (user_id, role_id)
                      SELECT $1, role_id FROM roles WHERE role_code = 'user' ON CONFLICT DO NOTHING`, [id]);
     }
-    await c.query(`INSERT INTO user_roles (user_id, role_id)
-                   SELECT $1, role_id FROM roles WHERE role_code = 'admin' ON CONFLICT DO NOTHING`, [IDS.admin]);
+    // Mật khẩu mẫu nằm công khai trong repo: chỉ cho admin@roomie.test quyền quản trị khi dev.
+    // Server thật (NODE_ENV=production) tạo admin bằng `npm run create-admin`.
+    if (process.env.NODE_ENV === 'production') {
+      await c.query(`DELETE FROM user_roles
+                      WHERE user_id = $1 AND role_id = (SELECT role_id FROM roles WHERE role_code = 'admin')`,
+      [IDS.admin]);
+    } else {
+      await c.query(`INSERT INTO user_roles (user_id, role_id)
+                     SELECT $1, role_id FROM roles WHERE role_code = 'admin' ON CONFLICT DO NOTHING`, [IDS.admin]);
+    }
 
     const posts = [
       ['10000000-0000-0000-0000-000000000001', 'Phòng sáng thoáng, ở ghép cùng 2 bạn nữ', 'shared_room', 3200000, '27169', '268 Lý Thường Kiệt', 10.7725, 106.6580],
