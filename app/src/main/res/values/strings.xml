@@ -1005,8 +1005,10 @@
     <string name="post_location_error_ward_needs_province">Vui lòng chọn tỉnh/thành trước</string>
     <string name="post_location_error_street">Vui lòng nhập số nhà, tên đường</string>
     <string name="post_location_error_pin">Chưa chọn vị trí: kéo bản đồ hoặc chọn một gợi ý địa chỉ</string>
-    <string name="post_location_far_title">Vị trí ghim cách xa phường đã chọn, bạn chắc chứ?</string>
-    <string name="post_location_far_message">Ghim đang cách tâm %1$s khoảng %2$s km.</string>
+    <string name="post_location_far_title">Vị trí ghim có thể không thuộc phường đã chọn</string>
+    <string name="post_location_far_message">Ghim trên bản đồ đang cách tâm %1$s khoảng %2$s km. Hãy kiểm tra lại phường/xã đã chọn, hoặc kéo bản đồ tới đúng vị trí phòng.
+
+Nếu phòng đúng là ở đây, bạn có thể vẫn lưu.</string>
     <string name="post_location_far_fix">Sửa lại</string>
     <string name="post_location_far_keep">Vẫn lưu</string>
     <string name="post_location_permission_denied">Bạn chưa cho phép Roomie truy cập vị trí. Hãy chọn địa chỉ hoặc kéo bản đồ.</string>

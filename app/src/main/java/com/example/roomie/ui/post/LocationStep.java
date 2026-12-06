@@ -447,13 +447,16 @@ class LocationStep {
         return out;
     }
 
-    /** Khoảng cách (km) từ ghim tới tâm phường nếu xa hơn {@link PostFormat#FAR_FROM_WARD_KM} (5 km); không xa hoặc không biết tâm phường thì null. */
+    /**
+     * Khoảng cách (km) từ ghim tới tâm phường/xã đã chọn nếu vượt ngưỡng {@link PostFormat#farThresholdKm}
+     * (phường 5 km, xã / đặc khu 15 km); không xa hoặc không biết tâm phường thì null.
+     */
     @Nullable
     Double farFromWardKm() {
         if (!pinChosen || wardLat == null || wardLng == null) return null;
         currentPin();
         double km = PostFormat.distanceKm(pinLat, pinLng, wardLat, wardLng);
-        return km > PostFormat.FAR_FROM_WARD_KM ? km : null;
+        return km > PostFormat.farThresholdKm(wardName) ? km : null;
     }
 
     @Nullable

@@ -79,6 +79,21 @@ public class PostFormatTest {
     }
 
     @Test
+    public void farThresholdByUnitType() {
+        assertEquals(PostFormat.FAR_FROM_WARD_KM, PostFormat.farThresholdKm("Phường Bến Thành"), 0);
+        assertEquals(PostFormat.FAR_FROM_COMMUNE_KM, PostFormat.farThresholdKm("Xã Bình Chánh"), 0);
+        assertEquals(PostFormat.FAR_FROM_COMMUNE_KM, PostFormat.farThresholdKm(" xã Tân Nhựt"), 0);
+        assertEquals(PostFormat.FAR_FROM_COMMUNE_KM, PostFormat.farThresholdKm("Đặc khu Phú Quốc"), 0);
+        // Tên có chữ "Xã" ở giữa không phải xã; không rõ tên thì dùng ngưỡng phường
+        assertEquals(PostFormat.FAR_FROM_WARD_KM, PostFormat.farThresholdKm("Phường Xã Đàn"), 0);
+        assertEquals(PostFormat.FAR_FROM_WARD_KM, PostFormat.farThresholdKm(null), 0);
+        // 0,1 độ vĩ ≈ 11,1 km: xa với phường, chưa xa với xã
+        double km = PostFormat.distanceKm(10.7, 106.7, 10.8, 106.7);
+        assertTrue(km > PostFormat.farThresholdKm("Phường Bến Thành"));
+        assertFalse(km > PostFormat.farThresholdKm("Xã Bình Chánh"));
+    }
+
+    @Test
     public void moneyGroupsThousandsWithDots() {
         assertEquals("3.800.000", PostFormat.groupThousands(3_800_000));
         assertEquals("950.000", PostFormat.groupThousands(950_000));

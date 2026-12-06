@@ -458,7 +458,7 @@ public class PostFlowActivity extends AppCompatActivity {
 
     /**
      * "Tiếp tục" ở bước 4: chỉ chặn ghim ngoài Việt Nam; thiếu tỉnh/phường/số nhà/ghim thì goToNextStep nhắc
-     * rồi vẫn đi tiếp. Ghim cách tâm phường hơn 5 km thì hỏi lại (server không có ranh giới phường nên chỉ
+     * rồi vẫn đi tiếp. Ghim cách tâm phường hơn 5 km (xã: 15 km) thì hỏi lại (server không có ranh giới phường nên chỉ
      * kiểm tra ở app). Rồi lưu với draftStep = 5.
      */
     private void goToNextFromLocation() {

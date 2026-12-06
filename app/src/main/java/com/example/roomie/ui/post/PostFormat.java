@@ -217,8 +217,21 @@ public final class PostFormat {
 
     // ---------- Vị trí ----------
 
-    /** Ghim cách tâm phường xa hơn mức này thì hỏi lại người dùng (server không có ranh giới phường). */
+    /*
+     * Ghim cách tâm phường/xã xa hơn ngưỡng thì hỏi lại người dùng (server không có ranh giới phường).
+     * Ngưỡng theo loại đơn vị: phường (đô thị) nhỏ, bán kính vài km; xã / đặc khu sau sáp nhập 2025 có thể
+     * rộng vài trăm km², nên dùng ngưỡng lớn hơn để không báo nhầm.
+     */
     static final double FAR_FROM_WARD_KM = 5;
+    static final double FAR_FROM_COMMUNE_KM = 15;
+    private static final Pattern COMMUNE_PREFIX =
+            Pattern.compile("^(xã|đặc khu)\\s", Pattern.UNICODE_CASE | Pattern.CASE_INSENSITIVE);
+
+    /** "Xã Bình Chánh" / "Đặc khu Phú Quốc" => 15 km; "Phường Bến Thành" (hoặc không rõ) => 5 km. */
+    static double farThresholdKm(@Nullable String wardName) {
+        return wardName != null && COMMUNE_PREFIX.matcher(wardName.trim()).find()
+                ? FAR_FROM_COMMUNE_KM : FAR_FROM_WARD_KM;
+    }
 
     /** Làm tròn tọa độ 6 chữ số (~10 cm), để kéo bản đồ một chút không tạo PATCH thừa. */
     static double roundCoordinate(double value) {
