@@ -36,7 +36,27 @@
                     android:contentDescription="@string/section_room_photos"
                     android:scaleType="centerCrop"
                     android:src="@drawable/bg_sample_room"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium" />
+
+                <!-- Số ảnh; bấm ảnh bìa mở Thư viện ảnh (MyPostDetailActivity.bindDetail) -->
+                <TextView
+                    android:id="@+id/tv_my_post_photo_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_alignParentBottom="true"
+                    android:layout_margin="12dp"
+                    android:background="@drawable/bg_badge_match"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    tools:text="📷 1 / 5"
+                    tools:visibility="visible" />
             </RelativeLayout>
 
             <!-- Status & Interest Pills Row using RelativeLayout -->
