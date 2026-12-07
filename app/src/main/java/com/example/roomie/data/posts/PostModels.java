@@ -86,7 +86,6 @@ public final class PostModels {
     }
 
     public static class Amenity {
-        public int amenityId;
         public String code;
         public String name;
         public String iconKey;
@@ -242,7 +241,6 @@ public final class PostModels {
 
     /** Kết quả POST /reports */
     public static class Report {
-        public String reportId;
         public String postId;
         public String reasonCode;          // false_information | scam | inappropriate_content | duplicate | other
         public String status;              // submitted | under_review | resolved | rejected
@@ -296,10 +294,6 @@ public final class PostModels {
         public UpdatePostRequest clear(String field) {
             cleared.add(field);
             return this;
-        }
-
-        public RequestBody toBody() {
-            return bodyOf(toJson());
         }
 
         /** JSON sẽ gửi đi: bỏ trường null, trường clear() thành JsonNull. Dùng để so với lần lưu trước. */

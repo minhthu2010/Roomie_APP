@@ -143,5 +143,5 @@ async function reorderVideos(postId, userId, { videoIds }) {
 }
 
 module.exports = {
-  checkCanAddVideo, addVideo, deleteVideo, reorderVideos, videosDir, MAX_VIDEOS, MAX_DURATION_SEC,
+  checkCanAddVideo, addVideo, deleteVideo, reorderVideos, MAX_VIDEOS,
 };

@@ -66,4 +66,4 @@ async function getMyHistory(userId, postId, months = DEFAULT_MONTHS) {
   return buildHistory(postId, months);
 }
 
-module.exports = { recordApprovedPrice, listPoints, summarize, getPublicHistory, getMyHistory, DEFAULT_MONTHS };
+module.exports = { recordApprovedPrice, listPoints, getPublicHistory, getMyHistory, DEFAULT_MONTHS };

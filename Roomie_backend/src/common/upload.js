@@ -246,5 +246,5 @@ async function removeUploadDir(subdir) {
 
 module.exports = {
   uploadImages, saveImages, removeUploadedFiles, UPLOAD_ROOT,
-  uploadVideo, saveUploadedFile, removeUploadDir, UPLOAD_TMP_ROOT, // B6
+  uploadVideo, saveUploadedFile, removeUploadDir, // B6
 };

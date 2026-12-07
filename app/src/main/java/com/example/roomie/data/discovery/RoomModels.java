@@ -108,7 +108,6 @@ public final class RoomModels {
         /** searching | filled | hidden | expired */
         public String listingStatus;
         public boolean canContact;
-        public String savedAt;
     }
 
     public static class SaveResult {

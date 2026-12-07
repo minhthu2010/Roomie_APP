@@ -80,10 +80,6 @@ public final class BottomNavHelper {
         activity.startActivity(intent, options);
     }
 
-    public static void bindCustomBar(AppCompatActivity activity) {
-        bind(activity);
-    }
-
     private static int selectedTabFor(Activity activity) {
         if (activity instanceof PhongDaLuuActivity) return 1;
         if (activity instanceof BaiDangCuaToiActivity) return 2;

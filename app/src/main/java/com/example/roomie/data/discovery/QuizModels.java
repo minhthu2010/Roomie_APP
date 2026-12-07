@@ -10,7 +10,6 @@ public final class QuizModels {
 
     public static class Questionnaire {
         public long versionId;
-        public String versionKey;
         public String mode;
         public int totalQuestions;
         public List<Criterion> criteria = new ArrayList<>();
@@ -29,8 +28,6 @@ public final class QuizModels {
         public String criterionKey;
         public String text;
         public String description;
-        public String answerType;
-        public boolean isRequired;
         public int displayOrder;
         public List<Option> options = new ArrayList<>();
     }
@@ -38,7 +35,6 @@ public final class QuizModels {
     public static class Option {
         public String optionKey;
         public String label;
-        public int score;
     }
 
     /** Dùng cho cả bài test của tôi (/me/lifestyle-test) và của phòng. */

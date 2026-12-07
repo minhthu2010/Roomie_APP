@@ -14,7 +14,6 @@ module.exports = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '15m',
   authDevBypass: process.env.NODE_ENV !== 'production' && process.env.AUTH_DEV_BYPASS === 'true',
-  publicBaseUrl: process.env.PUBLIC_BASE_URL || 'http://localhost:3000',
   refreshTokenDays: Number(process.env.REFRESH_TOKEN_DAYS || 30),
   // Đường dẫn file JSON service account của Firebase (gửi push). Để trống: không gửi push.
   firebaseServiceAccount: process.env.FIREBASE_SERVICE_ACCOUNT || '',

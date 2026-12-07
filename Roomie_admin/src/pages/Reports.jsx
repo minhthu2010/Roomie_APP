@@ -6,7 +6,7 @@ import { Badge, Empty, formatDate, Notice, PageHeader } from '../components/ui';
 // B: xử lý báo cáo (API trong Roomie_backend/src/modules/posts/admin.routes.js)
 const PAGE_SIZE = 30;
 
-export const REPORT_STATUS = {
+const REPORT_STATUS = {
   submitted: { label: 'Mới gửi', tone: 'warn' },
   under_review: { label: 'Đang xem xét', tone: 'info' },
   resolved: { label: 'Đã xử lý', tone: 'ok' },
@@ -19,7 +19,7 @@ export const REPORT_REASONS = {
 };
 
 // B5: báo cáo bài đăng hoặc báo cáo một đánh giá trong bài
-export const REPORT_TARGETS = { post: 'Bài đăng', review: 'Đánh giá' };
+const REPORT_TARGETS = { post: 'Bài đăng', review: 'Đánh giá' };
 
 export function Stars({ rating }) {
   return <span title={`${rating}/5 sao`}>{'★'.repeat(rating)}{'☆'.repeat(5 - rating)}</span>;
