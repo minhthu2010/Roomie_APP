@@ -148,7 +148,7 @@ public final class AccountModels {
 
     public static class Notification {
         public String notificationId;
-        /** room_match, post_activity, post_expiring, post_moderation, report_update, feedback_reply, tip, system */
+        /** room_match, post_activity, post_expiring, post_moderation, report_update, tip, system */
         public String type;
         public String title;
         public String body;
