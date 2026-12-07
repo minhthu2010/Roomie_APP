@@ -138,7 +138,6 @@ public final class AccountModels {
         public String email;
         public String expiresAt;
         public String resendAvailableAt;
-        public int otpLength;
     }
 
     public static class ResetToken {
@@ -186,7 +185,6 @@ public final class AccountModels {
     }
 
     public static class Profile extends User {
-        public boolean hasPassword;
         public String memberSince;
         public String bio;
         public String gender;
@@ -195,7 +193,6 @@ public final class AccountModels {
         public String schoolOrWorkplace;
         public Integer landmarkId;
         public String landmarkName;
-        public String landmarkShortName;
         public String livingAreaText;
         public String livingProvinceCode;
         public String livingProvinceName;

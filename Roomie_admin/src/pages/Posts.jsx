@@ -6,7 +6,7 @@ import { Badge, Empty, formatDate, Notice, PageHeader } from '../components/ui';
 // B: duyệt bài đăng (API trong Roomie_backend/src/modules/posts/admin.routes.js)
 const PAGE_SIZE = 30;
 
-export const MODERATION = {
+const MODERATION = {
   pending: { label: 'Chờ duyệt', tone: 'warn' },
   approved: { label: 'Đã duyệt', tone: 'ok' },
   rejected: { label: 'Bị từ chối', tone: 'neutral' },

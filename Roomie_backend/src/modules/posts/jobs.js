@@ -80,4 +80,4 @@ function startPostJobs() {
   setInterval(runPostJobs, INTERVAL_MS);
 }
 
-module.exports = { startPostJobs, runPostJobs, expirePosts, remindExpiringPosts };
+module.exports = { startPostJobs };

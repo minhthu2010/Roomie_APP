@@ -13,7 +13,8 @@ public class UpdatePostRequestTest {
 
     private static String json(PostModels.UpdatePostRequest req) throws Exception {
         Buffer buffer = new Buffer();
-        req.toBody().writeTo(buffer);
+        // Đúng cách app tạo body PATCH (PostFlowActivity, MyPostDetailActivity)
+        PostModels.UpdatePostRequest.bodyOf(req.toJson()).writeTo(buffer);
         return buffer.readUtf8();
     }
 

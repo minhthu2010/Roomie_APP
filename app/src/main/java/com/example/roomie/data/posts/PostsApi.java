@@ -60,7 +60,7 @@ public interface PostsApi {
     Call<PostModels.PriceHistory> getMyPriceHistory(@Path("postId") String postId, @Query("months") int months);
 
     /**
-     * Body tạo bằng {@link PostModels.UpdatePostRequest#toBody()} để gửi được null thật
+     * Body tạo bằng {@link PostModels.UpdatePostRequest#bodyOf} để gửi được null thật
      * (Gson mặc định của ApiClient bỏ mọi giá trị null).
      */
     @PATCH("me/room-posts/{postId}")
