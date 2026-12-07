@@ -81,16 +81,17 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- Ảnh lớn hiện trọn ảnh (fitCenter): ảnh dọc không bị cắt, phần thừa là nền tối của màn -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="310dp">
+            android:layout_height="380dp">
 
             <ImageView
                 android:id="@+id/img_main_photo"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@string/btn_view_all_photos"
-                android:scaleType="centerCrop"
+                android:scaleType="fitCenter"
                 android:src="@drawable/img_detail_room" />
 
             <!-- C6: đang xem video -> nút ▶ (mở màn phát) và thời lượng -->

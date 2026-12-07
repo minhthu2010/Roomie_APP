@@ -283,11 +283,15 @@
     <string name="my_post_status_searching">Đang tìm</string>
     <string name="my_post_status_found">Đã đủ người</string>
     <string name="my_post_status_expired">Hết hạn</string>
-    <string name="my_post_action_view">Xem</string>
     <string name="my_post_action_edit">Chỉnh sửa</string>
     <string name="my_post_action_status">Đổi trạng thái</string>
-    <string name="my_post_action_hide">Ẩn</string>
     <string name="my_post_action_delete">Xóa</string>
+    <string name="my_post_action_preview">Xem như người thuê</string>
+    <string name="my_post_action_resubmit_edit">Sửa &amp; gửi lại</string>
+    <string name="my_post_action_reopen">Mở lại tin</string>
+    <string name="my_post_action_renew_short">Gia hạn</string>
+    <string name="my_post_action_hide_menu">Ẩn tin</string>
+    <string name="my_post_action_show_menu">Hiện tin</string>
     <string name="title_create_post">Tạo bài đăng</string>
     <string name="auto_save_draft">Lưu nháp tự động</string>
     <string name="step_progress_text">BƯỚC 3/6</string>
@@ -796,14 +800,20 @@
     <string name="post_location_error_ward_needs_province">Vui lòng chọn tỉnh/thành trước</string>
     <string name="post_location_error_street">Vui lòng nhập số nhà, tên đường</string>
     <string name="post_location_error_pin">Chưa chọn vị trí: kéo bản đồ hoặc chọn một gợi ý địa chỉ</string>
-    <string name="post_location_far_title">Vị trí ghim cách xa phường đã chọn, bạn chắc chứ?</string>
-    <string name="post_location_far_message">Ghim đang cách tâm %1$s khoảng %2$s km.</string>
+    <string name="post_location_far_title">Vị trí ghim có thể không thuộc phường đã chọn</string>
+    <string name="post_location_far_message">Ghim trên bản đồ đang cách tâm %1$s khoảng %2$s km. Hãy kiểm tra lại phường/xã đã chọn, hoặc kéo bản đồ tới đúng vị trí phòng.
+
+Nếu phòng đúng là ở đây, bạn có thể vẫn lưu.</string>
     <string name="post_location_far_fix">Sửa lại</string>
     <string name="post_location_far_keep">Vẫn lưu</string>
     <string name="post_location_permission_denied">Bạn chưa cho phép Roomie truy cập vị trí. Hãy chọn địa chỉ hoặc kéo bản đồ.</string>
     <string name="post_location_disabled">Định vị đang tắt. Hãy bật vị trí (GPS) rồi thử lại.</string>
     <string name="post_location_failed">Không lấy được vị trí</string>
     <string name="post_location_outside_vn">Vị trí ghim phải nằm trong lãnh thổ Việt Nam</string>
+    <string name="post_location_note_ward_center">Đang ghim ở tâm phường. Kéo bản đồ để ghim đúng vị trí nhà.</string>
+    <string name="post_location_note_approx">Vị trí gần đúng theo địa chỉ đã nhập. Kéo bản đồ để chỉnh.</string>
+    <string name="post_location_note_street_changed">Địa chỉ đã đổi. Kéo bản đồ nếu vị trí ghim chưa đúng.</string>
+    <string name="post_missing_pin_exact">vị trí chính xác trên bản đồ</string>
     <!-- Bước 5: ảnh -->
     <string name="post_photos_hint">Ảnh đầu tiên là ảnh bìa · Chạm để chọn · Giữ và kéo để đổi thứ tự</string>
     <string name="post_photo_count">%1$d/%2$d ảnh</string>
@@ -891,7 +901,6 @@
     <string name="my_post_sub_pending">Đang chờ quản trị viên duyệt</string>
     <string name="my_post_reason">Lý do: %1$s</string>
     <string name="my_post_menu_cd">Thao tác khác</string>
-    <string name="my_post_action_show">Hiện</string>
     <string name="my_post_renew">Gia hạn 30 ngày</string>
     <string name="my_post_renewed">Đã gia hạn đến %1$s</string>
     <string name="my_post_resubmit">Gửi duyệt lại</string>

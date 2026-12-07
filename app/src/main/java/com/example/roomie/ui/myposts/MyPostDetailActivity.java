@@ -43,6 +43,8 @@ import com.example.roomie.ui.post.PreviewStep;
 import com.example.roomie.ui.media.VideoThumbs;
 import com.example.roomie.ui.review.DanhGiaPhongActivity;
 import com.example.roomie.ui.review.ReviewFormat;
+import com.example.roomie.ui.room.ChiTietPhongActivity;
+import com.example.roomie.ui.room.ThuVienAnhPhongActivity;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
@@ -81,6 +83,8 @@ public class MyPostDetailActivity extends AppCompatActivity {
     private String postId;
     @Nullable private PostModels.MyPost post;
     private int screen = SCREEN_DETAIL;
+    /** Đã vào màn đầu tiên (show): trước đó screen chưa phải màn thật, vd. mở thẳng Chỉnh sửa còn đang hỏi xác nhận. */
+    private boolean screenShown;
     /** Màn cần mở sau khi tải xong lần đầu. */
     private int firstScreen;
     /** Màn mở thẳng từ danh sách: back ở đó thì về danh sách. */
@@ -282,6 +286,11 @@ public class MyPostDetailActivity extends AppCompatActivity {
 
     private void bindDetail(PostModels.MyPost p) {
         ImageLoader.load(findViewById(R.id.iv_my_post_hero), coverUrl(p), R.drawable.bg_sample_room);
+        int photoCount = p.images == null ? 0 : p.images.size();
+        setVisible(R.id.tv_my_post_photo_count, photoCount > 0);
+        setText(R.id.tv_my_post_photo_count, getString(R.string.detail_photo_count, 1, photoCount));
+        findViewById(R.id.iv_my_post_hero).setOnClickListener(photoCount > 0 ? v -> openGallery(0) : null);
+        findViewById(R.id.iv_my_post_hero).setClickable(photoCount > 0);
         setText(R.id.tv_status_pill, getString(MyPostUi.statusLabel(p.moderationStatus, p.listingStatus, p.isExpired)));
         setText(R.id.tv_my_post_interested, getString(R.string.my_post_interested, p.interestedCount));
         setVisible(R.id.tv_my_post_kind, PostFormat.isLandlord(p.postKind));
@@ -325,7 +334,14 @@ public class MyPostDetailActivity extends AppCompatActivity {
 
         setVisible(R.id.btn_resubmit_post, rejected);
         setVisible(R.id.btn_renew_post, p.canRenew);
-        setVisible(R.id.btn_manage_status, approved);
+        // Hết hạn: server không cho về "Đang tìm" (409) nên chỉ còn Gia hạn
+        setVisible(R.id.btn_manage_status, approved && !p.isExpired);
+        updatePreviewButton();
+    }
+
+    /** Icon "Xem như người thuê" trên thanh tiêu đề: chỉ ở màn chi tiết (mọi bài, kể cả chưa duyệt: chủ bài xem được). */
+    private void updatePreviewButton() {
+        setVisible(R.id.btn_preview_post, screenShown && screen == SCREEN_DETAIL && post != null);
     }
 
     /** B5: "★ 4,5 (12 đánh giá)" hoặc "Chưa có đánh giá"; chỉ với bài đã duyệt. */
@@ -378,8 +394,10 @@ public class MyPostDetailActivity extends AppCompatActivity {
 
     private void show(int target) {
         screen = target;
+        screenShown = true;
         hideKeyboard();
         setText(R.id.tv_my_post_header, getString(TITLES[target]));
+        updatePreviewButton();
         if (flipper.getDisplayedChild() != target) flipper.setDisplayedChild(target);
     }
 
@@ -414,6 +432,9 @@ public class MyPostDetailActivity extends AppCompatActivity {
 
     private void setupListeners() {
         findViewById(R.id.btn_back).setOnClickListener(v -> goBack());
+        findViewById(R.id.btn_preview_post).setOnClickListener(v ->
+                startActivity(new Intent(this, ChiTietPhongActivity.class)
+                        .putExtra(ChiTietPhongActivity.EXTRA_POST_ID, postId)));
         tvRetry.setOnClickListener(v -> load());
 
         // Chi tiết
@@ -429,7 +450,6 @@ public class MyPostDetailActivity extends AppCompatActivity {
         setupMoneyField();
         setupAreaField();
         findViewById(R.id.card_edit_photos).setOnClickListener(v -> saveThenOpenStep(PostFlowActivity.STEP_PHOTOS));
-        findViewById(R.id.ll_edit_photos).setOnClickListener(v -> saveThenOpenStep(PostFlowActivity.STEP_PHOTOS));
         findViewById(R.id.row_edit_address).setOnClickListener(v -> saveThenOpenStep(PostFlowActivity.STEP_LOCATION));
         findViewById(R.id.btn_edit_full).setOnClickListener(v -> saveQuickEdit(() -> openFlow(1, false)));
         findViewById(R.id.btn_save_edit).setOnClickListener(v -> saveQuickEdit(() -> {
@@ -495,7 +515,27 @@ public class MyPostDetailActivity extends AppCompatActivity {
             lp.setMarginEnd(Math.round(12 * density));
             row.addView(image, lp);
             ImageLoader.load(image, p.images.get(i).imageUrl, R.drawable.bg_sample_room);
+            int galleryIndex = galleryIndexOf(p, i);
+            image.setOnClickListener(v -> openGallery(galleryIndex));
         }
+    }
+
+    /** Xem ảnh trong Thư viện ảnh (dùng chung với người thuê); sửa ảnh ở thẻ "Sửa ảnh". */
+    private void openGallery(int startIndex) {
+        startActivity(ThuVienAnhPhongActivity.intent(this, postId, startIndex));
+    }
+
+    /**
+     * Thư viện ảnh xếp ảnh bìa lên đầu rồi theo display_order (room.service listImages),
+     * còn p.images chỉ theo display_order: đổi vị trí cho khớp.
+     */
+    private static int galleryIndexOf(PostModels.MyPost p, int index) {
+        if (p.images.get(index).isCover) return 0;
+        int coverAt = -1;
+        for (int i = 0; i < p.images.size(); i++) {
+            if (p.images.get(i).isCover) { coverAt = i; break; }
+        }
+        return coverAt >= 0 && coverAt > index ? index + 1 : index;
     }
 
     /** Đang sửa: chỉ còn chữ số; rời ô: hiện "3.800.000". */

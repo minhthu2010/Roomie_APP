@@ -73,9 +73,24 @@ public class PostFormatTest {
         double km = PostFormat.distanceKm(10.7725, 106.6980, 21.0285, 105.8542);
         assertTrue("km = " + km, km > 1130 && km < 1150);
         assertEquals(0, PostFormat.distanceKm(10.77, 106.69, 10.77, 106.69), 1e-9);
-        // 0,2 độ vĩ ≈ 22,2 km: vượt ngưỡng cảnh báo 20 km; 0,1 độ ≈ 11,1 km thì không
-        assertTrue(PostFormat.distanceKm(10.7, 106.7, 10.9, 106.7) > PostFormat.FAR_FROM_WARD_KM);
-        assertFalse(PostFormat.distanceKm(10.7, 106.7, 10.8, 106.7) > PostFormat.FAR_FROM_WARD_KM);
+        // 0,06 độ vĩ ≈ 6,7 km: vượt ngưỡng cảnh báo 5 km; 0,04 độ ≈ 4,4 km thì không
+        assertTrue(PostFormat.distanceKm(10.7, 106.7, 10.76, 106.7) > PostFormat.FAR_FROM_WARD_KM);
+        assertFalse(PostFormat.distanceKm(10.7, 106.7, 10.74, 106.7) > PostFormat.FAR_FROM_WARD_KM);
+    }
+
+    @Test
+    public void farThresholdByUnitType() {
+        assertEquals(PostFormat.FAR_FROM_WARD_KM, PostFormat.farThresholdKm("Phường Bến Thành"), 0);
+        assertEquals(PostFormat.FAR_FROM_COMMUNE_KM, PostFormat.farThresholdKm("Xã Bình Chánh"), 0);
+        assertEquals(PostFormat.FAR_FROM_COMMUNE_KM, PostFormat.farThresholdKm(" xã Tân Nhựt"), 0);
+        assertEquals(PostFormat.FAR_FROM_COMMUNE_KM, PostFormat.farThresholdKm("Đặc khu Phú Quốc"), 0);
+        // Tên có chữ "Xã" ở giữa không phải xã; không rõ tên thì dùng ngưỡng phường
+        assertEquals(PostFormat.FAR_FROM_WARD_KM, PostFormat.farThresholdKm("Phường Xã Đàn"), 0);
+        assertEquals(PostFormat.FAR_FROM_WARD_KM, PostFormat.farThresholdKm(null), 0);
+        // 0,1 độ vĩ ≈ 11,1 km: xa với phường, chưa xa với xã
+        double km = PostFormat.distanceKm(10.7, 106.7, 10.8, 106.7);
+        assertTrue(km > PostFormat.farThresholdKm("Phường Bến Thành"));
+        assertFalse(km > PostFormat.farThresholdKm("Xã Bình Chánh"));
     }
 
     @Test

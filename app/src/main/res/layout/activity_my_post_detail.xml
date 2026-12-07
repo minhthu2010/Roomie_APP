@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Quản lý một bài đăng (MyPostDetailActivity): chi tiết, sửa nhanh, trạng thái, xóa -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main_root"
     android:layout_width="match_parent"
@@ -35,13 +36,33 @@
                 android:src="@drawable/ic_back_arrow" />
         </RelativeLayout>
 
+        <!-- Xem như người thuê: chỉ hiện ở màn chi tiết (MyPostDetailActivity.updatePreviewButton) -->
+        <ImageView
+            android:id="@+id/btn_preview_post"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/my_post_action_preview"
+            android:focusable="true"
+            android:padding="8dp"
+            android:src="@drawable/ic_eye"
+            android:visibility="gone"
+            app:tint="@color/text_primary" />
+
         <TextView
             android:id="@+id/tv_my_post_header"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
             android:layout_marginStart="14dp"
+            android:layout_marginEnd="8dp"
+            android:layout_toStartOf="@id/btn_preview_post"
             android:layout_toEndOf="@id/btn_back"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="@string/title_my_post_header"
             android:textColor="@color/roomie_text_primary"
             android:textSize="20sp"

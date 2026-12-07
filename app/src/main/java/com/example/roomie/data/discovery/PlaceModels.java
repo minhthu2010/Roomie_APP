@@ -30,6 +30,8 @@ public final class PlaceModels {
         public double longitude;
         /** house | street | district | city | locality... */
         public String kind;
+        /** Nằm trong tỉnh provinceCode đã gửi lên (không gửi tỉnh thì luôn false) */
+        public boolean inProvince;
     }
 
     /** GET /admin-units/provinces: tỉnh/thành + tâm (trung tâm hành chính) */

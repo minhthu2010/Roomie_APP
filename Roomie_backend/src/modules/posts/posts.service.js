@@ -469,7 +469,9 @@ async function setListingStatus(postId, userId, listingStatus) {
 
 /**
  * POST /me/room-posts/:postId/renew: thêm POST_LIFETIME_DAYS ngày.
- * Bài đã hết hạn thì về 'searching', trừ bài chủ bài đang ẩn: gia hạn không tự hiện lại bài đã ẩn.
+ * Bài đã hết hạn thì về 'searching'. Riêng bài 'hidden' (chủ bài đang ẩn) và 'filled' (đã đủ người) giữ
+ * nguyên trạng thái khi gia hạn: gia hạn không tự mở lại bài chủ bài đã chủ động đóng; muốn mở thì dùng
+ * "Mở lại tin" (PATCH listing-status = searching).
  */
 async function renewPost(postId, userId) {
   return db.withTransaction(async (c) => {
@@ -482,7 +484,7 @@ async function renewPost(postId, userId) {
     await c.query(
       `UPDATE room_posts
           SET expires_at = GREATEST(expires_at, NOW()) + make_interval(days => $2::int),
-              listing_status = CASE WHEN $3::boolean AND listing_status <> 'hidden' THEN 'searching'
+              listing_status = CASE WHEN $3::boolean AND listing_status NOT IN ('hidden', 'filled') THEN 'searching'
                                     ELSE listing_status END,
               expiry_reminded_at = NULL
         WHERE post_id = $1`, [postId, POST_LIFETIME_DAYS, post.is_expired]);

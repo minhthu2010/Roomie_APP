@@ -18,6 +18,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -80,6 +81,22 @@ class LocationStep {
     private static final long LAST_KNOWN_MAX_AGE_MS = 2 * 60 * 1000;
     // Lãnh thổ Việt Nam (khớp kiểm tra của server)
     private static final double MIN_LAT = 7, MAX_LAT = 24, MIN_LNG = 102, MAX_LNG = 118;
+    /** Ghim bản nháp cách tâm phường dưới mức này (50 m) thì coi là ghim tâm phường (chưa ghim chính xác). */
+    private static final double SAME_AS_WARD_CENTER_KM = 0.05;
+
+    /**
+     * Ghim đến từ đâu, để biết ghim đã chính xác chưa. Server không lưu nguồn: mở lại bản nháp thì là DRAFT
+     * (hoặc WARD_CENTER nếu ghim trùng tâm phường, xem {@link #loadWardCenter}).
+     */
+    private enum PinSource {
+        NONE,           // chưa ghim
+        DRAFT,          // tọa độ đã lưu của bài / bản nháp
+        WARD_CENTER,    // tâm phường, tự đặt khi chọn phường: có thể lệch vài km
+        SUGGESTION,     // người dùng chọn gợi ý địa chỉ
+        GEOCODE_APPROX, // tự tra từ chữ gõ tay (không chọn gợi ý): gần đúng
+        MANUAL,         // người dùng kéo / nhấn đúp bản đồ
+        GPS             // vị trí hiện tại
+    }
 
     private final AppCompatActivity activity;
     private final DiscoveryApi api;
@@ -91,6 +108,7 @@ class LocationStep {
     private final EditText etStreet;
     private final MapView map;
     private final TextView tvPinError;
+    private final TextView tvPinNote;
     private final ProgressBar progressMyLocation;
     private final TextView tvAddressTitle;
     private final TextView tvAddressSubtitle;
@@ -109,6 +127,9 @@ class LocationStep {
     private double pinLng;
     /** Người dùng đã kéo bản đồ sau lần đặt tâm gần nhất: vị trí ghim lấy từ tâm bản đồ. */
     private boolean followMapCenter;
+    private PinSource pinSource = PinSource.NONE;
+    /** Chữ ô địa chỉ (đã trim) lúc đặt ghim; chữ đổi sau đó thì nhắc kiểm tra lại ghim. Ghim tâm phường thì null. */
+    @Nullable private String pinStreetText;
 
     // Đặt tâm bản đồ: chỉ làm khi bước 4 đang hiện và MapView đã có kích thước
     private boolean shown;
@@ -128,6 +149,10 @@ class LocationStep {
     private boolean ignoreStreetChange;
     private final Runnable suggestRunnable = this::runSuggest;
 
+    // Tự tra chữ gõ tay khi không chọn gợi ý (bấm Xong / rời ô chữ)
+    @Nullable private Call<ApiResponse<PlaceModels.Suggest>> geocodeCall;
+    @Nullable private String lastGeocodeText; // không tra lặp lại cùng một chữ
+
     // Vị trí hiện tại
     private final ActivityResultLauncher<String[]> permissionLauncher;
     @Nullable private CancellationSignal locationSignal;
@@ -146,6 +171,7 @@ class LocationStep {
         etStreet = activity.findViewById(R.id.et_street_address);
         map = activity.findViewById(R.id.map_pin_location);
         tvPinError = activity.findViewById(R.id.tv_pin_error);
+        tvPinNote = activity.findViewById(R.id.tv_pin_note);
         progressMyLocation = activity.findViewById(R.id.progress_my_location);
         tvAddressTitle = activity.findViewById(R.id.tv_address_title);
         tvAddressSubtitle = activity.findViewById(R.id.tv_address_subtitle);
@@ -186,38 +212,67 @@ class LocationStep {
                 if (ignoreStreetChange) return;
                 etStreet.setError(null);
                 updateAddressCard();
+                updatePinNote();
                 handler.removeCallbacks(suggestRunnable);
                 handler.postDelayed(suggestRunnable, SUGGEST_DELAY_MS);
             }
         });
+        // Gõ xong mà không chọn gợi ý: tự tra địa chỉ. Cần cả "Xong" vì chạm vào bản đồ thường không làm mất focus.
+        etStreet.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                stopSuggest();
+                geocodeTypedAddress();
+            }
+            return false; // để hệ thống vẫn ẩn bàn phím
+        });
         etStreet.setOnFocusChangeListener((v, hasFocus) -> {
             if (!hasFocus) {
-                handler.removeCallbacks(suggestRunnable);
-                cancelSuggest();
-                suggestPopup.dismiss();
+                stopSuggest();
+                geocodeTypedAddress();
             }
         });
         updateAddressCard();
+        updatePinNote();
+    }
+
+    private void stopSuggest() {
+        handler.removeCallbacks(suggestRunnable);
+        cancelSuggest();
+        suggestPopup.dismiss();
     }
 
     /**
      * Kéo/phóng bản đồ bằng tay = người dùng chọn vị trí (setCenter do code gọi không qua đây).
      * Dùng overlay vì MapView chuyển sự kiện chạm cho các overlay trước khi tự xử lý cử chỉ.
+     * Không tính ACTION_DOWN: chỉ chạm nhẹ lên bản đồ (đang ở tâm mặc định) không phải là chọn vị trí.
      */
     private void setupMapTouch() {
         map.getOverlays().add(new CopyrightOverlay(activity));
         map.getOverlays().add(new Overlay() {
             @Override
             public boolean onTouchEvent(MotionEvent event, MapView mapView) {
-                if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
-                    pinChosen = true;
-                    followMapCenter = true;
-                    pendingCenter = null; // người dùng đã tự đưa bản đồ đi, bỏ lần đặt tâm đang chờ
-                    tvPinError.setVisibility(View.GONE);
-                }
+                if (event.getActionMasked() == MotionEvent.ACTION_MOVE) onUserMovedMap();
                 return false; // để MapView tự xử lý cử chỉ
             }
+
+            /** Nhấn đúp: osmdroid phóng to về điểm chạm nên tâm bản đồ (= ghim) dịch đi. */
+            @Override
+            public boolean onDoubleTap(MotionEvent e, MapView mapView) {
+                onUserMovedMap();
+                return false; // để MapView vẫn tự phóng to
+            }
         });
+    }
+
+    /** Người dùng tự kéo / nhấn đúp bản đồ: ghim theo tâm bản đồ, khớp với chữ địa chỉ đang có. */
+    private void onUserMovedMap() {
+        pinChosen = true;
+        followMapCenter = true;
+        pendingCenter = null; // người dùng đã tự đưa bản đồ đi, bỏ lần đặt tâm đang chờ
+        pinSource = PinSource.MANUAL;
+        pinStreetText = streetText();
+        tvPinError.setVisibility(View.GONE);
+        updatePinNote();
     }
 
     // ---------- Vòng đời (PostFlowActivity gọi) ----------
@@ -234,6 +289,7 @@ class LocationStep {
     void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         cancelSuggest();
+        cancelGeocode();
         cancelLocationRequest();
         suggestPopup.dismiss();
         map.onDetach();
@@ -283,13 +339,19 @@ class LocationStep {
         pendingCenter = null;
         everCentered = false;
         followMapCenter = false;
+        cancelGeocode();
+        lastGeocodeText = null;
         if (p.latitude != null && p.longitude != null) {
             pinChosen = true;
             pinLat = p.latitude;
             pinLng = p.longitude;
+            pinSource = PinSource.DRAFT;
+            pinStreetText = streetText();
             setPending(pinLat, pinLng, ZOOM_PIN);
         } else {
             pinChosen = false;
+            pinSource = PinSource.NONE;
+            pinStreetText = null;
         }
         if (wardCode != null) {
             // Cần tâm phường để cảnh báo ghim xa; chưa có ghim thì bản đồ nhảy tới đó
@@ -299,6 +361,7 @@ class LocationStep {
         }
         updateProvinceWardViews();
         updateAddressCard();
+        updatePinNote();
         applyPendingCenter();
     }
 
@@ -379,16 +442,21 @@ class LocationStep {
         if (wardCode == null) out.add(activity.getString(R.string.post_missing_ward));
         if (etStreet.getText().toString().trim().isEmpty()) out.add(activity.getString(R.string.post_missing_street));
         if (!pinChosen) out.add(activity.getString(R.string.post_missing_pin));
+        // Ghim chỉ là tâm phường (tự đặt khi chọn phường): nhắc ghim đúng nhà. "Chữ đã đổi" chỉ nhắc dưới bản đồ.
+        else if (pinSource == PinSource.WARD_CENTER) out.add(activity.getString(R.string.post_missing_pin_exact));
         return out;
     }
 
-    /** Khoảng cách (km) từ ghim tới tâm phường nếu xa hơn 20 km; không xa hoặc không biết tâm phường thì null. */
+    /**
+     * Khoảng cách (km) từ ghim tới tâm phường/xã đã chọn nếu vượt ngưỡng {@link PostFormat#farThresholdKm}
+     * (phường 5 km, xã / đặc khu 15 km); không xa hoặc không biết tâm phường thì null.
+     */
     @Nullable
     Double farFromWardKm() {
         if (!pinChosen || wardLat == null || wardLng == null) return null;
         currentPin();
         double km = PostFormat.distanceKm(pinLat, pinLng, wardLat, wardLng);
-        return km > PostFormat.FAR_FROM_WARD_KM ? km : null;
+        return km > PostFormat.farThresholdKm(wardName) ? km : null;
     }
 
     @Nullable
@@ -430,6 +498,11 @@ class LocationStep {
         wardLng = null;
         pinChosen = false;
         followMapCenter = false;
+        pinSource = PinSource.NONE;
+        pinStreetText = null;
+        cancelGeocode();
+        lastGeocodeText = null; // đổi tỉnh: cùng chữ có thể tra ra chỗ khác
+        updatePinNote();
         if (p.latitude != null && p.longitude != null) {
             setPending(p.latitude, p.longitude, ZOOM_PROVINCE);
             applyPendingCenter();
@@ -520,6 +593,7 @@ class LocationStep {
         wardName = w.name;
         wardLat = null;
         wardLng = null;
+        lastGeocodeText = null; // ghim sẽ về tâm phường: bấm Xong lại thì được tra lại chữ đang có
         updateProvinceWardViews();
         updateAddressCard();
         loadWardCenter(w.code, true, true);
@@ -541,7 +615,13 @@ class LocationStep {
                 wardLat = c.latitude;
                 wardLng = c.longitude;
                 if (chosen) {
-                    choosePin(c.latitude, c.longitude, ZOOM_WARD);
+                    choosePin(c.latitude, c.longitude, ZOOM_WARD, PinSource.WARD_CENTER);
+                } else if (pinSource == PinSource.DRAFT
+                        && PostFormat.distanceKm(pinLat, pinLng, c.latitude, c.longitude) < SAME_AS_WARD_CENTER_KM) {
+                    // Bản nháp lưu đúng tâm phường (server không lưu nguồn ghim): vẫn nhắc ghim đúng nhà
+                    pinSource = PinSource.WARD_CENTER;
+                    pinStreetText = null;
+                    updatePinNote();
                 } else if (moveMap && !pinChosen) {
                     setPending(c.latitude, c.longitude, ZOOM_WARD);
                     applyPendingCenter();
@@ -650,7 +730,60 @@ class LocationStep {
             updateAddressCard(); // setStreetText không kích hoạt TextWatcher
         }
         etStreet.setError(null);
-        choosePin(a.latitude, a.longitude, zoomFor(a.kind));
+        choosePin(a.latitude, a.longitude, zoomFor(a.kind), PinSource.SUGGESTION);
+    }
+
+    // ---------- Tự tra chữ gõ tay ----------
+
+    /**
+     * Gõ địa chỉ mà không chọn gợi ý (bấm Xong / rời ô chữ): tra một lần, kết quả đầu tiên nằm trong tỉnh
+     * đang chọn thì đưa ghim tới đó (gần đúng). Chỉ khi ghim chưa có hoặc chỉ là tâm phường: không bao giờ
+     * đè ghim người dùng đã tự chọn. Không thay chữ người dùng đã gõ.
+     */
+    private void geocodeTypedAddress() {
+        if (pinSource != PinSource.NONE && pinSource != PinSource.WARD_CENTER) return;
+        String q = streetText();
+        if (provinceCode == null || q.length() < MIN_SUGGEST_CHARS || q.equals(lastGeocodeText)) return;
+        lastGeocodeText = q;
+        cancelGeocode();
+        final String forProvince = provinceCode;
+        Call<ApiResponse<PlaceModels.Suggest>> call = api.suggestPlaces(q, forProvince);
+        geocodeCall = call;
+        call.enqueue(new ApiCallback<PlaceModels.Suggest>(activity) {
+            @Override
+            public void onSuccess(PlaceModels.Suggest data) {
+                if (call != geocodeCall || call.isCanceled()) return;
+                geocodeCall = null;
+                // Trong lúc chờ: người dùng đã tự ghim, sửa chữ, đổi tỉnh hoặc rời bước 4 thì bỏ kết quả
+                if (pinSource != PinSource.NONE && pinSource != PinSource.WARD_CENTER) return;
+                if (!shown) {
+                    lastGeocodeText = null; // người dùng không thấy bản đồ nhảy: quay lại bấm Xong thì tra lại
+                    return;
+                }
+                if (!q.equals(streetText()) || !forProvince.equals(provinceCode)) return;
+                if (data == null || data.addresses == null) return;
+                for (PlaceModels.Address a : data.addresses) {
+                    if (a.inProvince) {
+                        choosePin(a.latitude, a.longitude, zoomFor(a.kind), PinSource.GEOCODE_APPROX);
+                        return;
+                    }
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (call != geocodeCall) return;
+                geocodeCall = null;
+                lastGeocodeText = null; // lỗi mạng: im lặng, lần sau bấm Xong thì tra lại
+            }
+        });
+    }
+
+    private void cancelGeocode() {
+        if (geocodeCall != null) {
+            geocodeCall.cancel();
+            geocodeCall = null;
+        }
     }
 
     /**
@@ -792,7 +925,7 @@ class LocationStep {
             showError(R.string.post_location_outside_vn);
             return;
         }
-        choosePin(l.getLatitude(), l.getLongitude(), ZOOM_PIN);
+        choosePin(l.getLatitude(), l.getLongitude(), ZOOM_PIN, PinSource.GPS);
     }
 
     private void finishLocationRequest() {
@@ -809,13 +942,16 @@ class LocationStep {
 
     // ---------- Bản đồ ----------
 
-    /** Người dùng vừa chọn vị trí (phường, gợi ý, vị trí hiện tại): ghim tại đó và đưa bản đồ tới. */
-    private void choosePin(double lat, double lng, double zoom) {
+    /** Vừa chọn vị trí (phường, gợi ý, tra chữ, vị trí hiện tại): ghim tại đó và đưa bản đồ tới. */
+    private void choosePin(double lat, double lng, double zoom, PinSource source) {
         pinChosen = true;
         pinLat = lat;
         pinLng = lng;
         followMapCenter = false;
+        pinSource = source;
+        pinStreetText = source == PinSource.WARD_CENTER ? null : streetText();
         tvPinError.setVisibility(View.GONE);
+        updatePinNote();
         setPending(lat, lng, zoom);
         applyPendingCenter();
     }
@@ -865,6 +1001,31 @@ class LocationStep {
         tvAddressTitle.setText(street.isEmpty() ? activity.getString(R.string.post_location_no_address) : street);
         tvAddressSubtitle.setText(parts.isEmpty()
                 ? activity.getString(R.string.post_location_no_address_sub) : TextUtils.join(", ", parts));
+    }
+
+    /**
+     * Dòng nhắc dưới bản đồ khi ghim chưa chắc đúng: đang ở tâm phường, gần đúng theo chữ đã nhập,
+     * hoặc chữ địa chỉ đã đổi sau khi ghim. Ghim tự chọn (kéo tay, GPS...) và chữ chưa đổi thì ẩn.
+     */
+    private void updatePinNote() {
+        int res = 0;
+        if (pinChosen && pinSource == PinSource.WARD_CENTER) {
+            res = R.string.post_location_note_ward_center;
+        } else if (pinChosen && pinSource != PinSource.NONE && !streetText().equals(pinStreetText)) {
+            res = R.string.post_location_note_street_changed;
+        } else if (pinChosen && pinSource == PinSource.GEOCODE_APPROX) {
+            res = R.string.post_location_note_approx;
+        }
+        if (res == 0) {
+            tvPinNote.setVisibility(View.GONE);
+        } else {
+            tvPinNote.setText(res);
+            tvPinNote.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private String streetText() {
+        return etStreet.getText().toString().trim();
     }
 
     private void clearErrors() {
