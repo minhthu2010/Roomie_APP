@@ -25,7 +25,7 @@ function looksLikeImage(buf, mimetype) {
  *   router.post('/x', requireAuth, uploadImages({ field: 'images', maxFiles: 10 }), validate(...), handler)
  * Đặt validate SAU middleware này: với multipart, req.body chỉ có sau khi multer đọc xong
  * và mọi giá trị đều là chuỗi (dùng z.coerce cho số).
- * required = false: cho phép không gửi ảnh nào (báo cáo, phản hồi).
+ * required = false: cho phép không gửi ảnh nào (báo cáo).
  */
 function uploadImages({ field = 'images', maxFiles = 10, maxSizeMB = 5, required = true } = {}) {
   const upload = multer({

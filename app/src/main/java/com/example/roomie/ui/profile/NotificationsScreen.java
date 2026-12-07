@@ -166,7 +166,6 @@ final class NotificationsScreen {
             case "post_moderation": return R.drawable.ic_check_circle;
             case "post_expiring": return R.drawable.ic_clock;
             case "report_update": return R.drawable.ic_flag;
-            case "feedback_reply": return R.drawable.ic_chat;
             default: return R.drawable.ic_bell;
         }
     }

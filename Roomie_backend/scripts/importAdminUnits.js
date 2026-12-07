@@ -46,7 +46,6 @@ async function importAdminUnits(c) {
     for (const { dev_code: from, real_code: to } of dev) {
       await c.query('UPDATE room_posts SET ward_code = $2 WHERE ward_code = $1', [from, to]);
       await c.query('UPDATE user_profiles SET living_ward_code = $2 WHERE living_ward_code = $1', [from, to]);
-      await c.query('UPDATE user_preferred_areas SET ward_code = $2 WHERE ward_code = $1', [from, to]);
       await c.query('UPDATE landmarks SET ward_code = $2 WHERE ward_code = $1', [from, to]);
     }
     await c.query('ALTER TABLE room_posts ENABLE TRIGGER trg_room_posts_material_reapproval');
